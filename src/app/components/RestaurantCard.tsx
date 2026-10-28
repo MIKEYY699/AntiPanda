@@ -24,7 +24,7 @@ export default function RestaurantCard({ restaurant, isFavorite, onToggleFavorit
         closed ? 'opacity-90' : ''
       }`}
     >
-      <Link href="/restaurant-menu" className="block" aria-label={`Open ${r.name} menu`}>
+      <Link href={`/restaurant-menu?r=${r.slug}`} className="block" aria-label={`Open ${r.name} menu`}>
         <div className="relative h-40 overflow-hidden bg-foreground">
           <AppImage
             src={r.image}

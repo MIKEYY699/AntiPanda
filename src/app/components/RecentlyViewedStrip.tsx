@@ -19,7 +19,7 @@ export default function RecentlyViewedStrip() {
           {recentlyViewed?.map((r) => (
             <Link
               key={`recent-${r?.id}`}
-              href="/restaurant-menu"
+              href={`/restaurant-menu?r=${r?.slug}`}
               className="group w-56 shrink-0 overflow-hidden rounded-2xl border border-border bg-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
             >
               <div className="relative h-28 bg-foreground">
@@ -63,7 +63,7 @@ export default function RecentlyViewedStrip() {
           {favorites?.map((r) => (
             <li key={`fav-${r?.id}`}>
               <Link
-                href="/restaurant-menu"
+                href={`/restaurant-menu?r=${r?.slug}`}
                 className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3 transition-all duration-200 hover:border-primary/40 hover:shadow-sm"
               >
                 <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-foreground">

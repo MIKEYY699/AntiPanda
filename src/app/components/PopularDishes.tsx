@@ -21,7 +21,7 @@ export default function PopularDishes() {
         {popularDishes?.map((dish) => (
           <Link
             key={dish?.id}
-            href="/restaurant-menu"
+            href={`/restaurant-menu?r=${dish?.restaurantSlug}`}
             className="group flex gap-4 rounded-2xl border border-border bg-card p-3 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
           >
             <div className="relative h-28 w-28 shrink-0 overflow-hidden rounded-xl bg-foreground">

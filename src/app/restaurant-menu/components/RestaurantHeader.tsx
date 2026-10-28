@@ -4,17 +4,17 @@ import { ChevronLeft, Star, Clock, Bike, ShoppingBag, MapPin, Info, Store } from
 import AppImage from '@/components/ui/AppImage';
 import VerifiedBadge from '@/components/ui/VerifiedBadge';
 import Badge from '@/components/ui/Badge';
-import { activeRestaurant, formatPKR } from '@/lib/mockData';
+import { formatPKR, type Restaurant } from '@/lib/mockData';
 
-export default function RestaurantHeader() {
-  const r = activeRestaurant;
+export default function RestaurantHeader({ restaurant }: { restaurant: Restaurant }) {
+  const r = restaurant;
 
   return (
     <section aria-label="Restaurant details" className="overflow-hidden rounded-3xl border border-border bg-card">
       <div className="relative h-48 bg-foreground md:h-60">
         <AppImage
-          src="https://img.rocket.new/generatedImages/rocket_gen_img_2968a84be-1793139475849.jpeg"
-          alt="Counter of freshly made smash burgers and fries at a busy burger kitchen"
+          src={r.image}
+          alt={r.alt}
           fill
           priority
           sizes="100vw"
@@ -29,10 +29,22 @@ export default function RestaurantHeader() {
           All restaurants
         </Link>
         <div className="absolute right-4 top-4">
-          <Badge tone="success" className="bg-background">
-            <span className="h-1.5 w-1.5 rounded-full bg-success" />
-            Accepting orders
-          </Badge>
+          {r.status === 'closed' ? (
+            <Badge tone="destructive" className="bg-background">
+              <span className="h-1.5 w-1.5 rounded-full bg-destructive" />
+              Closed{r.opensAt ? ` · ${r.opensAt}` : ''}
+            </Badge>
+          ) : r.status === 'busy' ? (
+            <Badge tone="warning" className="bg-background">
+              <span className="h-1.5 w-1.5 rounded-full bg-warning" />
+              Busy · expect longer waits
+            </Badge>
+          ) : (
+            <Badge tone="success" className="bg-background">
+              <span className="h-1.5 w-1.5 rounded-full bg-success" />
+              Accepting orders
+            </Badge>
+          )}
         </div>
       </div>
 
@@ -41,8 +53,8 @@ export default function RestaurantHeader() {
           <div className="flex items-end gap-4">
             <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl border-4 border-card bg-primary shadow-lg md:h-24 md:w-24">
               <AppImage
-                src="https://img.rocket.new/generatedImages/rocket_gen_img_4be13c310-1793139473315.png"
-                alt="Smash House Burgers logo showing a stacked cheeseburger"
+                src={r.image}
+                alt={`${r.name} logo`}
                 fill
                 sizes="96px"
                 className="object-cover" />
@@ -54,7 +66,7 @@ export default function RestaurantHeader() {
                 <VerifiedBadge showLabel size={20} />
               </div>
               <p className="mt-1 text-sm text-muted-foreground">
-                American · Burgers · Fried Chicken · Shakes
+                {r.cuisines.join(' · ')}
               </p>
             </div>
           </div>
@@ -107,7 +119,7 @@ export default function RestaurantHeader() {
           <p className="flex items-start gap-2">
             <MapPin size={14} className="mt-0.5 shrink-0 text-primary" />
             <span>
-              <span className="font-bold text-foreground">Delivers to your address</span> — Gulberg III is inside their zone (Gulberg III, DHA Phase 5, Cantt, Model Town). Open until {r?.closesAt}.
+              <span className="font-bold text-foreground">Delivers to:</span> {r.zones.join(', ')}. {r.status === 'closed' ? `Closed now${r.opensAt ? ` · ${r.opensAt}` : ''}.` : `Open until ${r.closesAt}.`}
             </span>
           </p>
           <p className="flex items-start gap-2 md:max-w-sm">

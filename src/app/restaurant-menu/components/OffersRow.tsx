@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Percent, Timer, Gift, Copy, Check } from 'lucide-react';
-import { offers, type Offer } from '@/lib/mockData';
+import type { Offer } from '@/lib/mockData';
 
 const toneClasses: Record<Offer['tone'], string> = {
   primary: 'hero-gradient text-primary-foreground',
@@ -16,7 +16,7 @@ const toneIcon: Record<Offer['tone'], React.ReactNode> = {
   warning: <Gift size={18} />,
 };
 
-export default function OffersRow() {
+export default function OffersRow({ offers }: { offers: Offer[] }) {
   const [copied, setCopied] = useState<string | null>(null);
 
   const copyCode = (code: string) => {
@@ -26,6 +26,8 @@ export default function OffersRow() {
     setCopied(code);
     setTimeout(() => setCopied(null), 1800);
   };
+
+  if (offers.length === 0) return null;
 
   return (
     <section aria-label="Active offers" className="space-y-3">

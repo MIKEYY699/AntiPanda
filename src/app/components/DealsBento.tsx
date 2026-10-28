@@ -21,7 +21,7 @@ export default function DealsBento() {
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4 lg:grid-rows-2">
         {/* Hero tile */}
         <Link
-          href="/restaurant-menu"
+          href="/restaurant-menu?r=smash-house-burgers"
           className="group relative min-h-[260px] overflow-hidden rounded-3xl bg-foreground transition-transform duration-200 hover:-translate-y-0.5 md:col-span-2 lg:row-span-2 lg:min-h-[360px]">
           
           <AppImage
@@ -64,7 +64,7 @@ export default function DealsBento() {
 
         {/* Tile 2 */}
         <Link
-          href="/restaurant-menu"
+          href="/restaurant-menu?r=bundu-khan-gulberg"
           className="group flex flex-col justify-between rounded-3xl bg-secondary p-5 transition-transform duration-200 hover:-translate-y-0.5">
           
           <div className="flex items-start justify-between">
@@ -82,7 +82,7 @@ export default function DealsBento() {
 
         {/* Tile 3 */}
         <Link
-          href="/restaurant-menu"
+          href="/restaurant-menu?r=sweet-tooth-atelier"
           className="olive-gradient group relative flex flex-col justify-between overflow-hidden rounded-3xl p-5 transition-transform duration-200 hover:-translate-y-0.5">
           
           <div className="blob-primary absolute inset-0" />
@@ -103,7 +103,7 @@ export default function DealsBento() {
 
         {/* Tile 4 — alert / limited */}
         <Link
-          href="/restaurant-menu"
+          href="/restaurant-menu?r=haveli-karahi-point"
           className="group flex flex-col justify-between rounded-3xl border border-warning bg-warning/15 p-5 transition-transform duration-200 hover:-translate-y-0.5">
           
           <div className="flex items-start justify-between">
@@ -123,7 +123,7 @@ export default function DealsBento() {
 
         {/* Tile 5 */}
         <Link
-          href="/restaurant-menu"
+          href="/"
           className="group flex flex-col justify-between rounded-3xl border border-border bg-card p-5 transition-transform duration-200 hover:-translate-y-0.5">
           
           <div className="flex items-start justify-between">

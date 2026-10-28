@@ -146,7 +146,7 @@ export default function OrderPlaced({ reference, total, paymentLabel, address, r
           Back to home
         </Link>
         <Link
-          href="/restaurant-menu"
+          href="/"
           className="flex flex-1 items-center justify-center rounded-full border border-border px-5 py-3 text-sm font-bold transition-all duration-150 hover:bg-muted active:scale-95"
         >
           Order something else

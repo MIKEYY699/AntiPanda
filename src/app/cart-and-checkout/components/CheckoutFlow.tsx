@@ -4,7 +4,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ChevronLeft, ShoppingBag, Utensils } from 'lucide-react';
 import { useCart } from '@/components/CartContext';
-import { activeRestaurant, coupons, addresses, paymentMethods, type Coupon } from '@/lib/mockData';
+import { restaurants, coupons, addresses, paymentMethods, type Coupon } from '@/lib/mockData';
 import EmptyState from '@/components/ui/EmptyState';
 import Toast from '@/components/ui/Toast';
 import CartLines from '@/app/cart-and-checkout/components/CartLines';
@@ -19,6 +19,8 @@ const SERVICE_FEE = 35;
 
 export default function CheckoutFlow() {
   const { lines, restaurant, subtotal, clearCart, itemCount } = useCart();
+  // The restaurant that owns the items in the cart (falls back to the first one only while the cart is empty).
+  const venue = restaurants.find((r) => r.id === restaurant?.id) ?? restaurants[0];
   const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null);
   const [addressId, setAddressId] = useState(addresses[0].id);
   const [paymentId, setPaymentId] = useState(paymentMethods[0].id);
@@ -40,15 +42,15 @@ export default function CheckoutFlow() {
           : Math.min(Math.round((subtotal * appliedCoupon.value) / 100), appliedCoupon.maxDiscount ?? Infinity);
     }
     discount = Math.min(discount, subtotal);
-    const delivery = activeRestaurant.deliveryFee;
+    const delivery = venue.deliveryFee;
     const taxable = subtotal - discount;
     const tax = Math.round(taxable * TAX_RATE);
     const total = Math.max(0, taxable + delivery + tax + SERVICE_FEE);
     return { discount, delivery, tax, serviceFee: SERVICE_FEE, total };
   }, [appliedCoupon, subtotal]);
 
-  const belowMinimum = subtotal < activeRestaurant.minOrder;
-  const outOfZone = !activeRestaurant.zones.some((z) => selectedAddress.area.startsWith(z));
+  const belowMinimum = subtotal < venue.minOrder;
+  const outOfZone = !venue.zones.some((z) => selectedAddress.area.startsWith(z));
   const canPlace = lines.length > 0 && !belowMinimum && !outOfZone && selectedPayment.available && !placing;
 
   const handlePlaceOrder = () => {
@@ -78,9 +80,9 @@ export default function CheckoutFlow() {
         total={placedOrder.total}
         paymentLabel={placedOrder.payment}
         address={placedOrder.address}
-        restaurantName={activeRestaurant.name}
-        etaMin={activeRestaurant.etaMin}
-        etaMax={activeRestaurant.etaMax}
+        restaurantName={venue.name}
+        etaMin={venue.etaMin}
+        etaMax={venue.etaMax}
       />
     );
   }
@@ -104,7 +106,7 @@ export default function CheckoutFlow() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <Link
-            href="/restaurant-menu"
+            href={`/restaurant-menu?r=${venue.slug}`}
             className="mb-2 inline-flex items-center gap-1 text-xs font-bold text-muted-foreground transition-colors hover:text-primary"
           >
             <ChevronLeft size={14} />
@@ -128,8 +130,8 @@ export default function CheckoutFlow() {
             selectedId={addressId}
             onSelect={setAddressId}
             outOfZone={outOfZone}
-            restaurantName={activeRestaurant.name}
-            zones={activeRestaurant.zones}
+            restaurantName={venue.name}
+            zones={venue.zones}
           />
           <PaymentPicker selectedId={paymentId} onSelect={setPaymentId} />
           <CouponBox
@@ -152,7 +154,7 @@ export default function CheckoutFlow() {
           serviceFee={totals.serviceFee}
           total={totals.total}
           couponCode={appliedCoupon?.code ?? null}
-          minOrder={activeRestaurant.minOrder}
+          minOrder={venue.minOrder}
           belowMinimum={belowMinimum}
           outOfZone={outOfZone}
           paymentUnavailable={!selectedPayment.available}

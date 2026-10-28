@@ -15,6 +15,7 @@ export default function MenuItemCard({ item, onAdd }: MenuItemCardProps) {
   const soldOut = item.stock === 'out';
   const hasOptions = Boolean(item.modifiers && item.modifiers.length > 0);
   const effective = item.promoPrice ?? item.price;
+  const hasImage = Boolean(item.image);
 
   return (
     <article
@@ -77,16 +78,17 @@ export default function MenuItemCard({ item, onAdd }: MenuItemCardProps) {
         </div>
       </div>
 
-      <div className="relative h-28 w-28 shrink-0 sm:h-32 sm:w-32">
-        <div className="relative h-full w-full overflow-hidden rounded-xl bg-foreground">
-          <AppImage
-            src={item.image}
-            alt={item.alt}
-            fill
-            sizes="128px"
-            className={`object-cover transition-transform duration-500 group-hover:scale-105 ${soldOut ? 'grayscale' : ''}`}
-          />
-        </div>
+      {hasImage ? (
+        <div className="relative h-28 w-28 shrink-0 sm:h-32 sm:w-32">
+          <div className="relative h-full w-full overflow-hidden rounded-xl bg-foreground">
+            <AppImage
+              src={item.image}
+              alt={item.alt}
+              fill
+              sizes="128px"
+              className={`object-cover transition-transform duration-500 group-hover:scale-105 ${soldOut ? 'grayscale' : ''}`}
+            />
+          </div>
         <button
           type="button"
           onClick={() => onAdd(item)}
@@ -107,7 +109,31 @@ export default function MenuItemCard({ item, onAdd }: MenuItemCardProps) {
             </>
           )}
         </button>
-      </div>
+        </div>
+      ) : (
+        <div className="flex shrink-0 items-end">
+        <button
+          type="button"
+          onClick={() => onAdd(item)}
+          disabled={soldOut}
+          aria-label={soldOut ? `${item.name} is sold out` : hasOptions ? `Customize and add ${item.name}` : `Add ${item.name} to cart`}
+          className={`flex items-center gap-1 rounded-full px-4 py-1.5 text-xs font-bold shadow-md transition-all duration-150 ${
+            soldOut
+              ? 'cursor-not-allowed bg-muted text-muted-foreground'
+              : 'bg-primary text-primary-foreground hover:opacity-90 active:scale-95'
+          }`}
+        >
+          {soldOut ? (
+            'Unavailable'
+          ) : (
+            <>
+              <Plus size={13} />
+              {hasOptions ? 'Customize' : 'Add'}
+            </>
+          )}
+        </button>
+        </div>
+      )}
     </article>
   );
 }

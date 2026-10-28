@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Search, SearchX, ShoppingBag, Leaf } from 'lucide-react';
-import { menuCategories, menuItems, activeRestaurant, formatPKR, type MenuItem } from '@/lib/mockData';
+import { formatPKR, type MenuCategory, type MenuItem, type Restaurant } from '@/lib/mockData';
 import { useCart } from '@/components/CartContext';
 import MenuItemCard from '@/app/restaurant-menu/components/MenuItemCard';
 import CustomizeModal, { type CustomizeResult } from '@/app/restaurant-menu/components/CustomizeModal';
@@ -16,15 +16,18 @@ type PendingAdd = {
   result: CustomizeResult;
 };
 
-const restaurantRef = {
-  id: activeRestaurant.id,
-  name: activeRestaurant.name,
-  slug: activeRestaurant.slug,
-};
+interface MenuBoardProps {
+  restaurant: Restaurant;
+  categories: MenuCategory[];
+  items: MenuItem[];
+  searchHint: string;
+}
 
-export default function MenuBoard() {
+export default function MenuBoard({ restaurant: venue, categories: menuCategories, items: menuItems, searchHint }: MenuBoardProps) {
+  const restaurantRef = { id: venue.id, name: venue.name, slug: venue.slug };
+  const isClosed = venue.status === 'closed';
   const { addLine, forceReplace, itemCount, subtotal, restaurant, lines, lineTotal } = useCart();
-  const [activeCategory, setActiveCategory] = useState(menuCategories[0].id);
+  const [activeCategory, setActiveCategory] = useState(menuCategories[0]?.id ?? '');
   const [query, setQuery] = useState('');
   const [vegOnly, setVegOnly] = useState(false);
   const [customizing, setCustomizing] = useState<MenuItem | null>(null);
@@ -38,14 +41,14 @@ export default function MenuBoard() {
       if (vegOnly && !item.dietary.includes('Vegetarian') && !item.dietary.includes('Vegan')) return false;
       return true;
     });
-  }, [query, vegOnly]);
+  }, [query, vegOnly, menuItems]);
 
   const grouped = useMemo(
     () =>
       menuCategories
         .map((cat) => ({ cat, items: filtered.filter((i) => i.categoryId === cat.id) }))
         .filter((g) => g.items.length > 0),
-    [filtered]
+    [filtered, menuCategories]
   );
 
   const scrollToCategory = (id: string) => {
@@ -72,8 +75,14 @@ export default function MenuBoard() {
     setToast(`${result.quantity} × ${item.name} added to cart`);
   };
 
+  const closedMessage = `${venue.name} is closed right now${venue.opensAt ? ` · ${venue.opensAt}` : ''}`;
+
   const handleQuickAdd = (item: MenuItem) => {
     if (item.stock === 'out') return;
+    if (isClosed) {
+      setToast(closedMessage);
+      return;
+    }
     if (item.modifiers && item.modifiers.length > 0) {
       setCustomizing(item);
       return;
@@ -83,6 +92,10 @@ export default function MenuBoard() {
 
   const handleCustomized = (item: MenuItem, result: CustomizeResult) => {
     setCustomizing(null);
+    if (isClosed) {
+      setToast(closedMessage);
+      return;
+    }
     commitAdd(item, result);
   };
 
@@ -100,10 +113,10 @@ export default function MenuBoard() {
       quantity: result.quantity,
     });
     setConflict(null);
-    setToast('Cart replaced with items from Smash House Burgers');
+    setToast(`Cart replaced with items from ${venue.name}`);
   };
 
-  const cartBelow = subtotal < activeRestaurant.minOrder;
+  const cartBelow = subtotal < venue.minOrder;
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_340px] xl:grid-cols-[1fr_380px]">
@@ -120,7 +133,7 @@ export default function MenuBoard() {
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search burgers, fries, shakes…"
+                placeholder={searchHint}
                 className="w-full rounded-full border border-border bg-card py-2.5 pl-10 pr-4 text-sm outline-none transition-all placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/20"
               />
             </div>
@@ -232,17 +245,17 @@ export default function MenuBoard() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Delivery</span>
-                  <span className="font-semibold tabular">{formatPKR(activeRestaurant.deliveryFee)}</span>
+                  <span className="font-semibold tabular">{formatPKR(venue.deliveryFee)}</span>
                 </div>
               </div>
 
               {cartBelow && (
                 <div className="rounded-xl bg-warning/20 p-3 text-xs">
-                  <p className="font-bold">Add {formatPKR(activeRestaurant.minOrder - subtotal)} more to reach the minimum order</p>
+                  <p className="font-bold">Add {formatPKR(venue.minOrder - subtotal)} more to reach the minimum order</p>
                   <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-background">
                     <div
                       className="h-full rounded-full bg-primary transition-all duration-300"
-                      style={{ width: `${Math.min(100, (subtotal / activeRestaurant.minOrder) * 100)}%` }}
+                      style={{ width: `${Math.min(100, (subtotal / venue.minOrder) * 100)}%` }}
                     />
                   </div>
                 </div>
@@ -282,7 +295,7 @@ export default function MenuBoard() {
       <CartConflictDialog
         open={conflict !== null}
         currentRestaurant={restaurant?.name ?? 'another restaurant'}
-        nextRestaurant={activeRestaurant.name}
+        nextRestaurant={venue.name}
         onCancel={() => setConflict(null)}
         onConfirm={confirmReplace}
       />

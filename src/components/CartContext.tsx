@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 export interface CartLine {
   lineId: string;
@@ -36,72 +36,48 @@ interface CartContextValue {
 
 const CartContext = createContext<CartContextValue | null>(null);
 
-const seedRestaurant: CartRestaurant = {
-  id: 'rest-003',
-  name: 'Smash House Burgers',
-  slug: 'smash-house-burgers'
-};
+// The cart is saved in the browser so it survives a refresh or closing the tab.
+// Backend integration (later): also save it per logged-in user.
+const CART_STORAGE_KEY = 'antipanda.cart.v1';
 
-// Seeded so the checkout screen has realistic data on first load.
-const seedLines: CartLine[] = [
-{
-  lineId: 'line-seed-001',
-  itemId: 'item-002',
-  name: 'Double Smash Cheeseburger',
-  image: "https://img.rocket.new/generatedImages/rocket_gen_img_1df1d1d84-1772617161795.png",
-  alt: 'Double smash cheeseburger with lettuce and melted cheddar',
-  basePrice: 890,
-  modifiers: [
-  { id: 'ext-cheese', label: 'Extra cheddar slice', price: 60 },
-  { id: 'sauce-chipotle', label: 'Chipotle mayo', price: 50 }],
-
-  instructions: 'No pickles please',
-  quantity: 2
-},
-{
-  lineId: 'line-seed-002',
-  itemId: 'item-008',
-  name: 'Loaded Smash Fries',
-  image: "https://img.rocket.new/generatedImages/rocket_gen_img_135eeb96f-1783430072778.png",
-  alt: 'Crinkle fries loaded with cheese sauce and beef crumble',
-  basePrice: 490,
-  modifiers: [],
-  instructions: '',
-  quantity: 1
-},
-{
-  lineId: 'line-seed-003',
-  itemId: 'item-011',
-  name: 'Biscoff Cookie Shake',
-  image: "https://images.unsplash.com/photo-1562164143-8a9f06b11f47",
-  alt: 'Tall milkshake topped with whipped cream and cookie crumbles',
-  basePrice: 640,
-  modifiers: [],
-  instructions: '',
-  quantity: 1
-},
-{
-  lineId: 'line-seed-004',
-  itemId: 'item-005',
-  name: 'Crispy Chicken Stack',
-  image: "https://images.unsplash.com/photo-1544120379-4428412e6568",
-  alt: 'Crispy fried chicken sandwich with slaw and pickles',
-  basePrice: 850,
-  modifiers: [{ id: 'ext-jalapeno', label: 'Pickled jalapeños', price: 40 }],
-  instructions: '',
-  quantity: 1
-}];
-
-
-let lineCounter = 100;
+let lineCounter = 0;
 function nextLineId(): string {
   lineCounter += 1;
-  return `line-${lineCounter}`;
+  // Time-based prefix keeps ids unique even after a cart is restored from storage.
+  return `line-${Date.now().toString(36)}-${lineCounter}`;
 }
 
 export function CartProvider({ children }: {children: React.ReactNode;}) {
-  const [restaurant, setRestaurant] = useState<CartRestaurant | null>(seedRestaurant);
-  const [lines, setLines] = useState<CartLine[]>(seedLines);
+  const [restaurant, setRestaurant] = useState<CartRestaurant | null>(null);
+  const [lines, setLines] = useState<CartLine[]>([]);
+  const [hydrated, setHydrated] = useState(false);
+
+  // Load the saved cart once, after the first render (keeps server and browser HTML identical).
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(CART_STORAGE_KEY);
+      if (raw) {
+        const saved = JSON.parse(raw);
+        if (saved && Array.isArray(saved.lines) && saved.lines.length > 0 && saved.restaurant) {
+          setRestaurant(saved.restaurant);
+          setLines(saved.lines);
+        }
+      }
+    } catch {
+      // Corrupt or blocked storage: just start with an empty cart.
+    }
+    setHydrated(true);
+  }, []);
+
+  // Save every change (only after the saved cart has been loaded, so we never overwrite it with an empty one).
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify({ restaurant, lines }));
+    } catch {
+      // Storage full or blocked: the cart still works, it just will not be remembered.
+    }
+  }, [restaurant, lines, hydrated]);
 
   const lineTotal = useCallback((line: CartLine) => {
     const modTotal = line.modifiers.reduce((sum, m) => sum + m.price, 0);

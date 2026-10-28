@@ -28,7 +28,7 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/restaurant-menu" className="transition-colors hover:text-foreground">
+                <Link href="/" className="transition-colors hover:text-foreground">
                   Today&apos;s menu
                 </Link>
               </li>
