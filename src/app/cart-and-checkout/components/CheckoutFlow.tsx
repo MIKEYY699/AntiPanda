@@ -4,7 +4,8 @@ import React, { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ChevronLeft, ShoppingBag, Utensils } from 'lucide-react';
 import { useCart } from '@/components/CartContext';
-import { restaurants, coupons, addresses, paymentMethods, type Coupon } from '@/lib/mockData';
+import { useAppState } from '@/components/AppStateContext';
+import { restaurants, coupons, paymentMethods, type Coupon } from '@/lib/mockData';
 import EmptyState from '@/components/ui/EmptyState';
 import Toast from '@/components/ui/Toast';
 import CartLines from '@/app/cart-and-checkout/components/CartLines';
@@ -16,21 +17,20 @@ import OrderPlaced from '@/app/cart-and-checkout/components/OrderPlaced';
 
 const TAX_RATE = 0.16;
 const SERVICE_FEE = 35;
+const ORDERS_KEY = 'directbite.orders.v1';
 
 export default function CheckoutFlow() {
-  const { lines, restaurant, subtotal, clearCart, itemCount } = useCart();
+  const { lines, restaurant, subtotal, clearCart, itemCount, lineTotal } = useCart();
+  const { selectedAddress } = useAppState();
   // The restaurant that owns the items in the cart (falls back to the first one only while the cart is empty).
   const venue = restaurants.find((r) => r.id === restaurant?.id) ?? restaurants[0];
   const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null);
-  const [addressId, setAddressId] = useState(addresses[0].id);
   const [paymentId, setPaymentId] = useState(paymentMethods[0].id);
-  const [placing, setPlacing] = useState(false);
   const [placedOrder, setPlacedOrder] = useState<{ ref: string; total: number; payment: string; address: string } | null>(null);
   const [toast, setToast] = useState<{ message: string; tone: 'success' | 'warning' } | null>(null);
   // Guard against duplicate submissions even if the button is hit twice in the same tick.
   const submitLock = useRef(false);
 
-  const selectedAddress = addresses.find((a) => a.id === addressId) ?? addresses[0];
   const selectedPayment = paymentMethods.find((p) => p.id === paymentId) ?? paymentMethods[0];
 
   const totals = useMemo(() => {
@@ -47,30 +47,59 @@ export default function CheckoutFlow() {
     const tax = Math.round(taxable * TAX_RATE);
     const total = Math.max(0, taxable + delivery + tax + SERVICE_FEE);
     return { discount, delivery, tax, serviceFee: SERVICE_FEE, total };
-  }, [appliedCoupon, subtotal]);
+  }, [appliedCoupon, subtotal, venue.deliveryFee]);
 
+  // Zones are listed as area names, so compare against the start of the full address.
+  const outOfZone = !venue.zones.some((z) => selectedAddress.area.toLowerCase().startsWith(z.toLowerCase()));
   const belowMinimum = subtotal < venue.minOrder;
-  const outOfZone = !venue.zones.some((z) => selectedAddress.area.startsWith(z));
-  const canPlace = lines.length > 0 && !belowMinimum && !outOfZone && selectedPayment.available && !placing;
+  const canPlace = lines.length > 0 && !belowMinimum && !outOfZone && selectedPayment.available;
 
   const handlePlaceOrder = () => {
     if (submitLock.current || !canPlace) return;
     submitLock.current = true;
-    setPlacing(true);
-    // Backend integration: POST /orders with an idempotency key; the server recalculates
-    // prices, offers, stock and delivery coverage before accepting the order.
-    setTimeout(() => {
-      const ref = `DB-${Date.now().toString().slice(-6)}`;
-      setPlacedOrder({
-        ref,
+
+    const ref = `DB-${Date.now().toString().slice(-6)}`;
+    const address = `${selectedAddress.line}, ${selectedAddress.area}`;
+
+    // Save the order locally so the reference and totals survive a refresh. A real
+    // backend order call is still required before this becomes a live order.
+    try {
+      const raw = window.localStorage.getItem(ORDERS_KEY);
+      const existing = raw ? JSON.parse(raw) : [];
+      const orders = Array.isArray(existing) ? existing : [];
+      orders.unshift({
+        reference: ref,
+        placedAt: new Date().toISOString(),
+        restaurant: venue.name,
+        items: lines.map((line) => ({
+          name: line.name,
+          quantity: line.quantity,
+          instructions: line.instructions,
+          modifiers: line.modifiers.map((m) => m.label),
+          total: lineTotal(line),
+        })),
+        subtotal,
+        discount: totals.discount,
+        delivery: totals.delivery,
+        tax: totals.tax,
+        serviceFee: totals.serviceFee,
         total: totals.total,
         payment: selectedPayment.label,
-        address: `${selectedAddress.line}, ${selectedAddress.area}`,
+        address,
       });
-      clearCart();
-      setPlacing(false);
-      submitLock.current = false;
-    }, 1400);
+      window.localStorage.setItem(ORDERS_KEY, JSON.stringify(orders.slice(0, 20)));
+    } catch {
+      // Storage blocked: the order still completes in this session.
+    }
+
+    setPlacedOrder({
+      ref,
+      total: totals.total,
+      payment: selectedPayment.label,
+      address,
+    });
+    clearCart();
+    submitLock.current = false;
   };
 
   if (placedOrder) {
@@ -119,7 +148,7 @@ export default function CheckoutFlow() {
           </p>
         </div>
         <p className="rounded-full bg-accent/10 px-4 py-2 text-xs font-bold text-accent">
-          Prices are re-checked by the server when you place the order
+          Your total is recalculated from the cart before you place the order
         </p>
       </div>
 
@@ -127,8 +156,6 @@ export default function CheckoutFlow() {
         <div className="min-w-0 space-y-6">
           <CartLines />
           <AddressPicker
-            selectedId={addressId}
-            onSelect={setAddressId}
             outOfZone={outOfZone}
             restaurantName={venue.name}
             zones={venue.zones}
@@ -159,7 +186,6 @@ export default function CheckoutFlow() {
           outOfZone={outOfZone}
           paymentUnavailable={!selectedPayment.available}
           paymentLabel={selectedPayment.label}
-          placing={placing}
           canPlace={canPlace}
           onPlace={handlePlaceOrder}
         />

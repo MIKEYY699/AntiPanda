@@ -22,7 +22,6 @@ export default function CustomizeModal({ item, onClose, onConfirm }: CustomizeMo
   const [selected, setSelected] = useState<Record<string, string[]>>({});
   const [instructions, setInstructions] = useState('');
   const [quantity, setQuantity] = useState(1);
-  const [submitting, setSubmitting] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
 
   useEffect(() => {
@@ -34,7 +33,6 @@ export default function CustomizeModal({ item, onClose, onConfirm }: CustomizeMo
     setSelected(initial);
     setInstructions('');
     setQuantity(1);
-    setSubmitting(false);
     setShowErrors(false);
   }, [item]);
 
@@ -77,11 +75,7 @@ export default function CustomizeModal({ item, onClose, onConfirm }: CustomizeMo
       setShowErrors(true);
       return;
     }
-    setSubmitting(true);
-    // Backend integration: validate stock + price server-side before adding to cart.
-    setTimeout(() => {
-      onConfirm(item, { modifiers: chosenModifiers, instructions: instructions.trim(), quantity });
-    }, 350);
+    onConfirm(item, { modifiers: chosenModifiers, instructions: instructions.trim(), quantity });
   };
 
   return (
@@ -115,20 +109,10 @@ export default function CustomizeModal({ item, onClose, onConfirm }: CustomizeMo
           <button
             type="button"
             onClick={handleSubmit}
-            disabled={submitting}
-            className="flex min-w-0 flex-1 items-center justify-between rounded-full bg-primary px-5 py-3 text-sm font-bold text-primary-foreground transition-all duration-150 hover:opacity-90 active:scale-95 disabled:opacity-70"
+            className="flex min-w-0 flex-1 items-center justify-between rounded-full bg-primary px-5 py-3 text-sm font-bold text-primary-foreground transition-all duration-150 hover:opacity-90 active:scale-95"
           >
-            {submitting ? (
-              <span className="mx-auto flex items-center gap-2">
-                <span className="h-4 w-4 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" />
-                Adding…
-              </span>
-            ) : (
-              <>
-                <span>Add to cart</span>
-                <span className="tabular">{formatPKR(total)}</span>
-              </>
-            )}
+            <span>Add to cart</span>
+            <span className="tabular">{formatPKR(total)}</span>
           </button>
         </div>
       }

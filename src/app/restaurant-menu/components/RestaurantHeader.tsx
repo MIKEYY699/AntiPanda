@@ -63,7 +63,7 @@ export default function RestaurantHeader({ restaurant }: { restaurant: Restauran
             <div className="pb-1">
               <div className="flex items-center gap-2">
                 <h1 className="text-2xl font-extrabold tracking-tight md:text-3xl">{r?.name}</h1>
-                <VerifiedBadge showLabel size={20} />
+                {r.verified && <VerifiedBadge showLabel size={20} />}
               </div>
               <p className="mt-1 text-sm text-muted-foreground">
                 {r.cuisines.join(' · ')}
@@ -125,7 +125,8 @@ export default function RestaurantHeader({ restaurant }: { restaurant: Restauran
           <p className="flex items-start gap-2 md:max-w-sm">
             <Info size={14} className="mt-0.5 shrink-0 text-accent" />
             <span>
-              This restaurant prepares and delivers your order itself. Delivery updates are reported by the restaurant.
+              This restaurant prepares and delivers your order itself. Contact the restaurant directly for delivery
+              updates.
             </span>
           </p>
         </div>

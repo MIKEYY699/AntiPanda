@@ -2,12 +2,13 @@
 
 import React, { useMemo, useState } from 'react';
 import { SearchX } from 'lucide-react';
-import { categories, restaurants, favoriteIds } from '@/lib/mockData';
+import { categories, restaurants } from '@/lib/mockData';
+import { getMenu } from '@/lib/menus';
+import { useAppState } from '@/components/AppStateContext';
 import CategoryChips from '@/app/components/CategoryChips';
 import RestaurantFilters, { FilterState } from '@/app/components/RestaurantFilters';
 import RestaurantCard from '@/app/components/RestaurantCard';
 import EmptyState from '@/components/ui/EmptyState';
-import { RestaurantCardSkeleton } from '@/components/ui/LoadingSkeleton';
 
 const defaultFilters: FilterState = {
   openNow: false,
@@ -17,28 +18,63 @@ const defaultFilters: FilterState = {
   sort: 'recommended',
 };
 
+// Maps a home-page category chip to the cuisine label used by the restaurants.
+const categoryCuisine: Record<string, string> = {
+  bbq: 'BBQ & Grill',
+  desi: 'Desi',
+  biryani: 'Biryani',
+  burgers: 'Burgers',
+  pizza: 'Pizza',
+  chinese: 'Chinese',
+  dessert: 'Desserts',
+  breakfast: 'Breakfast',
+};
+
 export default function DiscoveryBoard() {
+  const { selectedAddress, isFavorite, toggleFavorite, searchQuery, setSearchQuery } = useAppState();
   const [activeCategory, setActiveCategory] = useState('all');
   const [filters, setFilters] = useState<FilterState>(defaultFilters);
-  const [favorites, setFavorites] = useState<string[]>(favoriteIds);
-  const [loading, setLoading] = useState(false);
 
-  const handleCategory = (id: string) => {
-    setLoading(true);
-    setActiveCategory(id);
-    setTimeout(() => setLoading(false), 350);
-  };
+  // Real counts computed from the restaurant list instead of hard-coded numbers.
+  const categoriesWithCounts = useMemo(
+    () =>
+      categories.map((category) => {
+        const cuisine = categoryCuisine[category.id];
+        const count =
+          category.id === 'all'
+            ? restaurants.length
+            : restaurants.filter((r) => r.cuisines.some((c) => c.toLowerCase() === cuisine?.toLowerCase())).length;
+        return { ...category, count };
+      }),
+    []
+  );
 
-  const toggleFavorite = (id: string) => {
-    setFavorites((prev) => (prev.includes(id) ? prev.filter((f) => f !== id) : [...prev, id]));
-  };
+  // One searchable string per restaurant, including every dish on its menu.
+  const searchIndex = useMemo(() => {
+    const index = new Map<string, string>();
+    restaurants.forEach((r) => {
+      const menu = getMenu(r.id);
+      const haystack = [
+        r.name,
+        r.cuisines.join(' '),
+        r.offer ?? '',
+        ...(menu?.items.map((item) => `${item.name} ${item.description}`) ?? []),
+      ]
+        .join(' ')
+        .toLowerCase();
+      index.set(r.id, haystack);
+    });
+    return index;
+  }, []);
+
+  const query = searchQuery.trim().toLowerCase();
+  const areaLabel = selectedAddress.area.split(',')[0];
 
   const visible = useMemo(() => {
-    const label = categories.find((c) => c.id === activeCategory)?.label ?? 'All';
+    const cuisine = categoryCuisine[activeCategory];
     let list = restaurants.filter((r) => {
-      if (label !== 'All' && !r.cuisines.some((c) => c.toLowerCase().includes(label.toLowerCase().split(' ')[0]))) {
-        return false;
-      }
+      if (cuisine && !r.cuisines.some((c) => c.toLowerCase() === cuisine.toLowerCase())) return false;
+      if (query && !(searchIndex.get(r.id) ?? '').includes(query)) return false;
       if (filters.openNow && r.status === 'closed') return false;
       if (filters.hasOffer && !r.offer) return false;
       if (r.rating < filters.minRating) return false;
@@ -49,19 +85,31 @@ export default function DiscoveryBoard() {
     if (filters.sort === 'eta') list = [...list].sort((a, b) => a.etaMin - b.etaMin);
     if (filters.sort === 'fee') list = [...list].sort((a, b) => a.deliveryFee - b.deliveryFee);
     return list;
-  }, [activeCategory, filters]);
+  }, [activeCategory, filters, query, searchIndex]);
 
   const acceptingCount = visible.filter((r) => r.status !== 'closed').length;
 
+  const clearAll = () => {
+    setFilters(defaultFilters);
+    setActiveCategory('all');
+    setSearchQuery('');
+  };
+
   return (
     <section aria-label="Restaurants near you" className="space-y-5">
-      <CategoryChips items={categories} activeId={activeCategory} onSelect={handleCategory} />
+      <CategoryChips
+        items={categoriesWithCounts}
+        activeId={activeCategory}
+        onSelect={setActiveCategory}
+      />
 
       <RestaurantFilters filters={filters} onChange={setFilters} onReset={() => setFilters(defaultFilters)} />
 
       <div className="flex items-end justify-between">
         <div>
-          <h2 className="text-xl font-bold">Restaurants delivering to Gulberg III</h2>
+          <h2 className="text-xl font-bold">
+            {searchQuery.trim() ? `Search results for “${searchQuery.trim()}”` : `Restaurants delivering to ${areaLabel}`}
+          </h2>
           <p className="text-sm text-muted-foreground">
             <span className="tabular">{visible.length}</span> found ·{' '}
             <span className="tabular">{acceptingCount}</span> accepting orders now
@@ -69,27 +117,27 @@ export default function DiscoveryBoard() {
         </div>
       </div>
 
-      {loading ? (
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-          {['sk-a', 'sk-b', 'sk-c', 'sk-d', 'sk-e', 'sk-f', 'sk-g', 'sk-h'].map((k) => (
-            <RestaurantCardSkeleton key={k} />
-          ))}
-        </div>
-      ) : visible.length === 0 ? (
+      {visible.length === 0 ? (
         <EmptyState
           icon={<SearchX size={26} />}
           title="No restaurants match these filters"
-          description="Try removing a filter or switching cuisine — some restaurants only deliver to certain areas."
-          actionLabel="Clear all filters"
-          onAction={() => {
-            setFilters(defaultFilters);
-            setActiveCategory('all');
-          }}
+          description={
+            query
+              ? 'No restaurant or dish matches that search yet. Try a dish name, a cuisine or a restaurant name.'
+              : 'Try removing a filter or switching cuisine — some restaurants only deliver to certain areas.'
+          }
+          actionLabel={query ? 'Clear search' : 'Clear all filters'}
+          onAction={clearAll}
         />
       ) : (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
           {visible.map((r) => (
-            <RestaurantCard key={r.id} restaurant={r} isFavorite={favorites.includes(r.id)} onToggleFavorite={toggleFavorite} />
+            <RestaurantCard
+              key={r.id}
+              restaurant={r}
+              isFavorite={isFavorite(r.id)}
+              onToggleFavorite={toggleFavorite}
+            />
           ))}
         </div>
       )}

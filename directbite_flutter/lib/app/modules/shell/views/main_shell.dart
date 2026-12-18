@@ -1,0 +1,94 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+
+import '../../../core/theme/app_colors.dart';
+import '../../cart/views/cart_view.dart';
+import '../../home/views/browse_view.dart';
+import '../../home/views/home_view.dart';
+import '../../../services/cart_service.dart';
+import '../controllers/shell_controller.dart';
+import '../widgets/app_bottom_nav.dart';
+
+class MainShell extends StatefulWidget {
+  const MainShell({super.key});
+
+  @override
+  State<MainShell> createState() => _MainShellState();
+}
+
+class _MainShellState extends State<MainShell> {
+  late final PageController _pageController;
+  late final ShellController _shell;
+  late final Worker _tabWorker;
+
+  @override
+  void initState() {
+    super.initState();
+    _shell = Get.find<ShellController>();
+    _pageController = PageController(initialPage: _shell.currentIndex.value);
+    _tabWorker = ever<int>(_shell.currentIndex, (index) {
+      if (!_pageController.hasClients) return;
+      final currentPage = _pageController.page?.round() ?? 0;
+      if (currentPage == index) return;
+      _pageController.animateToPage(
+        index,
+        duration: const Duration(milliseconds: 330),
+        curve: Curves.easeOutCubic,
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _tabWorker.dispose();
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cart = Get.find<CartService>();
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: PageView(
+        controller: _pageController,
+        physics: const NeverScrollableScrollPhysics(),
+        onPageChanged: _shell.changeTab,
+        children: const [
+          _KeepAlivePage(child: HomeView()),
+          _KeepAlivePage(child: BrowseView()),
+          _KeepAlivePage(child: CartView()),
+        ],
+      ),
+      bottomNavigationBar: Obx(
+        () => AppBottomNav(
+          currentIndex: _shell.currentIndex.value,
+          cartCount: cart.itemCount,
+          onTap: _shell.changeTab,
+        ),
+      ),
+    );
+  }
+}
+
+class _KeepAlivePage extends StatefulWidget {
+  const _KeepAlivePage({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_KeepAlivePage> createState() => _KeepAlivePageState();
+}
+
+class _KeepAlivePageState extends State<_KeepAlivePage>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
+  }
+}

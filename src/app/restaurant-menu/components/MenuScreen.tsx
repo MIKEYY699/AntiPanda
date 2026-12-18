@@ -1,11 +1,12 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Store } from 'lucide-react';
 import { restaurants } from '@/lib/mockData';
 import { getMenu } from '@/lib/menus';
+import { useAppState } from '@/components/AppStateContext';
 import EmptyState from '@/components/ui/EmptyState';
 import RestaurantHeader from '@/app/restaurant-menu/components/RestaurantHeader';
 import OffersRow from '@/app/restaurant-menu/components/OffersRow';
@@ -17,6 +18,13 @@ export default function MenuScreen() {
   const slug = params.get('r');
   const restaurant = restaurants.find((r) => r.slug === slug);
   const menu = restaurant ? getMenu(restaurant.id) : null;
+  const { recordViewed } = useAppState();
+  const restaurantId = restaurant?.id;
+
+  // Remember the restaurant for the "Recently viewed" row on the home page.
+  useEffect(() => {
+    if (restaurantId) recordViewed(restaurantId);
+  }, [restaurantId, recordViewed]);
 
   if (!restaurant || !menu) {
     return (

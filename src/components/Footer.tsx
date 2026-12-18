@@ -44,7 +44,7 @@ export default function Footer() {
             <ul className="space-y-2 text-muted-foreground">
               <li>Verified restaurant badge</li>
               <li>Itemised pricing, no surprise fees</li>
-              <li>Restaurant-reported delivery updates</li>
+              <li>Delivery handled by the restaurant</li>
             </ul>
           </div>
         </div>

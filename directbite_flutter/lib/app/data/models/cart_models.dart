@@ -1,0 +1,186 @@
+import 'restaurant.dart';
+
+class CartRestaurant {
+  const CartRestaurant({
+    required this.id,
+    required this.name,
+    required this.slug,
+    required this.etaMin,
+    required this.etaMax,
+    required this.deliveryFee,
+    required this.minOrder,
+    required this.zones,
+  });
+
+  final String id;
+  final String name;
+  final String slug;
+  final int etaMin;
+  final int etaMax;
+  final int deliveryFee;
+  final int minOrder;
+  final List<String> zones;
+
+  factory CartRestaurant.fromRestaurant(Restaurant restaurant) {
+    return CartRestaurant(
+      id: restaurant.id,
+      name: restaurant.name,
+      slug: restaurant.slug,
+      etaMin: restaurant.etaMin,
+      etaMax: restaurant.etaMax,
+      deliveryFee: restaurant.deliveryFee,
+      minOrder: restaurant.minOrder,
+      zones: List<String>.from(restaurant.zones),
+    );
+  }
+
+  factory CartRestaurant.fromJson(Map<String, dynamic> json) {
+    return CartRestaurant(
+      id: json['id'] as String,
+      name: json['name'] as String,
+      slug: json['slug'] as String,
+      etaMin: (json['etaMin'] as num?)?.toInt() ?? 0,
+      etaMax: (json['etaMax'] as num?)?.toInt() ?? 0,
+      deliveryFee: (json['deliveryFee'] as num?)?.toInt() ?? 0,
+      minOrder: (json['minOrder'] as num?)?.toInt() ?? 0,
+      zones: (json['zones'] as List? ?? const [])
+          .map((item) => item as String)
+          .toList(growable: false),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'slug': slug,
+        'etaMin': etaMin,
+        'etaMax': etaMax,
+        'deliveryFee': deliveryFee,
+        'minOrder': minOrder,
+        'zones': zones,
+      };
+
+  String get eta => etaMin == etaMax ? '$etaMin min' : '$etaMin–$etaMax min';
+  bool get hasFreeDelivery => deliveryFee == 0;
+  String get feeLabel => hasFreeDelivery ? 'Free delivery' : 'Rs $deliveryFee delivery';
+}
+
+class CartModifier {
+  const CartModifier({
+    required this.groupLabel,
+    required this.optionLabel,
+    required this.price,
+  });
+
+  final String groupLabel;
+  final String optionLabel;
+  final int price;
+
+  factory CartModifier.fromJson(Map<String, dynamic> json) {
+    return CartModifier(
+      groupLabel: json['groupLabel'] as String? ?? '',
+      optionLabel: json['optionLabel'] as String? ?? '',
+      price: (json['price'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'groupLabel': groupLabel,
+        'optionLabel': optionLabel,
+        'price': price,
+      };
+
+  @override
+  String toString() => optionLabel;
+}
+
+class CartLine {
+  const CartLine({
+    required this.lineId,
+    required this.itemId,
+    required this.name,
+    required this.image,
+    required this.alt,
+    required this.basePrice,
+    required this.modifiers,
+    required this.quantity,
+    this.instructions = '',
+  });
+
+  final String lineId;
+  final String itemId;
+  final String name;
+  final String image;
+  final String alt;
+  final int basePrice;
+  final List<CartModifier> modifiers;
+  final int quantity;
+  final String instructions;
+
+  String get signature {
+    final options = modifiers.map((m) => m.optionLabel).join('|');
+    return '$itemId::$options::${instructions.trim().toLowerCase()}';
+  }
+
+  int get modifiersTotal => modifiers.fold(0, (sum, m) => sum + m.price);
+  int get unitPrice => basePrice + modifiersTotal;
+  int get total => unitPrice * quantity;
+  bool get hasInstructions => instructions.trim().isNotEmpty;
+  String get modifiersText => modifiers.map((m) => m.optionLabel).join(' · ');
+
+  CartLine copyWith({int? quantity, String? instructions}) {
+    return CartLine(
+      lineId: lineId,
+      itemId: itemId,
+      name: name,
+      image: image,
+      alt: alt,
+      basePrice: basePrice,
+      modifiers: modifiers,
+      quantity: quantity ?? this.quantity,
+      instructions: instructions ?? this.instructions,
+    );
+  }
+
+  factory CartLine.fromJson(Map<String, dynamic> json) {
+    return CartLine(
+      lineId: json['lineId'] as String,
+      itemId: json['itemId'] as String,
+      name: json['name'] as String,
+      image: json['image'] as String? ?? '',
+      alt: json['alt'] as String? ?? '',
+      basePrice: (json['basePrice'] as num?)?.toInt() ?? 0,
+      modifiers: (json['modifiers'] as List? ?? const [])
+          .map((item) => CartModifier.fromJson(item as Map<String, dynamic>))
+          .toList(growable: false),
+      quantity: (json['quantity'] as num?)?.toInt() ?? 1,
+      instructions: json['instructions'] as String? ?? '',
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'lineId': lineId,
+        'itemId': itemId,
+        'name': name,
+        'image': image,
+        'alt': alt,
+        'basePrice': basePrice,
+        'modifiers': modifiers.map((m) => m.toJson()).toList(),
+        'quantity': quantity,
+        'instructions': instructions,
+      };
+}
+
+class CustomizeResult {
+  const CustomizeResult({
+    this.modifiers = const [],
+    this.quantity = 1,
+    this.instructions = '',
+  });
+
+  final List<CartModifier> modifiers;
+  final int quantity;
+  final String instructions;
+
+  int get extra => modifiers.fold(0, (sum, m) => sum + m.price);
+}

@@ -1,24 +1,26 @@
 'use client';
 
-import React from 'react';
-import { MapPin, Home, Briefcase, Heart, AlertTriangle, Clock } from 'lucide-react';
-import { addresses } from '@/lib/mockData';
+import React, { useState } from 'react';
+import { MapPin, Home, Briefcase, Heart, AlertTriangle, Clock, Plus } from 'lucide-react';
+import { useAppState } from '@/components/AppStateContext';
+import AddAddressModal from '@/components/AddAddressModal';
 
 interface AddressPickerProps {
-  selectedId: string;
-  onSelect: (id: string) => void;
   outOfZone: boolean;
   restaurantName: string;
   zones: string[];
 }
 
-const iconFor: Record<string, React.ReactNode> = {
-  'addr-001': <Home size={16} />,
-  'addr-002': <Briefcase size={16} />,
-  'addr-003': <Heart size={16} />,
-};
+function iconForLabel(label: string): React.ReactNode {
+  if (/home|house/i.test(label)) return <Home size={16} />;
+  if (/office|work/i.test(label)) return <Briefcase size={16} />;
+  return <Heart size={16} />;
+}
 
-export default function AddressPicker({ selectedId, onSelect, outOfZone, restaurantName, zones }: AddressPickerProps) {
+export default function AddressPicker({ outOfZone, restaurantName, zones }: AddressPickerProps) {
+  const { addresses, selectedAddress, selectAddress } = useAppState();
+  const [addOpen, setAddOpen] = useState(false);
+
   return (
     <section aria-label="Delivery address" className="rounded-2xl border border-border bg-card p-5">
       <div className="mb-4 flex items-center justify-between">
@@ -26,14 +28,19 @@ export default function AddressPicker({ selectedId, onSelect, outOfZone, restaur
           <MapPin size={18} className="text-primary" />
           Delivery address
         </h2>
-        <button type="button" className="text-xs font-bold text-primary transition-opacity hover:opacity-80">
-          + Add new
+        <button
+          type="button"
+          onClick={() => setAddOpen(true)}
+          className="flex items-center gap-1 text-xs font-bold text-primary transition-opacity hover:opacity-80"
+        >
+          <Plus size={13} />
+          Add new
         </button>
       </div>
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
         {addresses.map((addr) => {
-          const checked = addr.id === selectedId;
+          const checked = addr.id === selectedAddress.id;
           return (
             <label
               key={addr.id}
@@ -43,14 +50,14 @@ export default function AddressPicker({ selectedId, onSelect, outOfZone, restaur
             >
               <span className="flex items-center justify-between">
                 <span className="flex items-center gap-2 text-sm font-bold">
-                  <span className={checked ? 'text-primary' : 'text-muted-foreground'}>{iconFor[addr.id]}</span>
+                  <span className={checked ? 'text-primary' : 'text-muted-foreground'}>{iconForLabel(addr.label)}</span>
                   {addr.label}
                 </span>
                 <input
                   type="radio"
                   name="delivery-address"
                   checked={checked}
-                  onChange={() => onSelect(addr.id)}
+                  onChange={() => selectAddress(addr.id)}
                   className="h-4 w-4 accent-primary"
                   aria-label={`Deliver to ${addr.label}`}
                 />
@@ -82,10 +89,12 @@ export default function AddressPicker({ selectedId, onSelect, outOfZone, restaur
         <p className="mt-4 flex items-center gap-2 text-xs text-muted-foreground">
           <Clock size={13} className="text-accent" />
           <span>
-            Inside {restaurantName}&apos;s delivery zone · the restaurant arranges delivery and reports status updates
+            Inside {restaurantName}&apos;s delivery zone · the restaurant arranges delivery directly
           </span>
         </p>
       )}
+
+      <AddAddressModal open={addOpen} onClose={() => setAddOpen(false)} />
     </section>
   );
 }

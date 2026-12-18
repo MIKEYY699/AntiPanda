@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { ShieldCheck, Bike, AlertTriangle, Loader2 } from 'lucide-react';
+import { ShieldCheck, Bike, AlertTriangle } from 'lucide-react';
 import { formatPKR } from '@/lib/mockData';
 
 interface OrderSummaryProps {
@@ -17,7 +17,6 @@ interface OrderSummaryProps {
   outOfZone: boolean;
   paymentUnavailable: boolean;
   paymentLabel: string;
-  placing: boolean;
   canPlace: boolean;
   onPlace: () => void;
 }
@@ -56,7 +55,6 @@ export default function OrderSummary({
   outOfZone,
   paymentUnavailable,
   paymentLabel,
-  placing,
   canPlace,
   onPlace,
 }: OrderSummaryProps) {
@@ -84,7 +82,7 @@ export default function OrderSummary({
         <div className="border-t border-border pt-4">
           <Row label="Total to pay" value={formatPKR(total)} strong />
           <p className="mt-1 text-right text-[11px] text-muted-foreground">
-            {paymentLabel.startsWith('Cash') ? 'Pay the restaurant in cash on delivery' : `Charged to ${paymentLabel}`}
+            Pay on delivery · {paymentLabel}
           </p>
           {discount > 0 && (
             <p className="mt-2 rounded-lg bg-success/10 px-3 py-2 text-center text-xs font-bold text-success tabular">
@@ -104,17 +102,9 @@ export default function OrderSummary({
           type="button"
           onClick={onPlace}
           disabled={!canPlace}
-          aria-busy={placing}
           className="flex w-full items-center justify-center gap-2 rounded-full bg-primary px-5 py-3.5 text-sm font-bold text-primary-foreground transition-all duration-150 hover:opacity-90 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
         >
-          {placing ? (
-            <>
-              <Loader2 size={16} className="animate-spin" />
-              Placing order…
-            </>
-          ) : (
-            <>Place order · {formatPKR(total)}</>
-          )}
+          Place order · {formatPKR(total)}
         </button>
 
         <ul className="space-y-2.5 text-xs text-muted-foreground">
@@ -128,8 +118,8 @@ export default function OrderSummary({
           <li className="flex items-start gap-2">
             <ShieldCheck size={14} className="mt-0.5 shrink-0 text-accent" />
             <span>
-              Prices, offers and stock are re-validated by the server. If the restaurant rejects or doesn&apos;t respond within
-              5 minutes, your order is cancelled automatically.
+              Your totals are recalculated from the cart before the order is sent. The restaurant confirms stock and
+              delivery details, and you settle payment on delivery.
             </span>
           </li>
         </ul>

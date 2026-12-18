@@ -1,10 +1,9 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
-import { CheckCircle2, Clock, ChefHat, PackageCheck, Bike, Home, MapPin, CreditCard, Timer } from 'lucide-react';
+import { CheckCircle2, Clock, ChefHat, PackageCheck, Bike, Home, MapPin, CreditCard } from 'lucide-react';
 import { formatPKR } from '@/lib/mockData';
-import Icon from '@/components/ui/AppIcon';
 
 
 interface OrderPlacedProps {
@@ -18,8 +17,8 @@ interface OrderPlacedProps {
 }
 
 const steps = [
-  { id: 'step-placed', label: 'Order placed', hint: 'Sent to the restaurant', icon: CheckCircle2 },
-  { id: 'step-accepted', label: 'Restaurant accepts', hint: 'Waiting for confirmation', icon: Clock },
+  { id: 'step-saved', label: 'Order saved', hint: 'Stored on this device', icon: CheckCircle2 },
+  { id: 'step-confirmed', label: 'Restaurant confirms', hint: 'Not connected in this demo', icon: Clock },
   { id: 'step-preparing', label: 'Preparing', hint: 'Your food is being made', icon: ChefHat },
   { id: 'step-ready', label: 'Ready', hint: 'Packed and ready to leave', icon: PackageCheck },
   { id: 'step-delivery', label: 'Out for delivery', hint: 'Restaurant delivery staff', icon: Bike },
@@ -27,22 +26,8 @@ const steps = [
 ];
 
 export default function OrderPlaced({ reference, total, paymentLabel, address, restaurantName, etaMin, etaMax }: OrderPlacedProps) {
-  const [secondsLeft, setSecondsLeft] = useState(300);
-  const [accepted, setAccepted] = useState(false);
-
-  useEffect(() => {
-    const timer = setInterval(() => setSecondsLeft((s) => (s > 0 ? s - 1 : 0)), 1000);
-    // Backend integration: subscribe to the order status stream (restaurant-reported updates).
-    const accept = setTimeout(() => setAccepted(true), 6000);
-    return () => {
-      clearInterval(timer);
-      clearTimeout(accept);
-    };
-  }, []);
-
-  const mins = Math.floor(secondsLeft / 60);
-  const secs = (secondsLeft % 60).toString().padStart(2, '0');
-  const currentIndex = accepted ? 2 : 1;
+  // Only the local save is complete; restaurant confirmation is not wired up yet.
+  const currentIndex = 0;
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 py-4">
@@ -50,35 +35,24 @@ export default function OrderPlaced({ reference, total, paymentLabel, address, r
         <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-background text-accent">
           <CheckCircle2 size={34} />
         </span>
-        <h1 className="mt-4 text-2xl font-extrabold md:text-3xl">Order sent to {restaurantName}!</h1>
+        <h1 className="mt-4 text-2xl font-extrabold md:text-3xl">Order saved for {restaurantName}</h1>
         <p className="mt-2 text-sm opacity-90">
           Reference <span className="font-extrabold tracking-wide tabular">{reference}</span> · Estimated{' '}
           <span className="font-bold tabular">
             {etaMin}–{etaMax} min
           </span>{' '}
-          once accepted
+          after confirmation
         </p>
       </div>
 
-      {!accepted ? (
-        <div className="fade-in flex items-center gap-3 rounded-2xl border border-warning bg-warning/15 p-4 text-sm">
-          <Timer size={20} className="shrink-0" />
-          <p>
-            Waiting for <span className="font-bold">{restaurantName}</span> to accept. If they don&apos;t respond in{' '}
-            <span className="font-extrabold tabular">
-              {mins}:{secs}
-            </span>
-            , the order is cancelled and you won&apos;t be charged.
-          </p>
-        </div>
-      ) : (
-        <div className="fade-in flex items-center gap-3 rounded-2xl border border-success/40 bg-success/10 p-4 text-sm">
-          <CheckCircle2 size={20} className="shrink-0 text-success" />
-          <p>
-            <span className="font-bold">{restaurantName} accepted your order</span> and has started preparing it. They will arrange delivery themselves.
-          </p>
-        </div>
-      )}
+      <div className="fade-in flex items-center gap-3 rounded-2xl border border-warning bg-warning/15 p-4 text-sm">
+        <Clock size={20} className="shrink-0" />
+        <p>
+          This demo saves your order on this device only. Nothing has been sent to{' '}
+          <span className="font-bold">{restaurantName}</span> and no payment has been taken. Call the restaurant to
+          confirm availability and delivery.
+        </p>
+      </div>
 
       <section aria-label="Order progress" className="rounded-2xl border border-border bg-card p-6">
         <h2 className="mb-5 text-lg font-bold">Order progress</h2>
@@ -116,7 +90,8 @@ export default function OrderPlaced({ reference, total, paymentLabel, address, r
           })}
         </ol>
         <p className="mt-5 rounded-xl bg-secondary px-4 py-3 text-xs text-secondary-foreground">
-          Delivery status is reported by {restaurantName}. DirectBite does not operate its own riders and does not show live GPS tracking.
+          Live delivery status is not connected in this demo. DirectBite does not operate its own riders or show GPS
+          tracking — {restaurantName} arranges delivery directly.
         </p>
       </section>
 

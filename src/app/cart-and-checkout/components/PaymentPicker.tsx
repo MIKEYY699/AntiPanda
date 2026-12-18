@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Banknote, CreditCard, Wallet, CreditCard as CardIcon, Lock } from 'lucide-react';
+import { Banknote, CreditCard, Wallet, CreditCard as CardIcon } from 'lucide-react';
 import { paymentMethods } from '@/lib/mockData';
 
 interface PaymentPickerProps {
@@ -24,8 +24,7 @@ export default function PaymentPicker({ selectedId, onSelect }: PaymentPickerPro
           Payment method
         </h2>
         <span className="flex items-center gap-1 text-xs font-semibold text-muted-foreground">
-          <Lock size={12} />
-          Secure checkout
+          Pay on delivery
         </span>
       </div>
 
@@ -68,8 +67,8 @@ export default function PaymentPicker({ selectedId, onSelect }: PaymentPickerPro
       </div>
 
       <p className="mt-4 rounded-xl bg-secondary px-4 py-3 text-xs text-secondary-foreground">
-        Card payments are authorised only after the restaurant accepts your order. If it rejects or doesn&apos;t respond in
-        <span className="font-bold tabular"> 5 minutes</span>, you are not charged.
+        You settle the bill with the restaurant when your order arrives. This page does not take or store card details
+        online.
       </p>
     </section>
   );

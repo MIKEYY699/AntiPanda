@@ -119,15 +119,15 @@ export interface Coupon {
 }
 
 export const categories: Category[] = [
-{ id: 'all', label: 'All', emoji: '🍽️', count: 142 },
-{ id: 'bbq', label: 'BBQ & Grill', emoji: '🍢', count: 26 },
-{ id: 'desi', label: 'Desi', emoji: '🍛', count: 38 },
-{ id: 'biryani', label: 'Biryani', emoji: '🍚', count: 19 },
-{ id: 'burgers', label: 'Burgers', emoji: '🍔', count: 24 },
-{ id: 'pizza', label: 'Pizza', emoji: '🍕', count: 17 },
-{ id: 'chinese', label: 'Chinese', emoji: '🥡', count: 14 },
-{ id: 'dessert', label: 'Desserts', emoji: '🧁', count: 21 },
-{ id: 'breakfast', label: 'Breakfast', emoji: '🍳', count: 11 }];
+{ id: 'all', label: 'All', emoji: '🍽️', count: 8 },
+{ id: 'bbq', label: 'BBQ & Grill', emoji: '🍢', count: 2 },
+{ id: 'desi', label: 'Desi', emoji: '🍛', count: 4 },
+{ id: 'biryani', label: 'Biryani', emoji: '🍚', count: 1 },
+{ id: 'burgers', label: 'Burgers', emoji: '🍔', count: 1 },
+{ id: 'pizza', label: 'Pizza', emoji: '🍕', count: 1 },
+{ id: 'chinese', label: 'Chinese', emoji: '🥡', count: 1 },
+{ id: 'dessert', label: 'Desserts', emoji: '🧁', count: 1 },
+{ id: 'breakfast', label: 'Breakfast', emoji: '🍳', count: 1 }];
 
 
 export const restaurants: Restaurant[] = [
@@ -291,10 +291,6 @@ export const restaurants: Restaurant[] = [
   closesAt: '11:45 PM'
 }];
 
-
-export const recentlyViewed: Restaurant[] = [restaurants[2], restaurants[0], restaurants[4], restaurants[7]];
-
-export const favoriteIds: string[] = ['rest-003', 'rest-006', 'rest-001'];
 
 export const popularDishes: Dish[] = [
 {
@@ -667,7 +663,7 @@ export const offers: Offer[] = [
   id: 'offer-001',
   title: 'Buy 1 Get 1 on Classics',
   description: 'Order any Classic Smash and get a second one free. Auto-applied at checkout.',
-  expiresIn: 'Ends in 2h 14m',
+  expiresIn: 'Ends tonight',
   tone: 'primary'
 },
 {
@@ -726,8 +722,8 @@ export const paymentMethods: PaymentMethod[] = [
 {
   id: 'pay-card',
   type: 'card',
-  label: 'Visa ending 4821',
-  detail: 'Expires 09/28 · Authorised after the restaurant accepts',
+  label: 'Card on delivery',
+  detail: 'Pay by card at the door when your order arrives',
   available: true
 },
 {

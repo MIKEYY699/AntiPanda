@@ -1,20 +1,53 @@
-import React from 'react';
+'use client';
+
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Flame, Timer, Percent, Gift, ArrowRight, Soup } from 'lucide-react';
 import VerifiedBadge from '@/components/ui/VerifiedBadge';
 import AppImage from '@/components/ui/AppImage';
+import { formatPKR, restaurants } from '@/lib/mockData';
+import { getMenu } from '@/lib/menus';
+
+const smashHouse = restaurants.find((r) => r.slug === 'smash-house-burgers') ?? restaurants[2];
+const haveliDeal = getMenu('rest-008')?.items.find((item) => item.id === 'hv-001');
+const liveOfferCount = restaurants.reduce((total, r) => total + (getMenu(r.id)?.offers.length ?? 0), 0);
+
+function timeUntilMidnight(): string {
+  const now = new Date();
+  const end = new Date(now);
+  end.setHours(24, 0, 0, 0);
+  const diff = Math.max(0, end.getTime() - now.getTime());
+  const hours = Math.floor(diff / 3_600_000);
+  const minutes = Math.floor((diff % 3_600_000) / 60_000);
+  return hours > 0 ? `Ends in ${hours}h ${minutes}m` : `Ends in ${minutes}m`;
+}
 
 export default function DealsBento() {
+  const [countdown, setCountdown] = useState<string | null>(null);
+  const [updatedLabel, setUpdatedLabel] = useState<string | null>(null);
+
+  useEffect(() => {
+    const tick = () => {
+      setCountdown(timeUntilMidnight());
+      setUpdatedLabel(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+    };
+    tick();
+    const timer = setInterval(tick, 30_000);
+    return () => clearInterval(timer);
+  }, []);
+
   return (
     <section aria-label="Today's best deals">
       <div className="mb-4 flex items-end justify-between">
         <div>
           <h2 className="text-xl font-bold">Deals ending soon</h2>
-          <p className="text-sm text-muted-foreground">Offers set by the restaurants themselves · updated 22:08</p>
+          <p className="text-sm text-muted-foreground">
+            Offers set by the restaurants themselves · updated {updatedLabel ?? 'just now'}
+          </p>
         </div>
         <span className="hidden items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary sm:flex">
           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
-          Live
+          {liveOfferCount} live offers
         </span>
       </div>
 
@@ -39,7 +72,7 @@ export default function DealsBento() {
             </span>
             <span className="flex items-center gap-1.5 rounded-full bg-background px-3 py-1 text-xs font-bold text-foreground tabular">
               <Timer size={13} className="text-primary" />
-              Ends in 2h 14m
+              {countdown ?? 'Ends tonight'}
             </span>
           </div>
           <div className="absolute inset-x-0 bottom-0 p-6">
@@ -53,7 +86,8 @@ export default function DealsBento() {
               Two classics for the price of one
             </h3>
             <p className="mt-2 max-w-md text-sm text-background/80">
-              Auto-applied on any Classic Smash. 25–35 min · Rs 99 delivery · delivered by the restaurant.
+              Auto-applied on any Classic Smash. {smashHouse.etaMin}–{smashHouse.etaMax} min ·{' '}
+              {formatPKR(smashHouse.deliveryFee)} delivery · delivered by the restaurant.
             </p>
             <span className="mt-4 inline-flex items-center gap-2 rounded-full bg-background px-5 py-2.5 text-sm font-bold text-foreground transition-all duration-150 group-hover:gap-3 group-active:scale-95">
               Order now
@@ -110,13 +144,20 @@ export default function DealsBento() {
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-warning text-warning-foreground">
               <Soup size={18} />
             </span>
-            <span className="rounded-full bg-destructive px-2.5 py-0.5 text-xs font-bold text-destructive-foreground tabular">
-              Only 3 left
-            </span>
+            {haveliDeal?.stockLeft !== undefined && (
+              <span className="rounded-full bg-destructive px-2.5 py-0.5 text-xs font-bold text-destructive-foreground tabular">
+                Only {haveliDeal.stockLeft} left
+              </span>
+            )}
           </div>
           <div>
-            <p className="text-lg font-extrabold">Family Karahi + 4 Naan</p>
-            <p className="mt-1 text-sm font-semibold tabular">Rs 2,799 <span className="text-muted-foreground line-through">Rs 3,450</span></p>
+            <p className="text-lg font-extrabold">{haveliDeal?.name ?? 'Family Karahi + 4 Naan'}</p>
+            <p className="mt-1 text-sm font-semibold tabular">
+              {formatPKR(haveliDeal?.promoPrice ?? haveliDeal?.price ?? 2799)}{' '}
+              {haveliDeal?.promoPrice !== undefined && (
+                <span className="text-muted-foreground line-through">{formatPKR(haveliDeal.price)}</span>
+              )}
+            </p>
             <p className="mt-0.5 text-xs text-muted-foreground">Haveli Karahi Point · limited daily batch</p>
           </div>
         </Link>
