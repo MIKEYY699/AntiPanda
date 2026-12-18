@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/summary_row.dart';
 import '../controllers/checkout_controller.dart';
 
 class OrderSummaryCard extends StatelessWidget {
@@ -46,7 +47,7 @@ class OrderSummaryCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '$itemCount item${itemCount == 1 ? '' : 's'}',
+                      plural(itemCount, 'item'),
                       style: const TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
@@ -56,29 +57,19 @@ class OrderSummaryCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 12),
-                _row('Subtotal', money(controller.subtotal)),
+                SummaryRow('Subtotal', money(controller.subtotal)),
                 if (controller.discount > 0)
-                  _row(
+                  SummaryRow(
                     coupon == null ? 'Promo' : 'Promo (${coupon.code})',
                     '- ${money(controller.discount)}',
                     valueColor: AppColors.success,
                   ),
-                _row(
-                  'Delivery',
-                  controller.delivery == 0
-                      ? 'Free'
-                      : money(controller.delivery),
-                ),
-                _row(
+                SummaryRow('Delivery', feeValueLabel(controller.delivery)),
+                SummaryRow(
                   'Tax (${(CheckoutController.taxRate * 100).round()}%)',
                   money(controller.tax),
                 ),
-                _row(
-                  'Service fee',
-                  controller.serviceFee == 0
-                      ? 'Free'
-                      : money(controller.serviceFee),
-                ),
+                SummaryRow('Service fee', feeValueLabel(controller.serviceFee)),
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 9),
                   child: Divider(),
@@ -200,40 +191,5 @@ class OrderSummaryCard extends StatelessWidget {
         ],
       );
     });
-  }
-
-  Widget _row(
-    String label,
-    String value, {
-    Color valueColor = AppColors.foreground,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 7),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: const TextStyle(
-                fontSize: 11.5,
-                height: 1.3,
-                fontWeight: FontWeight.w600,
-                color: AppColors.mutedForeground,
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 11.5,
-              height: 1.3,
-              fontWeight: FontWeight.w800,
-              color: valueColor,
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }

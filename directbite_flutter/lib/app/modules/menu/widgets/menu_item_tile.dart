@@ -8,11 +8,7 @@ import '../controllers/menu_controller.dart';
 
 /// Single menu row: item details on the left, image and add action on the right.
 class MenuItemTile extends StatelessWidget {
-  const MenuItemTile({
-    super.key,
-    required this.item,
-    required this.controller,
-  });
+  const MenuItemTile({super.key, required this.item, required this.controller});
 
   final MenuItemModel item;
   final MenuController controller;
@@ -31,9 +27,7 @@ class MenuItemTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(18),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
-            onTap: item.isOut
-                ? null
-                : () => controller.openItem(context, item),
+            onTap: item.isOut ? null : () => controller.openItem(context, item),
             child: Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
@@ -84,10 +78,7 @@ class MenuItemTile extends StatelessWidget {
                             ),
                           ),
                         ],
-                        if (_hasTags) ...[
-                          const SizedBox(height: 7),
-                          _tagRow(),
-                        ],
+                        if (_hasTags) ...[const SizedBox(height: 7), _tagRow()],
                         const SizedBox(height: 8),
                         Row(
                           children: [
@@ -207,8 +198,8 @@ class MenuItemTile extends StatelessWidget {
                                     closed
                                         ? Icons.lock_clock_rounded
                                         : item.hasModifiers
-                                            ? Icons.tune_rounded
-                                            : Icons.add_rounded,
+                                        ? Icons.tune_rounded
+                                        : Icons.add_rounded,
                                     size: 13,
                                     color: item.isOut || closed
                                         ? AppColors.mutedForeground
@@ -219,10 +210,10 @@ class MenuItemTile extends StatelessWidget {
                                     item.isOut
                                         ? 'Sold out'
                                         : closed
-                                            ? 'Closed'
-                                            : item.hasModifiers
-                                                ? 'Choose'
-                                                : 'Add',
+                                        ? 'Closed'
+                                        : item.hasModifiers
+                                        ? 'Choose'
+                                        : 'Add',
                                     style: TextStyle(
                                       fontSize: 10,
                                       height: 1.1,

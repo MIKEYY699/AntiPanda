@@ -51,10 +51,10 @@ class AppImage extends StatelessWidget {
                   height: height,
                   fadeInDuration: const Duration(milliseconds: 240),
                   fadeOutDuration: const Duration(milliseconds: 120),
-                  placeholder: (_, __) => PulseBox(
+                  placeholder: (_, _) => PulseBox(
                     borderRadius: radius == BorderRadius.zero ? null : radius,
                   ),
-                  errorWidget: (_, __, ___) => fallback,
+                  errorWidget: (_, _, _) => fallback,
                 ),
         ),
       ),

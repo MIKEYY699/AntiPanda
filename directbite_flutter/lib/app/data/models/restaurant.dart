@@ -87,7 +87,9 @@ class Restaurant {
   String get statusLabel {
     if (isClosed) {
       final opens = opensAt?.trim();
-      return opens == null || opens.isEmpty ? 'Closed' : 'Closed · opens $opens';
+      return opens == null || opens.isEmpty
+          ? 'Closed'
+          : 'Closed · opens $opens';
     }
     if (isBusy) return 'Busy right now';
     return 'Open until $closesAt';

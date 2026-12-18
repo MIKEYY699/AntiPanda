@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../core/theme/app_colors.dart';
-import '../../modules/shell/controllers/shell_controller.dart';
+import '../../core/utils/app_sheets.dart';
+import '../../core/widgets/icon_action_button.dart';
 import '../../routes/app_routes.dart';
 import '../../services/app_state_service.dart';
-import '../../services/cart_service.dart';
 import '../sheets/address_sheet.dart';
 import '../sheets/notifications_sheet.dart';
 
@@ -18,9 +18,7 @@ class AppTopBar extends StatelessWidget {
     this.showAddress = false,
     this.showNotifications = true,
     this.showOrders = true,
-    this.showCart = true,
     this.onBack,
-    this.onCart,
     this.trailing,
     this.padding = const EdgeInsets.fromLTRB(16, 10, 16, 6),
   });
@@ -31,9 +29,7 @@ class AppTopBar extends StatelessWidget {
   final bool showAddress;
   final bool showNotifications;
   final bool showOrders;
-  final bool showCart;
   final VoidCallback? onBack;
-  final VoidCallback? onCart;
   final Widget? trailing;
   final EdgeInsetsGeometry padding;
 
@@ -46,7 +42,7 @@ class AppTopBar extends StatelessWidget {
           return Row(
             children: [
               if (onBack != null)
-                _ActionIcon(
+                IconActionButton(
                   icon: Icons.arrow_back_rounded,
                   onTap: onBack!,
                   tooltip: 'Back',
@@ -74,10 +70,8 @@ class AppTopBar extends StatelessWidget {
                             subtitle!,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style:
-                                Theme.of(context).textTheme.bodySmall?.copyWith(
-                                      color: AppColors.mutedForeground,
-                                    ),
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(color: AppColors.mutedForeground),
                           ),
                       ],
                     ),
@@ -85,13 +79,10 @@ class AppTopBar extends StatelessWidget {
                 )
               else if (!showAddress)
                 const Spacer(),
-              if (trailing != null) ...[
-                const SizedBox(width: 6),
-                trailing!,
-              ],
+              if (trailing != null) ...[const SizedBox(width: 6), trailing!],
               if (showOrders) ...[
                 const SizedBox(width: 4),
-                _ActionIcon(
+                IconActionButton(
                   icon: Icons.receipt_long_outlined,
                   onTap: () => Get.toNamed(AppRoutes.orders),
                   tooltip: 'My orders',
@@ -99,25 +90,10 @@ class AppTopBar extends StatelessWidget {
               ],
               if (showNotifications) ...[
                 const SizedBox(width: 4),
-                _ActionIcon(
+                IconActionButton(
                   icon: Icons.notifications_none_rounded,
-                  onTap: () {
-                    Get.bottomSheet(
-                      const NotificationsSheet(),
-                      isScrollControlled: true,
-                      backgroundColor: Colors.transparent,
-                      barrierColor: Colors.black54,
-                    );
-                  },
+                  onTap: () => AppSheets.show(const NotificationsSheet()),
                   tooltip: 'Notifications',
-                ),
-              ],
-              if (showCart) ...[
-                const SizedBox(width: 4),
-                _CartAction(
-                  onTap: onCart ??
-                      () => Get.find<ShellController>()
-                          .changeTab(ShellController.cartTab),
                 ),
               ],
             ],
@@ -205,14 +181,7 @@ class _AddressButton extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
-        onTap: () {
-          Get.bottomSheet(
-            const AddressSheet(),
-            isScrollControlled: true,
-            backgroundColor: Colors.transparent,
-            barrierColor: Colors.black54,
-          );
-        },
+        onTap: () => AppSheets.show(const AddressSheet()),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Obx(() {
@@ -241,7 +210,9 @@ class _AddressButton extends StatelessWidget {
                       Row(
                         children: [
                           Text(
-                            address == null ? 'Set your location' : 'Delivering to',
+                            address == null
+                                ? 'Set your location'
+                                : 'Delivering to',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -285,42 +256,6 @@ class _AddressButton extends StatelessWidget {
   }
 }
 
-class _ActionIcon extends StatelessWidget {
-  const _ActionIcon({
-    required this.icon,
-    required this.onTap,
-    required this.tooltip,
-  });
-
-  final IconData icon;
-  final VoidCallback onTap;
-  final String tooltip;
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(12),
-          child: Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: AppColors.card,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.border),
-            ),
-            child: Icon(icon, size: 18, color: AppColors.foreground),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _CartAction extends StatelessWidget {
   const _CartAction({required this.onTap});
 
@@ -353,31 +288,7 @@ class _CartAction extends StatelessWidget {
                   size: 19,
                 ),
                 if (itemCount > 0)
-                  Positioned(
-                    top: 5,
-                    right: 5,
-                    child: Container(
-                      padding: const EdgeInsets.all(3),
-                      decoration: const BoxDecoration(
-                        color: AppColors.primary,
-                        shape: BoxShape.circle,
-                      ),
-                      constraints: const BoxConstraints(
-                        minWidth: 15,
-                        minHeight: 15,
-                      ),
-                      child: Text(
-                        itemCount > 9 ? '9+' : '$itemCount',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 8.5,
-                          height: 1.1,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  ),
+                  Positioned(top: 5, right: 5, child: CountBadge(itemCount)),
               ],
             );
           }),

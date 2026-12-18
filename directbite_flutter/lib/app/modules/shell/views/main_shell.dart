@@ -62,10 +62,16 @@ class _MainShellState extends State<MainShell> {
         ],
       ),
       bottomNavigationBar: Obx(
-        () => AppBottomNav(
-          currentIndex: _shell.currentIndex.value,
-          cartCount: cart.itemCount,
-          onTap: _shell.changeTab,
+        () => SafeArea(
+          top: false,
+          left: false,
+          right: false,
+          minimum: const EdgeInsets.only(bottom: 8),
+          child: AppBottomNav(
+            currentIndex: _shell.currentIndex.value,
+            cartCount: cart.itemCount,
+            onTap: _shell.changeTab,
+          ),
         ),
       ),
     );

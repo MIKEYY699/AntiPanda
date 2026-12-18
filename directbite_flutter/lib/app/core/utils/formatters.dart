@@ -23,7 +23,8 @@ String _trim(double value) {
 
 String ratingText(num value) => value.toStringAsFixed(1);
 
-String priceTierLabel(int tier) => List.filled(tier.clamp(1, 3), 'Rs').join(' ');
+String priceTierLabel(int tier) =>
+    List.filled(tier.clamp(1, 3), 'Rs').join(' ');
 
 String twoDigits(int value) => value.toString().padLeft(2, '0');
 
@@ -60,4 +61,8 @@ String plural(int count, String word) {
 
 String etaLabel(int min, int max) => min == max ? '$min min' : '$min–$max min';
 
-String deliveryFeeLabel(int fee) => fee == 0 ? 'Free delivery' : 'Rs $fee delivery';
+String deliveryFeeLabel(int fee) =>
+    fee == 0 ? 'Free delivery' : 'Rs $fee delivery';
+
+/// Short fee value used inside receipts and cards ("Free" or "Rs 120").
+String feeValueLabel(int fee) => fee == 0 ? 'Free' : money(fee);

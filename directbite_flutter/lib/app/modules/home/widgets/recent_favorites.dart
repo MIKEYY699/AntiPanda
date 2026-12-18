@@ -87,14 +87,13 @@ class _RecentFavoritesState extends State<RecentFavorites> {
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
                       itemCount: list.length,
-                      separatorBuilder: (_, __) => const SizedBox(width: 10),
+                      separatorBuilder: (_, _) => const SizedBox(width: 10),
                       itemBuilder: (context, index) {
                         final restaurant = list[index];
                         return _CompactRestaurantCard(
                           restaurant: restaurant,
                           favorite: _tab == 0,
-                          onTap: () =>
-                              controller.openRestaurant(restaurant),
+                          onTap: () => controller.openRestaurant(restaurant),
                         );
                       },
                     ),

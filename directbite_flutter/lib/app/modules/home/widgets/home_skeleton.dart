@@ -14,7 +14,11 @@ class HomeSkeleton extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const PulseBox(width: 120, height: 10, borderRadius: BorderRadius.all(Radius.circular(4))),
+          const PulseBox(
+            width: 120,
+            height: 10,
+            borderRadius: BorderRadius.all(Radius.circular(4)),
+          ),
           const SizedBox(height: 10),
           const PulseBox(
             width: 280,

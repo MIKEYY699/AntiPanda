@@ -27,13 +27,13 @@ class AddressModel {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'label': label,
-        'line': line,
-        'area': area,
-        'note': note,
-        'isDefault': isDefault,
-      };
+    'id': id,
+    'label': label,
+    'line': line,
+    'area': area,
+    'note': note,
+    'isDefault': isDefault,
+  };
 
   AddressModel copyWith({
     String? id,

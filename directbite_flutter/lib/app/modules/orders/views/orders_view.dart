@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/app_dialogs.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/empty_state.dart';
@@ -37,7 +38,9 @@ class OrdersView extends StatelessWidget {
                   showCart: false,
                   onBack: Get.back,
                   trailing: Obx(() {
-                    if (controller.orders.isEmpty) return const SizedBox.shrink();
+                    if (controller.orders.isEmpty) {
+                      return const SizedBox.shrink();
+                    }
                     return TextButton(
                       onPressed: () => _confirmClear(controller),
                       child: const Text('Clear'),
@@ -58,13 +61,14 @@ class OrdersView extends StatelessWidget {
                         child: EmptyState(
                           icon: Icons.receipt_long_outlined,
                           title: 'No orders yet',
-                          message:
-                              'Orders you place in this demo are saved here on this device.',
+                          message: 'Orders you place in this demo are saved here on this device.',
                           actionLabel: 'Browse restaurants',
                           onAction: () {
                             Get.back();
                             if (Get.isRegistered<ShellController>()) {
-                              Get.find<ShellController>().changeTab(ShellController.browseTab);
+                              Get.find<ShellController>().changeTab(
+                                ShellController.browseTab,
+                              );
                             }
                           },
                         ),
@@ -76,7 +80,7 @@ class OrdersView extends StatelessWidget {
                 return ListView.separated(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
                   itemCount: orders.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 10),
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
                   itemBuilder: (context, index) {
                     final order = orders[index];
                     return Center(
@@ -96,18 +100,12 @@ class OrdersView extends StatelessWidget {
   }
 
   void _confirmClear(OrdersController controller) {
-    Get.defaultDialog(
+    AppDialogs.confirm(
       title: 'Clear order history?',
-      middleText: 'This removes locally saved demo orders from this device.',
-      textCancel: 'Cancel',
-      textConfirm: 'Clear',
-      confirmTextColor: Colors.white,
+      message: 'This removes locally saved demo orders from this device.',
+      confirmLabel: 'Clear',
       buttonColor: AppColors.destructive,
-      radius: 18,
-      onConfirm: () {
-        Get.back();
-        controller.clearAll();
-      },
+      onConfirm: controller.clearAll,
     );
   }
 }
@@ -133,7 +131,11 @@ class _OrderCard extends StatelessWidget {
                   color: AppColors.primarySoft,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(Icons.receipt_long_rounded, color: AppColors.primary, size: 20),
+                child: const Icon(
+                  Icons.receipt_long_rounded,
+                  color: AppColors.primary,
+                  size: 20,
+                ),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -144,14 +146,22 @@ class _OrderCard extends StatelessWidget {
                       order.restaurantName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.foreground),
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.foreground,
+                      ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       '${order.reference} · $placed',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: AppColors.mutedForeground),
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.mutedForeground,
+                      ),
                     ),
                   ],
                 ),
@@ -159,7 +169,11 @@ class _OrderCard extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 money(order.total),
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.primary),
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.primary,
+                ),
               ),
             ],
           ),
@@ -173,13 +187,22 @@ class _OrderCard extends StatelessWidget {
                 '${item.quantity}x ${item.name}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 11.5, height: 1.35, fontWeight: FontWeight.w600, color: AppColors.foreground),
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  height: 1.35,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.foreground,
+                ),
               ),
             ),
           if (order.items.length > 3)
             Text(
               '+ ${order.items.length - 3} more',
-              style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AppColors.mutedForeground),
+              style: const TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+                color: AppColors.mutedForeground,
+              ),
             ),
           const SizedBox(height: 10),
           Wrap(
@@ -199,13 +222,23 @@ class _OrderCard extends StatelessWidget {
   Widget _pill(IconData icon, String label) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-      decoration: BoxDecoration(color: AppColors.muted, borderRadius: BorderRadius.circular(999)),
+      decoration: BoxDecoration(
+        color: AppColors.muted,
+        borderRadius: BorderRadius.circular(999),
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, size: 12, color: AppColors.mutedForeground),
           const SizedBox(width: 4),
-          Text(label, style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: AppColors.mutedForeground)),
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 9.5,
+              fontWeight: FontWeight.w700,
+              color: AppColors.mutedForeground,
+            ),
+          ),
         ],
       ),
     );

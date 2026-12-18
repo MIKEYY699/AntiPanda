@@ -43,7 +43,11 @@ class EmptyState extends StatelessWidget {
               color: AppColors.primarySoft,
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, color: AppColors.primary, size: compact ? 23 : 28),
+            child: Icon(
+              icon,
+              color: AppColors.primary,
+              size: compact ? 23 : 28,
+            ),
           ),
           const SizedBox(height: 14),
           Text(
@@ -55,16 +59,12 @@ class EmptyState extends StatelessWidget {
           Text(
             message,
             textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: AppColors.mutedForeground,
-                ),
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: AppColors.mutedForeground),
           ),
           if (actionLabel != null && onAction != null) ...[
             const SizedBox(height: 16),
-            FilledButton(
-              onPressed: onAction,
-              child: Text(actionLabel!),
-            ),
+            FilledButton(onPressed: onAction, child: Text(actionLabel!)),
           ],
         ],
       ),

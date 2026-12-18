@@ -1,6 +1,7 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/widgets/app_image.dart';
 import '../../../core/widgets/choice_pill.dart';
 import '../../../core/widgets/section_header.dart';
 import '../controllers/home_controller.dart';
@@ -37,14 +38,18 @@ class CategoryStrip extends StatelessWidget {
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),
               itemCount: categories.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
               itemBuilder: (context, index) {
                 final category = categories[index];
                 return ChoicePill(
                   label: category.label,
-                  leading: Text(
-                    category.emoji,
-                    style: const TextStyle(fontSize: 14),
+                  leading: ClipOval(
+                    child: AppImage(
+                      url: category.imageUrl,
+                      width: 22,
+                      height: 22,
+                      borderRadius: BorderRadius.zero,
+                    ),
                   ),
                   trailing: Text('${category.count}'),
                   selected: controller.activeCategory.value == category.id,

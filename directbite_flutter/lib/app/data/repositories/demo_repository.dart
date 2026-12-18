@@ -41,32 +41,39 @@ class DemoRepository extends GetxService {
       final json = jsonDecode(raw) as Map<String, dynamic>;
 
       restaurants.assignAll(
-        (json['restaurants'] as List? ?? const [])
-            .map((item) => Restaurant.fromJson(item as Map<String, dynamic>)),
+        (json['restaurants'] as List? ?? const []).map(
+          (item) => Restaurant.fromJson(item as Map<String, dynamic>),
+        ),
       );
       categories.assignAll(
-        (json['categories'] as List? ?? const [])
-            .map((item) => FoodCategory.fromJson(item as Map<String, dynamic>)),
+        (json['categories'] as List? ?? const []).map(
+          (item) => FoodCategory.fromJson(item as Map<String, dynamic>),
+        ),
       );
       popularDishes.assignAll(
-        (json['popularDishes'] as List? ?? const [])
-            .map((item) => Dish.fromJson(item as Map<String, dynamic>)),
+        (json['popularDishes'] as List? ?? const []).map(
+          (item) => Dish.fromJson(item as Map<String, dynamic>),
+        ),
       );
       offers.assignAll(
-        (json['offers'] as List? ?? const [])
-            .map((item) => Offer.fromJson(item as Map<String, dynamic>)),
+        (json['offers'] as List? ?? const []).map(
+          (item) => Offer.fromJson(item as Map<String, dynamic>),
+        ),
       );
       seedAddresses.assignAll(
-        (json['addresses'] as List? ?? const [])
-            .map((item) => AddressModel.fromJson(item as Map<String, dynamic>)),
+        (json['addresses'] as List? ?? const []).map(
+          (item) => AddressModel.fromJson(item as Map<String, dynamic>),
+        ),
       );
       paymentMethods.assignAll(
-        (json['paymentMethods'] as List? ?? const [])
-            .map((item) => PaymentMethod.fromJson(item as Map<String, dynamic>)),
+        (json['paymentMethods'] as List? ?? const []).map(
+          (item) => PaymentMethod.fromJson(item as Map<String, dynamic>),
+        ),
       );
       coupons.assignAll(
-        (json['coupons'] as List? ?? const [])
-            .map((item) => Coupon.fromJson(item as Map<String, dynamic>)),
+        (json['coupons'] as List? ?? const []).map(
+          (item) => Coupon.fromJson(item as Map<String, dynamic>),
+        ),
       );
 
       _menus
@@ -87,24 +94,27 @@ class DemoRepository extends GetxService {
   }
 
   List<FoodCategory> get categoriesWithCounts {
-    return categories.map((category) {
-      if (category.id == 'all') {
-        return category.copyWith(count: restaurants.length);
-      }
-      final count = restaurants.countWhere(
-        (restaurant) => restaurant.cuisines.any(
-          (cuisine) =>
-              cuisine.toLowerCase() == category.label.toLowerCase(),
-        ),
-      );
-      return category.copyWith(count: count);
-    }).toList(growable: false);
+    return categories
+        .map((category) {
+          if (category.id == 'all') {
+            return category.copyWith(count: restaurants.length);
+          }
+          final count = restaurants.countWhere(
+            (restaurant) => restaurant.cuisines.any(
+              (cuisine) =>
+                  cuisine.toLowerCase() == category.label.toLowerCase(),
+            ),
+          );
+          return category.copyWith(count: count);
+        })
+        .toList(growable: false);
   }
 
   int countForCategory(String categoryId) {
     if (categoryId == 'all') return restaurants.length;
-    final category =
-        categories.firstWhereOrNull((item) => item.id == categoryId);
+    final category = categories.firstWhereOrNull(
+      (item) => item.id == categoryId,
+    );
     if (category == null) return restaurants.length;
     return restaurants.countWhere(
       (restaurant) => restaurant.cuisines.any(
@@ -120,7 +130,9 @@ class DemoRepository extends GetxService {
 
   Restaurant? bySlug(String? slug) {
     if (slug == null) return null;
-    return restaurants.firstWhereOrNull((restaurant) => restaurant.slug == slug);
+    return restaurants.firstWhereOrNull(
+      (restaurant) => restaurant.slug == slug,
+    );
   }
 
   RestaurantMenu menuFor(String restaurantId) {

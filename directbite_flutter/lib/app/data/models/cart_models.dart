@@ -1,3 +1,4 @@
+import '../../core/utils/formatters.dart';
 import 'restaurant.dart';
 
 class CartRestaurant {
@@ -50,19 +51,19 @@ class CartRestaurant {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'slug': slug,
-        'etaMin': etaMin,
-        'etaMax': etaMax,
-        'deliveryFee': deliveryFee,
-        'minOrder': minOrder,
-        'zones': zones,
-      };
+    'id': id,
+    'name': name,
+    'slug': slug,
+    'etaMin': etaMin,
+    'etaMax': etaMax,
+    'deliveryFee': deliveryFee,
+    'minOrder': minOrder,
+    'zones': zones,
+  };
 
   String get eta => etaMin == etaMax ? '$etaMin min' : '$etaMin–$etaMax min';
   bool get hasFreeDelivery => deliveryFee == 0;
-  String get feeLabel => hasFreeDelivery ? 'Free delivery' : 'Rs $deliveryFee delivery';
+  String get feeLabel => deliveryFeeLabel(deliveryFee);
 }
 
 class CartModifier {
@@ -85,10 +86,10 @@ class CartModifier {
   }
 
   Map<String, dynamic> toJson() => {
-        'groupLabel': groupLabel,
-        'optionLabel': optionLabel,
-        'price': price,
-      };
+    'groupLabel': groupLabel,
+    'optionLabel': optionLabel,
+    'price': price,
+  };
 
   @override
   String toString() => optionLabel;
@@ -159,16 +160,16 @@ class CartLine {
   }
 
   Map<String, dynamic> toJson() => {
-        'lineId': lineId,
-        'itemId': itemId,
-        'name': name,
-        'image': image,
-        'alt': alt,
-        'basePrice': basePrice,
-        'modifiers': modifiers.map((m) => m.toJson()).toList(),
-        'quantity': quantity,
-        'instructions': instructions,
-      };
+    'lineId': lineId,
+    'itemId': itemId,
+    'name': name,
+    'image': image,
+    'alt': alt,
+    'basePrice': basePrice,
+    'modifiers': modifiers.map((m) => m.toJson()).toList(),
+    'quantity': quantity,
+    'instructions': instructions,
+  };
 }
 
 class CustomizeResult {

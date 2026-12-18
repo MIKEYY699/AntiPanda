@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_image.dart';
+import '../../../core/widgets/app_sheet_scaffold.dart';
 import '../../../core/widgets/quantity_stepper.dart';
 import '../../../data/models/cart_models.dart';
 import '../../../data/models/menu_models.dart';
@@ -97,66 +98,33 @@ class _CustomizeSheetState extends State<CustomizeSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
-
-    return Padding(
-      padding: EdgeInsets.only(bottom: bottomInset),
-      child: Container(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * 0.9,
-        ),
-        decoration: const BoxDecoration(
-          color: AppColors.background,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const SizedBox(height: 10),
-              Container(
-                width: 42,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.border,
-                  borderRadius: BorderRadius.circular(999),
-                ),
+    return AppSheetScaffold(
+      header: _header(context),
+      showHeaderDivider: true,
+      bodyPadding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+      footer: _footer(),
+      maxHeightFactor: 0.9,
+      keyboardAware: true,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final group in widget.item.modifiers) ...[
+            _GroupHeader(group: group),
+            const SizedBox(height: 8),
+            for (final option in group.options) ...[
+              _OptionTile(
+                option: option,
+                selected: _selected[group.id]?.contains(option.id) ?? false,
+                multiple: group.multiple,
+                onTap: () => _toggle(group, option),
               ),
-              _header(context),
-              const Divider(height: 1),
-              Flexible(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      for (final group in widget.item.modifiers) ...[
-                        _GroupHeader(group: group),
-                        const SizedBox(height: 8),
-                        for (final option in group.options) ...[
-                          _OptionTile(
-                            option: option,
-                            selected:
-                                _selected[group.id]?.contains(option.id) ??
-                                    false,
-                            multiple: group.multiple,
-                            onTap: () => _toggle(group, option),
-                          ),
-                          const SizedBox(height: 7),
-                        ],
-                        const SizedBox(height: 13),
-                      ],
-                      _instructionsField(),
-                      const SizedBox(height: 4),
-                    ],
-                  ),
-                ),
-              ),
-              _footer(),
+              const SizedBox(height: 7),
             ],
-          ),
-        ),
+            const SizedBox(height: 13),
+          ],
+          _instructionsField(),
+          const SizedBox(height: 4),
+        ],
       ),
     );
   }
@@ -281,7 +249,7 @@ class _CustomizeSheetState extends State<CustomizeSheet> {
             fontWeight: FontWeight.w600,
           ),
           decoration: const InputDecoration(
-            hintText: 'Allergies, sauce on the side, extra napkins�',
+            hintText: 'Allergies, sauce on the side, extra napkins…',
             counterText: '',
           ),
         ),
@@ -472,11 +440,11 @@ class _OptionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final icon = selected
         ? (multiple
-            ? Icons.check_box_rounded
-            : Icons.radio_button_checked_rounded)
+              ? Icons.check_box_rounded
+              : Icons.radio_button_checked_rounded)
         : (multiple
-            ? Icons.check_box_outline_blank_rounded
-            : Icons.radio_button_off_rounded);
+              ? Icons.check_box_outline_blank_rounded
+              : Icons.radio_button_off_rounded);
 
     return Material(
       color: Colors.transparent,

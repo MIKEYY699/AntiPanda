@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/theme/app_colors.dart';
@@ -50,7 +50,11 @@ class HomeHeader extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 2),
                 child: Row(
                   children: [
-                    const Icon(Icons.location_on_rounded, size: 15, color: AppColors.primary),
+                    const Icon(
+                      Icons.location_on_rounded,
+                      size: 15,
+                      color: AppColors.primary,
+                    ),
                     const SizedBox(width: 5),
                     Expanded(
                       child: Text(
@@ -68,7 +72,11 @@ class HomeHeader extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 4),
-                    const Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: AppColors.mutedForeground),
+                    const Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      size: 18,
+                      color: AppColors.mutedForeground,
+                    ),
                   ],
                 ),
               ),
@@ -87,7 +95,8 @@ class HomeHeader extends StatelessWidget {
               runSpacing: 7,
               children: [
                 StatusPill(
-                  label: '${controller.acceptingCount} of ${controller.totalCount} open now',
+                  label:
+                      '${controller.acceptingCount} of ${controller.totalCount} open now',
                   tone: StatusTone.success,
                   showDot: true,
                 ),

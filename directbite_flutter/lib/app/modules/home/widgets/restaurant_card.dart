@@ -42,9 +42,10 @@ class RestaurantCard extends StatelessWidget {
         SizedBox(
           height: 148,
           width: double.infinity,
-          child: _imageStack(context, borderRadius: const BorderRadius.vertical(
-            top: Radius.circular(20),
-          )),
+          child: _imageStack(
+            context,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          ),
         ),
         Expanded(
           child: Padding(
@@ -84,8 +85,8 @@ class RestaurantCard extends StatelessWidget {
                           tone: restaurant.isBusy
                               ? StatusTone.warning
                               : restaurant.isOpen
-                                  ? StatusTone.success
-                                  : StatusTone.danger,
+                              ? StatusTone.success
+                              : StatusTone.danger,
                           showDot: true,
                         ),
                       ),
@@ -162,8 +163,8 @@ class RestaurantCard extends StatelessWidget {
                             tone: restaurant.isBusy
                                 ? StatusTone.warning
                                 : restaurant.isOpen
-                                    ? StatusTone.success
-                                    : StatusTone.danger,
+                                ? StatusTone.success
+                                : StatusTone.danger,
                             showDot: true,
                           ),
                         ),
@@ -229,8 +230,7 @@ class RestaurantCard extends StatelessWidget {
             child: Align(
               alignment: Alignment.topLeft,
               child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                 decoration: BoxDecoration(
                   color: AppColors.primary,
                   borderRadius: BorderRadius.circular(8),
@@ -319,9 +319,7 @@ class RestaurantCard extends StatelessWidget {
         Flexible(
           child: _MetaItem(
             icon: Icons.delivery_dining_rounded,
-            label: restaurant.deliveryFee == 0
-                ? 'Free'
-                : money(restaurant.deliveryFee),
+            label: feeValueLabel(restaurant.deliveryFee),
             compact: compact,
           ),
         ),

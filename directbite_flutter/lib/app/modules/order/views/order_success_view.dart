@@ -6,6 +6,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/summary_row.dart';
 import '../../../data/models/order.dart';
 import '../../../routes/app_routes.dart';
 import '../controllers/order_controller.dart';
@@ -54,7 +55,7 @@ class OrderSuccessView extends StatelessWidget {
     OrderController controller,
     OrderRecord order,
   ) {
-    final placed = DateFormat('EEE, d MMM � h:mm a').format(order.placedAt);
+    final placed = DateFormat('EEE, d MMM · h:mm a').format(order.placedAt);
 
     return Align(
       alignment: Alignment.topCenter,
@@ -93,7 +94,7 @@ class OrderSuccessView extends StatelessWidget {
               _actions(controller, order),
               const SizedBox(height: 16),
               const Text(
-                'DirectBite demo � no live restaurant, rider, or payment was contacted.',
+                'DirectBite demo — no live restaurant, rider, or payment was contacted.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 10.5,
@@ -141,11 +142,18 @@ class OrderSuccessView extends StatelessWidget {
                       ),
                     ],
                   ),
-                  child: const Icon(Icons.check_rounded, color: Colors.white, size: 38),
+                  child: const Icon(
+                    Icons.check_rounded,
+                    color: Colors.white,
+                    size: 38,
+                  ),
                 ),
                 const SizedBox(height: 16),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.8),
                     borderRadius: BorderRadius.circular(999),
@@ -165,10 +173,8 @@ class OrderSuccessView extends StatelessWidget {
                 Text(
                   'Your order is placed!',
                   textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                        fontSize: 26,
-                        fontWeight: FontWeight.w800,
-                      ),
+                  style: Theme.of(context).textTheme.headlineMedium
+                      ?.copyWith(fontSize: 26, fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 6),
                 Text(
@@ -192,7 +198,11 @@ class OrderSuccessView extends StatelessWidget {
                 const SizedBox(height: 8),
                 _MetaPill(label: 'Placed', value: placed),
                 const SizedBox(height: 8),
-                _MetaPill(label: 'Total', value: money(order.total), emphasize: true),
+                _MetaPill(
+                  label: 'Total',
+                  value: money(order.total),
+                  emphasize: true,
+                ),
               ],
             ),
           ),
@@ -200,6 +210,7 @@ class OrderSuccessView extends StatelessWidget {
       ),
     );
   }
+
   Widget _detailsCard(OrderRecord order) {
     return AppCard(
       padding: const EdgeInsets.all(16),
@@ -210,7 +221,10 @@ class OrderSuccessView extends StatelessWidget {
           const SizedBox(height: 14),
           _detailRow('Restaurant', order.restaurantName),
           _detailRow('Payment', order.payment),
-          _detailRow('Deliver to', '${order.addressLabel}\n${order.addressLine}'),
+          _detailRow(
+            'Deliver to',
+            '${order.addressLabel}\n${order.addressLine}',
+          ),
           if (order.couponCode != null && order.couponCode!.isNotEmpty)
             _detailRow('Promo code', order.couponCode!),
         ],
@@ -310,22 +324,16 @@ class OrderSuccessView extends StatelessWidget {
         children: [
           _sectionTitle(Icons.receipt_long_rounded, 'Receipt'),
           const SizedBox(height: 12),
-          _moneyRow('Subtotal', money(order.subtotal)),
+          SummaryRow('Subtotal', money(order.subtotal)),
           if (order.discount > 0)
-            _moneyRow(
+            SummaryRow(
               'Discount',
               '- ${money(order.discount)}',
               valueColor: AppColors.success,
             ),
-          _moneyRow(
-            'Delivery',
-            order.delivery == 0 ? 'Free' : money(order.delivery),
-          ),
-          _moneyRow('Tax', money(order.tax)),
-          _moneyRow(
-            'Service fee',
-            order.serviceFee == 0 ? 'Free' : money(order.serviceFee),
-          ),
+          SummaryRow('Delivery', feeValueLabel(order.delivery)),
+          SummaryRow('Tax', money(order.tax)),
+          SummaryRow('Service fee', feeValueLabel(order.serviceFee)),
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 10),
             child: Divider(height: 1),
@@ -447,38 +455,6 @@ class OrderSuccessView extends StatelessWidget {
                 fontWeight: FontWeight.w700,
                 color: AppColors.foreground,
               ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _moneyRow(
-    String label,
-    String value, {
-    Color valueColor = AppColors.foreground,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 7),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: const TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w600,
-                color: AppColors.mutedForeground,
-              ),
-            ),
-          ),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w800,
-              color: valueColor,
             ),
           ),
         ],

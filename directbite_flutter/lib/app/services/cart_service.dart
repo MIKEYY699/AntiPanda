@@ -50,8 +50,9 @@ class CartService extends GetxService {
     }
 
     final sameRestaurant = current?.id == venue.id;
-    final index =
-        lines.indexWhere((existing) => existing.signature == line.signature);
+    final index = lines.indexWhere(
+      (existing) => existing.signature == line.signature,
+    );
 
     if (index >= 0) {
       final merged = lines[index].copyWith(
@@ -117,16 +118,17 @@ class CartService extends GetxService {
 
     final venue = raw['restaurant'];
     if (venue is Map) {
-      restaurant.value =
-          CartRestaurant.fromJson(Map<String, dynamic>.from(venue));
+      restaurant.value = CartRestaurant.fromJson(
+        Map<String, dynamic>.from(venue),
+      );
     }
 
     final storedLines = raw['lines'];
     if (storedLines is List) {
       lines.assignAll(
-        storedLines
-            .whereType<Map>()
-            .map((line) => CartLine.fromJson(Map<String, dynamic>.from(line))),
+        storedLines.whereType<Map>().map(
+          (line) => CartLine.fromJson(Map<String, dynamic>.from(line)),
+        ),
       );
     }
 

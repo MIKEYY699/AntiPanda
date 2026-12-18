@@ -3,6 +3,9 @@ import 'package:get/get.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/app_feedback.dart';
+import '../../core/utils/app_sheets.dart';
+import '../../core/widgets/address_icon.dart';
+import '../../core/widgets/app_sheet_scaffold.dart';
 import '../../data/models/address.dart';
 import '../../services/app_state_service.dart';
 import 'add_address_sheet.dart';
@@ -14,128 +17,63 @@ class AddressSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final appState = Get.find<AppStateService>();
 
-    return Container(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.sizeOf(context).height * 0.84,
-      ),
-      decoration: const BoxDecoration(
-        color: AppColors.background,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 10),
-            Container(
-              width: 42,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.border,
-                borderRadius: BorderRadius.circular(999),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 12, 8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Deliver to',
-                          style: Theme.of(context).textTheme.headlineSmall,
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          'Choose where this order should arrive.',
-                          style:
-                              Theme.of(context).textTheme.bodySmall?.copyWith(
-                                    color: AppColors.mutedForeground,
-                                  ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: Get.back,
-                    tooltip: 'Close',
-                    icon: const Icon(Icons.close_rounded),
-                  ),
-                ],
-              ),
-            ),
-            Flexible(
-              child: Obx(() {
-                if (appState.addresses.isEmpty) {
-                  return Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
-                    child: Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(18),
-                      decoration: BoxDecoration(
-                        color: AppColors.card,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: AppColors.border),
-                      ),
-                      child: Text(
-                        'No saved addresses yet. Add your first delivery spot below.',
-                        style:
-                            Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                  color: AppColors.mutedForeground,
-                                ),
-                      ),
-                    ),
-                  );
-                }
-
-                return ListView.separated(
-                  shrinkWrap: true,
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                  itemCount: appState.addresses.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 10),
-                  itemBuilder: (context, index) {
-                    final address = appState.addresses[index];
-                    final selected =
-                        address.id == appState.selectedAddressId.value;
-                    return _AddressTile(
-                      address: address,
-                      selected: selected,
-                      onTap: () {
-                        appState.selectAddress(address.id);
-                        Get.back();
-                        AppFeedback.success('Delivering to ${address.label}');
-                      },
-                    );
-                  },
-                );
-              }),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-              child: SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: () async {
-                    Get.back();
-                    await Future<void>.delayed(const Duration(milliseconds: 220));
-                    Get.bottomSheet(
-                      const AddAddressSheet(),
-                      isScrollControlled: true,
-                      backgroundColor: Colors.transparent,
-                      barrierColor: Colors.black54,
-                    );
-                  },
-                  icon: const Icon(Icons.add_location_alt_rounded, size: 19),
-                  label: const Text('Add a new address'),
-                ),
-              ),
-            ),
-          ],
+    return AppSheetScaffold(
+      title: 'Deliver to',
+      subtitle: 'Choose where this order should arrive.',
+      onClose: Get.back,
+      bodyPadding: EdgeInsets.zero,
+      footer: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+        child: SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: () => AppSheets.replaceWith(const AddAddressSheet()),
+            icon: const Icon(Icons.add_location_alt_rounded, size: 19),
+            label: const Text('Add a new address'),
+          ),
         ),
       ),
+      body: Obx(() {
+        if (appState.addresses.isEmpty) {
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: AppColors.card,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Text(
+                'No saved addresses yet. Add your first delivery spot below.',
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: AppColors.mutedForeground),
+              ),
+            ),
+          );
+        }
+
+        return ListView.separated(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+          itemCount: appState.addresses.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 10),
+          itemBuilder: (context, index) {
+            final address = appState.addresses[index];
+            final selected = address.id == appState.selectedAddressId.value;
+            return _AddressTile(
+              address: address,
+              selected: selected,
+              onTap: () {
+                appState.selectAddress(address.id);
+                Get.back();
+                AppFeedback.success('Delivering to ${address.label}');
+              },
+            );
+          },
+        );
+      }),
     );
   }
 }
@@ -176,14 +114,11 @@ class _AddressTile extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color:
-                      selected ? AppColors.primarySoft : AppColors.muted,
+                  color: selected ? AppColors.primarySoft : AppColors.muted,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(
-                  address.label.toLowerCase() == 'work'
-                      ? Icons.work_rounded
-                      : Icons.home_rounded,
+                child: AddressIcon(
+                  address.label,
                   size: 20,
                   color: selected
                       ? AppColors.primary
@@ -260,8 +195,7 @@ class _AddressTile extends StatelessWidget {
                 selected
                     ? Icons.radio_button_checked_rounded
                     : Icons.radio_button_off_rounded,
-                color:
-                    selected ? AppColors.primary : AppColors.mutedForeground,
+                color: selected ? AppColors.primary : AppColors.mutedForeground,
                 size: 21,
               ),
             ],

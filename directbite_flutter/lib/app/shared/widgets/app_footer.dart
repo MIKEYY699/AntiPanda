@@ -40,8 +40,7 @@ class AppFooter extends StatelessWidget {
               ),
               const Spacer(),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
                   color: AppColors.secondary,
                   borderRadius: BorderRadius.circular(999),
@@ -61,10 +60,8 @@ class AppFooter extends StatelessWidget {
           Text(
             'Menu prices, delivery fees and availability come from the sample catalogue. '
             'Orders, favourites and addresses are stored on this device only — no live store API is connected.',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.mutedForeground,
-                  height: 1.55,
-                ),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: AppColors.mutedForeground, height: 1.55),
           ),
           const SizedBox(height: 14),
         ],

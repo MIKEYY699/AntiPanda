@@ -45,7 +45,9 @@ class AppBottomNav extends StatelessWidget {
               decoration: BoxDecoration(
                 color: AppColors.card.withValues(alpha: 0.94),
                 borderRadius: BorderRadius.circular(28),
-                border: Border.all(color: AppColors.border.withValues(alpha: 0.9)),
+                border: Border.all(
+                  color: AppColors.border.withValues(alpha: 0.9),
+                ),
               ),
               child: Row(
                 children: [
@@ -57,9 +59,9 @@ class AppBottomNav extends StatelessWidget {
                     onTap: () => onTap(0),
                   ),
                   _NavItem(
-                    icon: Icons.manage_search_rounded,
-                    activeIcon: Icons.restaurant_menu_rounded,
-                    label: 'Menu',
+                    icon: Icons.storefront_outlined,
+                    activeIcon: Icons.storefront_rounded,
+                    label: 'Browse',
                     selected: currentIndex == 1,
                     onTap: () => onTap(1),
                   ),
@@ -135,8 +137,14 @@ class _NavItem extends StatelessWidget {
                       top: -6,
                       right: -10,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                        constraints: const BoxConstraints(minWidth: 18, minHeight: 16),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 2,
+                        ),
+                        constraints: const BoxConstraints(
+                          minWidth: 18,
+                          minHeight: 16,
+                        ),
                         decoration: BoxDecoration(
                           color: AppColors.primary,
                           borderRadius: BorderRadius.circular(999),

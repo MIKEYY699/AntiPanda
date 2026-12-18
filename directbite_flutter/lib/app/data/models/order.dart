@@ -1,3 +1,5 @@
+import '../../core/utils/formatters.dart';
+
 class OrderItemRecord {
   const OrderItemRecord({
     required this.name,
@@ -21,11 +23,11 @@ class OrderItemRecord {
   }
 
   Map<String, dynamic> toJson() => {
-        'name': name,
-        'quantity': quantity,
-        'total': total,
-        'summary': summary,
-      };
+    'name': name,
+    'quantity': quantity,
+    'total': total,
+    'summary': summary,
+  };
 }
 
 class OrderRecord {
@@ -65,13 +67,14 @@ class OrderRecord {
 
   int get itemCount => items.fold(0, (sum, item) => sum + item.quantity);
 
-  String get itemCountLabel => '$itemCount item${itemCount == 1 ? '' : 's'}';
+  String get itemCountLabel => plural(itemCount, 'item');
 
   factory OrderRecord.fromJson(Map<String, dynamic> json) {
     return OrderRecord(
       reference: json['reference'] as String? ?? 'DB-00000',
       placedAt:
-          DateTime.tryParse(json['placedAt'] as String? ?? '') ?? DateTime.now(),
+          DateTime.tryParse(json['placedAt'] as String? ?? '') ??
+          DateTime.now(),
       restaurantName: json['restaurantName'] as String? ?? '',
       restaurantSlug: json['restaurantSlug'] as String? ?? '',
       items: (json['items'] as List? ?? const [])
@@ -91,20 +94,20 @@ class OrderRecord {
   }
 
   Map<String, dynamic> toJson() => {
-        'reference': reference,
-        'placedAt': placedAt.toIso8601String(),
-        'restaurantName': restaurantName,
-        'restaurantSlug': restaurantSlug,
-        'items': items.map((item) => item.toJson()).toList(),
-        'subtotal': subtotal,
-        'discount': discount,
-        'delivery': delivery,
-        'tax': tax,
-        'serviceFee': serviceFee,
-        'total': total,
-        'payment': payment,
-        'addressLabel': addressLabel,
-        'addressLine': addressLine,
-        'couponCode': couponCode,
-      };
+    'reference': reference,
+    'placedAt': placedAt.toIso8601String(),
+    'restaurantName': restaurantName,
+    'restaurantSlug': restaurantSlug,
+    'items': items.map((item) => item.toJson()).toList(),
+    'subtotal': subtotal,
+    'discount': discount,
+    'delivery': delivery,
+    'tax': tax,
+    'serviceFee': serviceFee,
+    'total': total,
+    'payment': payment,
+    'addressLabel': addressLabel,
+    'addressLine': addressLine,
+    'couponCode': couponCode,
+  };
 }

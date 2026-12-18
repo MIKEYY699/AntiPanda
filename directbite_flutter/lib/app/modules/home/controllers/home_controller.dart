@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/utils/app_feedback.dart';
+import '../../../core/utils/app_sheets.dart';
 import '../../../core/utils/extensions.dart';
 import '../../../data/models/address.dart';
 import '../../../data/models/menu_content.dart';
@@ -88,8 +89,9 @@ class HomeController extends GetxController {
   }
 
   List<Restaurant> get visibleRestaurants {
-    final category = repo.categories
-        .firstWhereOrNull((item) => item.id == activeCategory.value);
+    final category = repo.categories.firstWhereOrNull(
+      (item) => item.id == activeCategory.value,
+    );
     final search = query.toLowerCase();
 
     final results = repo.restaurants.where((restaurant) {
@@ -110,7 +112,10 @@ class HomeController extends GetxController {
                     '${restaurant.offer ?? ''}'
                 .toLowerCase()
                 .contains(search);
-        final inMenu = repo.menuFor(restaurant.id).items.any(
+        final inMenu = repo
+            .menuFor(restaurant.id)
+            .items
+            .any(
               (item) =>
                   item.name.toLowerCase().contains(search) ||
                   item.description.toLowerCase().contains(search),
@@ -160,8 +165,7 @@ class HomeController extends GetxController {
       .whereType<Restaurant>()
       .toList(growable: false);
 
-  bool isFavorite(Restaurant restaurant) =>
-      appState.isFavorite(restaurant.id);
+  bool isFavorite(Restaurant restaurant) => appState.isFavorite(restaurant.id);
 
   int get cartCount => cart.itemCount;
 
@@ -170,8 +174,9 @@ class HomeController extends GetxController {
   }
 
   void selectCategory(String categoryId) {
-    activeCategory.value =
-        activeCategory.value == categoryId ? 'all' : categoryId;
+    activeCategory.value = activeCategory.value == categoryId
+        ? 'all'
+        : categoryId;
   }
 
   void toggleOpenNow() {
@@ -228,14 +233,7 @@ class HomeController extends GetxController {
     if (restaurant != null) openRestaurant(restaurant);
   }
 
-  void openAddressSheet() {
-    Get.bottomSheet(
-      const AddressSheet(),
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      barrierColor: Colors.black54,
-    );
-  }
+  void openAddressSheet() => AppSheets.show(const AddressSheet());
 
   void goToCart() {
     Get.find<ShellController>().changeTab(ShellController.cartTab);

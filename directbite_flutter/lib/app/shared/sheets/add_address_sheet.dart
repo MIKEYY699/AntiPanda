@@ -1,8 +1,10 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/app_feedback.dart';
+import '../../core/widgets/address_icon.dart';
+import '../../core/widgets/app_sheet_scaffold.dart';
 import '../../core/widgets/choice_pill.dart';
 import '../../services/app_state_service.dart';
 
@@ -48,168 +50,112 @@ class _AddAddressSheetState extends State<AddAddressSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
-    final availableHeight = MediaQuery.sizeOf(context).height - bottomInset;
-    return AnimatedPadding(
-      duration: const Duration(milliseconds: 150),
-      curve: Curves.easeOut,
-      padding: EdgeInsets.only(bottom: bottomInset),
-      child: Container(
-        constraints: BoxConstraints(
-          maxHeight: availableHeight * 0.92,
-        ),
-        decoration: const BoxDecoration(
-          color: AppColors.background,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const SizedBox(height: 10),
-              Container(
-                width: 42,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.border,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 14, 10, 0),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Add a delivery address',
-                        style: Theme.of(context).textTheme.headlineSmall,
-                      ),
+    return AppSheetScaffold(
+      title: 'Add a delivery address',
+      onClose: Get.back,
+      headerPadding: const EdgeInsets.fromLTRB(20, 14, 10, 0),
+      bodyPadding: const EdgeInsets.fromLTRB(20, 4, 20, 22),
+      maxHeightFactor: 0.92,
+      keyboardAware: true,
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      body: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Used for this app only. It is saved on this device.',
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: AppColors.mutedForeground),
+            ),
+            const SizedBox(height: 20),
+            const _FieldLabel('Label'),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: _labels
+                  .map(
+                    (label) => ChoicePill(
+                      label: label,
+                      selected: _label == label,
+                      leading: AddressIcon(label),
+                      onTap: () => setState(() => _label = label),
                     ),
-                    IconButton(
-                      onPressed: Get.back,
-                      tooltip: 'Close',
-                      icon: const Icon(Icons.close_rounded),
-                    ),
-                  ],
-                ),
+                  )
+                  .toList(),
+            ),
+            const SizedBox(height: 18),
+            const _FieldLabel('Street address'),
+            const SizedBox(height: 8),
+            TextFormField(
+              controller: _lineController,
+              textInputAction: TextInputAction.next,
+              textCapitalization: TextCapitalization.words,
+              style: const TextStyle(color: AppColors.foreground),
+              scrollPadding: const EdgeInsets.only(bottom: 140),
+              decoration: const InputDecoration(
+                hintText: 'House / flat, street, building',
+                prefixIcon: Icon(Icons.signpost_rounded, size: 20),
               ),
-              Flexible(
-                child: SingleChildScrollView(
-                  keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 22),
-                  child: Form(
-                    key: _formKey,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Used for this app only. It is saved on this device.',
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                color: AppColors.mutedForeground,
-                              ),
-                        ),
-                        const SizedBox(height: 20),
-                        const _FieldLabel('Label'),
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: _labels
-                              .map(
-                                (label) => ChoicePill(
-                                  label: label,
-                                  selected: _label == label,
-                                  leading: Icon(
-                                    label == 'Home'
-                                        ? Icons.home_rounded
-                                        : label == 'Work'
-                                            ? Icons.work_rounded
-                                            : Icons.location_on_rounded,
-                                  ),
-                                  onTap: () => setState(() => _label = label),
-                                ),
-                              )
-                              .toList(),
-                        ),
-                        const SizedBox(height: 18),
-                        const _FieldLabel('Street address'),
-                        const SizedBox(height: 8),
-                        TextFormField(
-                          controller: _lineController,
-                          textInputAction: TextInputAction.next,
-                          textCapitalization: TextCapitalization.words,
-                          style: const TextStyle(color: AppColors.foreground),
-                          scrollPadding: const EdgeInsets.only(bottom: 140),
-                          decoration: const InputDecoration(
-                            hintText: 'House / flat, street, building',
-                            prefixIcon: Icon(Icons.signpost_rounded, size: 20),
-                          ),
-                          validator: (value) {
-                            final text = value?.trim() ?? '';
-                            if (text.length < 5) {
-                              return 'Add at least a house and street.';
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 14),
-                        const _FieldLabel('Area'),
-                        const SizedBox(height: 8),
-                        TextFormField(
-                          controller: _areaController,
-                          textInputAction: TextInputAction.next,
-                          textCapitalization: TextCapitalization.words,
-                          style: const TextStyle(color: AppColors.foreground),
-                          scrollPadding: const EdgeInsets.only(bottom: 140),
-                          decoration: const InputDecoration(
-                            hintText: 'e.g. Gulberg III, Lahore',
-                            prefixIcon: Icon(Icons.map_rounded, size: 20),
-                          ),
-                          validator: (value) {
-                            final text = value?.trim() ?? '';
-                            if (text.length < 3) return 'Add the delivery area.';
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'The area is used to check restaurant delivery availability.',
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                color: AppColors.mutedForeground,
-                              ),
-                        ),
-                        const SizedBox(height: 14),
-                        const _FieldLabel('Delivery note (optional)'),
-                        const SizedBox(height: 8),
-                        TextFormField(
-                          controller: _noteController,
-                          maxLines: 2,
-                          textCapitalization: TextCapitalization.sentences,
-                          style: const TextStyle(color: AppColors.foreground),
-                          scrollPadding: const EdgeInsets.only(bottom: 140),
-                          decoration: const InputDecoration(
-                            hintText: 'Gate colour, landmark, ring the bell…',
-                            prefixIcon: Icon(Icons.sticky_note_2_rounded, size: 20),
-                          ),
-                        ),
-                        const SizedBox(height: 22),
-                        SizedBox(
-                          width: double.infinity,
-                          child: FilledButton.icon(
-                            onPressed: _save,
-                            icon: const Icon(Icons.check_rounded, size: 19),
-                            label: const Text('Save address'),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+              validator: (value) {
+                final text = value?.trim() ?? '';
+                if (text.length < 5) {
+                  return 'Add at least a house and street.';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 14),
+            const _FieldLabel('Area'),
+            const SizedBox(height: 8),
+            TextFormField(
+              controller: _areaController,
+              textInputAction: TextInputAction.next,
+              textCapitalization: TextCapitalization.words,
+              style: const TextStyle(color: AppColors.foreground),
+              scrollPadding: const EdgeInsets.only(bottom: 140),
+              decoration: const InputDecoration(
+                hintText: 'e.g. Gulberg III, Lahore',
+                prefixIcon: Icon(Icons.map_rounded, size: 20),
               ),
-            ],
-          ),
+              validator: (value) {
+                final text = value?.trim() ?? '';
+                if (text.length < 3) return 'Add the delivery area.';
+                return null;
+              },
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'The area is used to check restaurant delivery availability.',
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: AppColors.mutedForeground),
+            ),
+            const SizedBox(height: 14),
+            const _FieldLabel('Delivery note (optional)'),
+            const SizedBox(height: 8),
+            TextFormField(
+              controller: _noteController,
+              maxLines: 2,
+              textCapitalization: TextCapitalization.sentences,
+              style: const TextStyle(color: AppColors.foreground),
+              scrollPadding: const EdgeInsets.only(bottom: 140),
+              decoration: const InputDecoration(
+                hintText: 'Gate colour, landmark, ring the bell…',
+                prefixIcon: Icon(Icons.sticky_note_2_rounded, size: 20),
+              ),
+            ),
+            const SizedBox(height: 22),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: _save,
+                icon: const Icon(Icons.check_rounded, size: 19),
+                label: const Text('Save address'),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -233,6 +179,3 @@ class _FieldLabel extends StatelessWidget {
     );
   }
 }
-
-
-

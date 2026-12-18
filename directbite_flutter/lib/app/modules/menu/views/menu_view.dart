@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_image.dart';
+import '../../../core/widgets/count_badge.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/status_pill.dart';
 import '../../../data/models/restaurant.dart';
@@ -28,6 +29,11 @@ class MenuView extends StatelessWidget {
         if (controller.isLoading) return _loading(controller);
 
         final restaurant = controller.restaurant.value;
+        // Subscribe outer Obx to values used by child widgets.
+        controller.isFavorite;
+        controller.cart.itemCount;
+        controller.selectedCategory.value;
+        controller.searchQuery.value;
         if (restaurant == null || controller.menu.value == null) {
           return _notFound(controller);
         }
@@ -151,29 +157,25 @@ class MenuView extends StatelessWidget {
         ),
       ),
       actions: [
-        Obx(
-          () => _RoundAction(
-            icon: controller.isFavorite
-                ? Icons.favorite_rounded
-                : Icons.favorite_border_rounded,
-            iconColor:
-                controller.isFavorite ? AppColors.primary : AppColors.foreground,
-            tooltip: controller.isFavorite
-                ? 'Remove from favorites'
-                : 'Save to favorites',
-            onTap: controller.toggleFavorite,
-          ),
+        _RoundAction(
+          icon: controller.isFavorite
+              ? Icons.favorite_rounded
+              : Icons.favorite_border_rounded,
+          iconColor: controller.isFavorite
+              ? AppColors.primary
+              : AppColors.foreground,
+          tooltip: controller.isFavorite
+              ? 'Remove from favorites'
+              : 'Save to favorites',
+          onTap: controller.toggleFavorite,
         ),
         const SizedBox(width: 8),
-        Obx(() {
-          final count = controller.cart.itemCount;
-          return _RoundAction(
-            icon: Icons.shopping_bag_outlined,
-            tooltip: 'Open cart',
-            badge: count,
-            onTap: controller.goToCart,
-          );
-        }),
+        _RoundAction(
+          icon: Icons.shopping_bag_outlined,
+          tooltip: 'Open cart',
+          badge: controller.cart.itemCount,
+          onTap: controller.goToCart,
+        ),
         const SizedBox(width: 12),
       ],
       flexibleSpace: FlexibleSpaceBar(
@@ -217,16 +219,18 @@ class MenuView extends StatelessWidget {
                         tone: restaurant.isBusy
                             ? StatusTone.warning
                             : restaurant.isOpen
-                                ? StatusTone.success
-                                : StatusTone.danger,
+                            ? StatusTone.success
+                            : StatusTone.danger,
                         showDot: true,
                       ),
                     ),
                   ),
                   const SizedBox(width: 8),
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 5,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.94),
                       borderRadius: BorderRadius.circular(999),
@@ -299,27 +303,7 @@ class _RoundAction extends StatelessWidget {
                   Positioned(
                     top: -3,
                     right: -3,
-                    child: Container(
-                      padding: const EdgeInsets.all(3),
-                      constraints: const BoxConstraints(
-                        minWidth: 16,
-                        minHeight: 16,
-                      ),
-                      decoration: const BoxDecoration(
-                        color: AppColors.primary,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Text(
-                        badge > 9 ? '9+' : '$badge',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 8.5,
-                          height: 1.1,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
+                    child: CountBadge(badge, minSize: 16),
                   ),
               ],
             ),

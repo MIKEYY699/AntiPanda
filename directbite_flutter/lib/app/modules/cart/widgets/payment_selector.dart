@@ -99,11 +99,11 @@ class _PaymentTile extends StatelessWidget {
   final VoidCallback? onTap;
 
   IconData get _icon => switch (method.type) {
-        'card' => Icons.credit_card_rounded,
-        'wallet' => Icons.account_balance_wallet_outlined,
-        'bank' => Icons.account_balance_outlined,
-        _ => Icons.payments_outlined,
-      };
+    'card' => Icons.credit_card_rounded,
+    'wallet' => Icons.account_balance_wallet_outlined,
+    'bank' => Icons.account_balance_outlined,
+    _ => Icons.payments_outlined,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -188,8 +188,8 @@ class _PaymentTile extends StatelessWidget {
                 Icon(
                   enabled
                       ? selected
-                          ? Icons.radio_button_checked_rounded
-                          : Icons.radio_button_off_rounded
+                            ? Icons.radio_button_checked_rounded
+                            : Icons.radio_button_off_rounded
                       : Icons.lock_outline_rounded,
                   size: 19,
                   color: selected

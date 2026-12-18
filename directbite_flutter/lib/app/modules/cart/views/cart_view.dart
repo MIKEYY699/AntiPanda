@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/app_dialogs.dart';
 import '../../../core/utils/app_feedback.dart';
+import '../../../core/utils/app_sheets.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../data/models/cart_models.dart';
@@ -167,7 +169,7 @@ class CartView extends StatelessWidget {
   }
 
   void _editNote(CheckoutController controller, CartLine line) {
-    Get.bottomSheet(
+    AppSheets.show(
       InstructionsSheet(
         line: line,
         onSave: (value) {
@@ -177,12 +179,8 @@ class CartView extends StatelessWidget {
           );
         },
       ),
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      barrierColor: Colors.black54,
     );
   }
-
 }
 
 class _RestaurantHeader extends StatelessWidget {
@@ -278,7 +276,7 @@ class _RestaurantHeader extends StatelessWidget {
                 ),
                 const Spacer(),
                 TextButton.icon(
-                  onPressed: () => _confirmClear(context, controller),
+                  onPressed: () => _confirmClear(controller),
                   style: TextButton.styleFrom(
                     padding: EdgeInsets.zero,
                     minimumSize: Size.zero,
@@ -300,28 +298,15 @@ class _RestaurantHeader extends StatelessWidget {
     });
   }
 
-  void _confirmClear(BuildContext context, CheckoutController controller) {
+  void _confirmClear(CheckoutController controller) {
     final name = controller.cart.restaurant.value?.name ?? 'this store';
-    Get.defaultDialog(
+    AppDialogs.confirm(
       title: 'Clear this cart?',
-      middleText: 'Remove every item from $name? This cannot be undone.',
-      textCancel: 'Keep items',
-      textConfirm: 'Clear cart',
-      confirmTextColor: Colors.white,
+      message: 'Remove every item from $name? This cannot be undone.',
+      cancelLabel: 'Keep items',
+      confirmLabel: 'Clear cart',
       buttonColor: AppColors.destructive,
-      radius: 18,
-      titleStyle: const TextStyle(
-        fontWeight: FontWeight.w800,
-        color: AppColors.foreground,
-      ),
-      middleTextStyle: const TextStyle(
-        color: AppColors.mutedForeground,
-        height: 1.45,
-      ),
-      onConfirm: () {
-        Get.back();
-        controller.clearCart();
-      },
+      onConfirm: controller.clearCart,
     );
   }
 }

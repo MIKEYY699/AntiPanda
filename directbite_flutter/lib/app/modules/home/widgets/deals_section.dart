@@ -99,7 +99,10 @@ class _DealsSectionState extends State<DealsSection> {
     Restaurant restaurant,
   ) {
     if (restaurant.id != controller.repo.haveli?.id) return null;
-    return controller.repo.menuFor(restaurant.id).items.firstWhereOrNull(
+    return controller.repo
+        .menuFor(restaurant.id)
+        .items
+        .firstWhereOrNull(
           (item) => item.name.toLowerCase().contains('family karahi'),
         );
   }
@@ -267,8 +270,9 @@ class _DealHero extends StatelessWidget {
                               backgroundColor: Colors.white,
                               foregroundColor: AppColors.foreground,
                               minimumSize: const Size(0, 34),
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 13),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 13,
+                              ),
                               textStyle: const TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w800,
@@ -350,7 +354,7 @@ class _DealCard extends StatelessWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            '${restaurant.eta} · ${restaurant.deliveryFee == 0 ? 'Free delivery' : money(restaurant.deliveryFee)}',
+                            '${restaurant.eta} · ${deliveryFeeLabel(restaurant.deliveryFee)}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(

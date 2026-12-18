@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/app_feedback.dart';
+import '../../../core/utils/app_sheets.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../data/models/address.dart';
 import '../../../data/models/cart_models.dart';
@@ -66,8 +66,7 @@ class CheckoutController extends GetxController {
   }
 
   bool get hasItems => cart.isNotEmpty;
-  bool get belowMinimum =>
-      cart.isNotEmpty && cart.subtotal < cart.minOrder;
+  bool get belowMinimum => cart.isNotEmpty && cart.subtotal < cart.minOrder;
   int get amountToMinimum {
     final value = cart.minOrder - cart.subtotal;
     return value < 0 ? 0 : value;
@@ -119,16 +118,16 @@ class CheckoutController extends GetxController {
       appliedCoupon.value == null ? '' : '- ${money(discount)}';
 
   void _selectDefaultPayment() {
-    final preferred = repo.paymentMethods.firstWhereOrNull(
-          (method) => method.available,
-        ) ??
+    final preferred =
+        repo.paymentMethods.firstWhereOrNull((method) => method.available) ??
         repo.paymentMethods.firstOrNull;
     paymentId.value = preferred?.id;
   }
 
   void selectPayment(String id) {
-    final method =
-        repo.paymentMethods.firstWhereOrNull((item) => item.id == id);
+    final method = repo.paymentMethods.firstWhereOrNull(
+      (item) => item.id == id,
+    );
     if (method == null || !method.available) return;
     paymentId.value = id;
   }
@@ -167,14 +166,7 @@ class CheckoutController extends GetxController {
     cart.updateInstructions(line.lineId, instructions);
   }
 
-  void openAddressSheet() {
-    Get.bottomSheet(
-      const AddressSheet(),
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      barrierColor: Colors.black54,
-    );
-  }
+  void openAddressSheet() => AppSheets.show(const AddressSheet());
 
   void openRestaurantMenu() {
     final venue = cart.restaurant.value;
@@ -277,7 +269,11 @@ class _OrderPlacedDialog extends StatelessWidget {
               color: AppColors.card,
               borderRadius: BorderRadius.circular(28),
               boxShadow: const [
-                BoxShadow(color: Color(0x33000000), blurRadius: 30, offset: Offset(0, 16)),
+                BoxShadow(
+                  color: Color(0x33000000),
+                  blurRadius: 30,
+                  offset: Offset(0, 16),
+                ),
               ],
             ),
             child: Column(
@@ -289,9 +285,16 @@ class _OrderPlacedDialog extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: AppColors.successSoft,
                     shape: BoxShape.circle,
-                    border: Border.all(color: const Color(0xFFBFE3CC), width: 2),
+                    border: Border.all(
+                      color: const Color(0xFFBFE3CC),
+                      width: 2,
+                    ),
                   ),
-                  child: const Icon(Icons.check_rounded, color: AppColors.success, size: 38),
+                  child: const Icon(
+                    Icons.check_rounded,
+                    color: AppColors.success,
+                    size: 38,
+                  ),
                 ),
                 const SizedBox(height: 16),
                 const Text(
@@ -318,7 +321,10 @@ class _OrderPlacedDialog extends StatelessWidget {
                 const SizedBox(height: 16),
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.muted,
                     borderRadius: BorderRadius.circular(16),
@@ -328,12 +334,20 @@ class _OrderPlacedDialog extends StatelessWidget {
                       const Expanded(
                         child: Text(
                           'Total paid',
-                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.mutedForeground),
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.mutedForeground,
+                          ),
                         ),
                       ),
                       Text(
                         money(order.total),
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.primary),
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.primary,
+                        ),
                       ),
                     ],
                   ),
@@ -341,7 +355,11 @@ class _OrderPlacedDialog extends StatelessWidget {
                 const SizedBox(height: 10),
                 Text(
                   'Ref: ${order.reference}',
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.mutedForeground),
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.mutedForeground,
+                  ),
                 ),
               ],
             ),

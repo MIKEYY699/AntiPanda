@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/app_dialogs.dart';
 import '../../../core/utils/app_feedback.dart';
 import '../../../data/models/cart_models.dart';
 import '../../../data/models/menu_content.dart';
@@ -93,9 +94,9 @@ class MenuController extends GetxController {
   String get selectedCategoryLabel => selectedCategory.value == 'all'
       ? 'The full menu'
       : categories
-              .firstWhereOrNull((item) => item.id == selectedCategory.value)
-              ?.label ??
-          'Menu';
+                .firstWhereOrNull((item) => item.id == selectedCategory.value)
+                ?.label ??
+            'Menu';
 
   String get activeQuery => searchQuery.value.trim();
 
@@ -135,8 +136,8 @@ class MenuController extends GetxController {
 
   int quantityForItem(String itemId) =>
       cart.restaurant.value?.id == restaurant.value?.id
-          ? cart.quantityForItem(itemId)
-          : 0;
+      ? cart.quantityForItem(itemId)
+      : 0;
 
   void selectCategory(String categoryId) {
     selectedCategory.value = categoryId;
@@ -156,7 +157,9 @@ class MenuController extends GetxController {
     if (venue == null) return;
     final nowFavorite = appState.toggleFavorite(venue.id);
     AppFeedback.info(
-      nowFavorite ? '${venue.name} saved to favorites' : 'Removed from favorites',
+      nowFavorite
+          ? '${venue.name} saved to favorites'
+          : 'Removed from favorites',
     );
   }
 
@@ -227,26 +230,15 @@ class MenuController extends GetxController {
   }
 
   void _confirmReplace(Restaurant venue, CartLine line, String itemName) {
-    Get.defaultDialog(
+    AppDialogs.confirm(
       title: 'Start a new cart?',
-      middleText:
+      message:
           'Your cart already has items from ${cart.restaurant.value?.name ?? 'another restaurant'}. '
           'Adding $itemName will replace them.',
-      textCancel: 'Keep cart',
-      textConfirm: 'Start new',
-      confirmTextColor: Colors.white,
+      cancelLabel: 'Keep cart',
+      confirmLabel: 'Start new',
       buttonColor: AppColors.primary,
-      radius: 18,
-      titleStyle: const TextStyle(
-        fontWeight: FontWeight.w800,
-        color: AppColors.foreground,
-      ),
-      middleTextStyle: const TextStyle(
-        color: AppColors.mutedForeground,
-        height: 1.45,
-      ),
       onConfirm: () {
-        Get.back();
         cart.startNewCart(venue, line);
         AppFeedback.success('$itemName added to a new cart');
       },

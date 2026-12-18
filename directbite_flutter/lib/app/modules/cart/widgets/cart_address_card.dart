@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/address_icon.dart';
 import '../../../core/widgets/app_card.dart';
 import '../controllers/checkout_controller.dart';
 
@@ -108,10 +109,8 @@ class CartAddressCard extends StatelessWidget {
                         color: AppColors.primarySoft,
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: Icon(
-                        address.label.toLowerCase() == 'work'
-                            ? Icons.work_rounded
-                            : Icons.home_rounded,
+                      child: AddressIcon(
+                        address.label,
                         size: 18,
                         color: AppColors.primary,
                       ),

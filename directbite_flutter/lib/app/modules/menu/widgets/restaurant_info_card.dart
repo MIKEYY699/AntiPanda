@@ -52,8 +52,10 @@ class RestaurantInfoCard extends StatelessWidget {
               if (restaurant.verified) ...[
                 const SizedBox(width: 8),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 5,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.accentSoft,
                     borderRadius: BorderRadius.circular(999),
@@ -86,9 +88,7 @@ class RestaurantInfoCard extends StatelessWidget {
                 ),
                 _Stat(
                   icon: Icons.delivery_dining_rounded,
-                  value: restaurant.deliveryFee == 0
-                      ? 'Free'
-                      : money(restaurant.deliveryFee),
+                  value: feeValueLabel(restaurant.deliveryFee),
                   label: 'Delivery fee',
                 ),
                 _Stat(
@@ -102,8 +102,7 @@ class RestaurantInfoCard extends StatelessWidget {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  for (final stat in stats)
-                    SizedBox(width: width, child: stat),
+                  for (final stat in stats) SizedBox(width: width, child: stat),
                 ],
               );
             },
@@ -201,11 +200,7 @@ class _ClosedNotice extends StatelessWidget {
 }
 
 class _Stat extends StatelessWidget {
-  const _Stat({
-    required this.icon,
-    required this.value,
-    required this.label,
-  });
+  const _Stat({required this.icon, required this.value, required this.label});
 
   final IconData icon;
   final String value;

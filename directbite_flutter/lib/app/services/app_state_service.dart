@@ -126,13 +126,12 @@ class AppStateService extends GetxService {
       return;
     }
     final current = selectedAddressId.value;
-    if (current != null &&
-        addresses.any((address) => address.id == current)) {
+    if (current != null && addresses.any((address) => address.id == current)) {
       return;
     }
     final fallback =
         addresses.firstWhereOrNull((address) => address.isDefault) ??
-            addresses.first;
+        addresses.first;
     selectedAddressId.value = fallback.id;
     _storage.write(_selectedAddressKey, fallback.id);
   }
