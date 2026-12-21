@@ -2,8 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { SearchX } from 'lucide-react';
-import { categories, restaurants } from '@/lib/mockData';
-import { getMenu } from '@/lib/menus';
+import { useCatalog } from '@/components/CatalogContext';
 import { useAppState } from '@/components/AppStateContext';
 import CategoryChips from '@/app/components/CategoryChips';
 import RestaurantFilters, { FilterState } from '@/app/components/RestaurantFilters';
@@ -32,6 +31,7 @@ const categoryCuisine: Record<string, string> = {
 
 export default function DiscoveryBoard() {
   const { selectedAddress, isFavorite, toggleFavorite, searchQuery, setSearchQuery } = useAppState();
+  const { categories, restaurants, getMenu } = useCatalog();
   const [activeCategory, setActiveCategory] = useState('all');
   const [filters, setFilters] = useState<FilterState>(defaultFilters);
 
@@ -46,7 +46,7 @@ export default function DiscoveryBoard() {
             : restaurants.filter((r) => r.cuisines.some((c) => c.toLowerCase() === cuisine?.toLowerCase())).length;
         return { ...category, count };
       }),
-    []
+    [categories, restaurants]
   );
 
   // One searchable string per restaurant, including every dish on its menu.
@@ -65,7 +65,7 @@ export default function DiscoveryBoard() {
       index.set(r.id, haystack);
     });
     return index;
-  }, []);
+  }, [restaurants, getMenu]);
 
   const query = searchQuery.trim().toLowerCase();
   const areaLabel = selectedAddress.area.split(',')[0];
@@ -85,7 +85,7 @@ export default function DiscoveryBoard() {
     if (filters.sort === 'eta') list = [...list].sort((a, b) => a.etaMin - b.etaMin);
     if (filters.sort === 'fee') list = [...list].sort((a, b) => a.deliveryFee - b.deliveryFee);
     return list;
-  }, [activeCategory, filters, query, searchIndex]);
+  }, [activeCategory, filters, query, searchIndex, restaurants]);
 
   const acceptingCount = visible.filter((r) => r.status !== 'closed').length;
 

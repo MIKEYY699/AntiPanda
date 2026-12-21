@@ -3,9 +3,11 @@ import 'package:get/get.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/app_sheets.dart';
+import '../../core/widgets/count_badge.dart';
 import '../../core/widgets/icon_action_button.dart';
 import '../../routes/app_routes.dart';
 import '../../services/app_state_service.dart';
+import '../../services/order_service.dart';
 import '../sheets/address_sheet.dart';
 import '../sheets/notifications_sheet.dart';
 
@@ -82,11 +84,41 @@ class AppTopBar extends StatelessWidget {
               if (trailing != null) ...[const SizedBox(width: 6), trailing!],
               if (showOrders) ...[
                 const SizedBox(width: 4),
-                IconActionButton(
-                  icon: Icons.receipt_long_outlined,
-                  onTap: () => Get.toNamed(AppRoutes.orders),
-                  tooltip: 'My orders',
-                ),
+                Obx(() {
+                  final orderService = Get.find<OrderService>();
+                  final count = orderService.orders.length;
+                  final pendingReview = orderService.hasPendingReview;
+                  return Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      IconActionButton(
+                        icon: Icons.receipt_long_outlined,
+                        onTap: () => Get.toNamed(AppRoutes.orders),
+                        tooltip: 'My orders',
+                      ),
+                      if (count > 0)
+                        Positioned(
+                          top: -2,
+                          right: -2,
+                          child: CountBadge(count),
+                        ),
+                      if (pendingReview)
+                        Positioned(
+                          bottom: -1,
+                          right: -1,
+                          child: Container(
+                            width: 9,
+                            height: 9,
+                            decoration: BoxDecoration(
+                              color: AppColors.warning,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: AppColors.card, width: 1.5),
+                            ),
+                          ),
+                        ),
+                    ],
+                  );
+                }),
               ],
               if (showNotifications) ...[
                 const SizedBox(width: 4),
@@ -234,7 +266,7 @@ class _AddressButton extends StatelessWidget {
                       Text(
                         address == null
                             ? 'Choose a delivery address'
-                            : '${address.label} · ${address.shortArea}',
+                            : ' · ',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -247,48 +279,6 @@ class _AddressButton extends StatelessWidget {
                     ],
                   ),
                 ),
-              ],
-            );
-          }),
-        ),
-      ),
-    );
-  }
-}
-
-class _CartAction extends StatelessWidget {
-  const _CartAction({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final cart = Get.find<CartService>();
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          width: 38,
-          height: 38,
-          decoration: BoxDecoration(
-            color: AppColors.foreground,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Obx(() {
-            final itemCount = cart.itemCount;
-            return Stack(
-              clipBehavior: Clip.none,
-              alignment: Alignment.center,
-              children: [
-                const Icon(
-                  Icons.shopping_bag_outlined,
-                  color: Colors.white,
-                  size: 19,
-                ),
-                if (itemCount > 0)
-                  Positioned(top: 5, right: 5, child: CountBadge(itemCount)),
               ],
             );
           }),

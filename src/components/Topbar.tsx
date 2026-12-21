@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ShoppingBag, Home, UtensilsCrossed, Bell, MapPin } from 'lucide-react';
+import { ShoppingBag, Home, UtensilsCrossed, Bell, MapPin, ClipboardList } from 'lucide-react';
 import AppLogo from '@/components/ui/AppLogo';
 import { useCart } from '@/components/CartContext';
 import { useAppState } from '@/components/AppStateContext';
@@ -14,6 +14,7 @@ const navItems = [
   { href: '/', label: 'Home', icon: Home },
   { href: '/restaurant-menu', label: 'Menu', icon: UtensilsCrossed },
   { href: '/cart-and-checkout', label: 'Cart', icon: ShoppingBag },
+  { href: '/my-orders', label: 'Orders', icon: ClipboardList },
 ];
 
 export default function Topbar() {
@@ -104,7 +105,7 @@ export default function Topbar() {
         className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] md:hidden"
         aria-label="Mobile primary"
       >
-        <ul className="grid grid-cols-3">
+        <ul className="grid grid-cols-4">
           {navItems?.map((item) => {
             const active = pathname === item?.href;
             const Icon = item?.icon;

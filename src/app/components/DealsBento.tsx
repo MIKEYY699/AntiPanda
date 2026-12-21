@@ -5,12 +5,8 @@ import Link from 'next/link';
 import { Flame, Timer, Percent, Gift, ArrowRight, Soup } from 'lucide-react';
 import VerifiedBadge from '@/components/ui/VerifiedBadge';
 import AppImage from '@/components/ui/AppImage';
-import { formatPKR, restaurants } from '@/lib/mockData';
-import { getMenu } from '@/lib/menus';
-
-const smashHouse = restaurants.find((r) => r.slug === 'smash-house-burgers') ?? restaurants[2];
-const haveliDeal = getMenu('rest-008')?.items.find((item) => item.id === 'hv-001');
-const liveOfferCount = restaurants.reduce((total, r) => total + (getMenu(r.id)?.offers.length ?? 0), 0);
+import { formatPKR } from '@/lib/mockData';
+import { useCatalog } from '@/components/CatalogContext';
 
 function timeUntilMidnight(): string {
   const now = new Date();
@@ -23,6 +19,13 @@ function timeUntilMidnight(): string {
 }
 
 export default function DealsBento() {
+  const { restaurants, getMenu } = useCatalog();
+  const smashHouse = restaurants.find((r) => r.slug === 'smash-house-burgers');
+  const haveliDeal = getMenu('rest-008')?.items.find((item) => item.id === 'hv-001');
+  const liveOfferCount = restaurants.reduce((total, r) => total + (getMenu(r.id)?.offers.length ?? 0), 0);
+  const smashInfo = smashHouse
+    ? `${smashHouse.etaMin}–${smashHouse.etaMax} min · ${formatPKR(smashHouse.deliveryFee)} delivery · delivered by the restaurant.`
+    : 'Delivered by the restaurant.';
   const [countdown, setCountdown] = useState<string | null>(null);
   const [updatedLabel, setUpdatedLabel] = useState<string | null>(null);
 
@@ -86,8 +89,7 @@ export default function DealsBento() {
               Two classics for the price of one
             </h3>
             <p className="mt-2 max-w-md text-sm text-background/80">
-              Auto-applied on any Classic Smash. {smashHouse.etaMin}–{smashHouse.etaMax} min ·{' '}
-              {formatPKR(smashHouse.deliveryFee)} delivery · delivered by the restaurant.
+              Auto-applied on any Classic Smash. {smashInfo}
             </p>
             <span className="mt-4 inline-flex items-center gap-2 rounded-full bg-background px-5 py-2.5 text-sm font-bold text-foreground transition-all duration-150 group-hover:gap-3 group-active:scale-95">
               Order now

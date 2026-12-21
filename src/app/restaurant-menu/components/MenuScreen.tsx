@@ -4,8 +4,7 @@ import React, { useEffect } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Store } from 'lucide-react';
-import { restaurants } from '@/lib/mockData';
-import { getMenu } from '@/lib/menus';
+import { useCatalog } from '@/components/CatalogContext';
 import { useAppState } from '@/components/AppStateContext';
 import EmptyState from '@/components/ui/EmptyState';
 import RestaurantHeader from '@/app/restaurant-menu/components/RestaurantHeader';
@@ -15,6 +14,7 @@ import MenuBoard from '@/app/restaurant-menu/components/MenuBoard';
 // Reads ?r=<restaurant-slug> from the link and shows THAT restaurant's menu.
 export default function MenuScreen() {
   const params = useSearchParams();
+  const { restaurants, getMenu } = useCatalog();
   const slug = params.get('r');
   const restaurant = restaurants.find((r) => r.slug === slug);
   const menu = restaurant ? getMenu(restaurant.id) : null;

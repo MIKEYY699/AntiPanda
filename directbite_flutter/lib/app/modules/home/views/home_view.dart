@@ -25,8 +25,8 @@ class HomeView extends StatefulWidget {
 }
 
 class _HomeViewState extends State<HomeView> {
-  static const _scrollFadeDistance = 180.0;
-  static const _sheetAnimationDuration = Duration(milliseconds: 260);
+  static const _expandScrollOffset = 24.0;
+  static const _sheetAnimationDuration = Duration(milliseconds: 280);
 
   final DraggableScrollableController _sheetController =
       DraggableScrollableController();
@@ -34,6 +34,7 @@ class _HomeViewState extends State<HomeView> {
   ScrollController? _sheetScroll;
   double _minSheet = 0.72;
   bool _updatingSheet = false;
+  bool _sheetExpandedByScroll = false;
 
   @override
   void initState() {
@@ -77,22 +78,38 @@ class _HomeViewState extends State<HomeView> {
 
   void _handleSheetExtent() {
     if (!_sheetController.isAttached) return;
-    _setHeroVisibility(_progressFromExtent(_sheetController.size));
+    final progress = _progressFromExtent(_sheetController.size);
+    _setHeroVisibility(progress);
+    if (!_updatingSheet) {
+      if (progress >= 0.98) {
+        _sheetExpandedByScroll = true;
+      } else if (progress <= 0.02) {
+        _sheetExpandedByScroll = false;
+      }
+    }
   }
 
   void _handleContentScroll() {
     final scroll = _sheetScroll;
     if (_updatingSheet || scroll == null || !scroll.hasClients) return;
-
-    final progress = (scroll.offset / _scrollFadeDistance)
-        .clamp(0.0, 1.0)
-        .toDouble();
-    _setHeroVisibility(progress);
-
     if (!_sheetController.isAttached) return;
-    final target = _minSheet + (1.0 - _minSheet) * progress;
-    if ((_sheetController.size - target).abs() < 0.015) return;
 
+    final offset = scroll.offset;
+    if (offset > _expandScrollOffset && !_sheetExpandedByScroll) {
+      _sheetExpandedByScroll = true;
+      _animateSheetTo(1.0);
+      return;
+    }
+
+    if (offset <= 0 && _sheetExpandedByScroll) {
+      _sheetExpandedByScroll = false;
+      _animateSheetTo(_minSheet);
+    }
+  }
+
+  void _animateSheetTo(double target) {
+    if (!_sheetController.isAttached) return;
+    if ((_sheetController.size - target).abs() < 0.01) return;
     _updatingSheet = true;
     _sheetController
         .animateTo(
@@ -102,6 +119,9 @@ class _HomeViewState extends State<HomeView> {
         )
         .whenComplete(() {
           _updatingSheet = false;
+          if (_sheetController.isAttached) {
+            _setHeroVisibility(_progressFromExtent(_sheetController.size));
+          }
         });
   }
 

@@ -106,6 +106,14 @@ class CartLine {
     required this.modifiers,
     required this.quantity,
     this.instructions = '',
+    this.restaurantId = '',
+    this.restaurantSlug = '',
+    this.restaurantName = '',
+    this.deliveryFee = 0,
+    this.minOrder = 0,
+    this.etaMin = 0,
+    this.etaMax = 0,
+    this.zones = const <String>[],
   });
 
   final String lineId;
@@ -117,6 +125,14 @@ class CartLine {
   final List<CartModifier> modifiers;
   final int quantity;
   final String instructions;
+  final String restaurantId;
+  final String restaurantSlug;
+  final String restaurantName;
+  final int deliveryFee;
+  final int minOrder;
+  final int etaMin;
+  final int etaMax;
+  final List<String> zones;
 
   String get signature {
     final options = modifiers.map((m) => m.optionLabel).join('|');
@@ -144,6 +160,9 @@ class CartLine {
   }
 
   factory CartLine.fromJson(Map<String, dynamic> json) {
+    final venue = json['restaurant'] is Map
+        ? Map<String, dynamic>.from(json['restaurant'] as Map)
+        : json;
     return CartLine(
       lineId: json['lineId'] as String,
       itemId: json['itemId'] as String,
@@ -156,6 +175,16 @@ class CartLine {
           .toList(growable: false),
       quantity: (json['quantity'] as num?)?.toInt() ?? 1,
       instructions: json['instructions'] as String? ?? '',
+      restaurantId: venue['id'] as String? ?? '',
+      restaurantSlug: venue['slug'] as String? ?? '',
+      restaurantName: venue['name'] as String? ?? '',
+      deliveryFee: (venue['deliveryFee'] as num?)?.toInt() ?? 0,
+      minOrder: (venue['minOrder'] as num?)?.toInt() ?? 0,
+      etaMin: (venue['etaMin'] as num?)?.toInt() ?? 0,
+      etaMax: (venue['etaMax'] as num?)?.toInt() ?? 0,
+      zones: (venue['zones'] as List? ?? const [])
+          .map((item) => item as String)
+          .toList(growable: false),
     );
   }
 
@@ -169,6 +198,16 @@ class CartLine {
     'modifiers': modifiers.map((m) => m.toJson()).toList(),
     'quantity': quantity,
     'instructions': instructions,
+    'restaurant': {
+      'id': restaurantId,
+      'slug': restaurantSlug,
+      'name': restaurantName,
+      'deliveryFee': deliveryFee,
+      'minOrder': minOrder,
+      'etaMin': etaMin,
+      'etaMax': etaMax,
+      'zones': zones,
+    },
   };
 }
 

@@ -5,15 +5,14 @@ import Link from 'next/link';
 import { History, Heart, Star, Clock, Store } from 'lucide-react';
 import AppImage from '@/components/ui/AppImage';
 import VerifiedBadge from '@/components/ui/VerifiedBadge';
-import { restaurants, type Restaurant } from '@/lib/mockData';
+import { type Restaurant } from '@/lib/mockData';
+import { useCatalog } from '@/components/CatalogContext';
 import { useAppState } from '@/components/AppStateContext';
-
-function byId(id: string): Restaurant | undefined {
-  return restaurants.find((r) => r.id === id);
-}
 
 export default function RecentlyViewedStrip() {
   const { recentlyViewed, favorites } = useAppState();
+  const { restaurants } = useCatalog();
+  const byId = (id: string): Restaurant | undefined => restaurants.find((r) => r.id === id);
   const recent = recentlyViewed.map(byId).filter((r): r is Restaurant => Boolean(r));
   const favoriteRestaurants = favorites.map(byId).filter((r): r is Restaurant => Boolean(r));
 

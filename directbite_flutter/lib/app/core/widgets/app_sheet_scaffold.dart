@@ -38,54 +38,42 @@ class AppSheetScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bottomInset = keyboardAware
-        ? MediaQuery.viewInsetsOf(context).bottom
-        : 0.0;
-    final availableHeight = MediaQuery.sizeOf(context).height - bottomInset;
+    final maxHeight = MediaQuery.sizeOf(context).height * maxHeightFactor;
 
-    return AnimatedPadding(
-      duration: keyboardAware
-          ? const Duration(milliseconds: 150)
-          : Duration.zero,
-      curve: Curves.easeOut,
-      padding: EdgeInsets.only(bottom: bottomInset),
-      child: Container(
-        constraints: BoxConstraints(
-          maxHeight: availableHeight * maxHeightFactor,
-        ),
-        decoration: const BoxDecoration(
-          color: AppColors.background,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (showHandle) ...[
-                const SizedBox(height: 10),
-                const _SheetHandle(),
-              ],
-              if (header != null)
-                header!
-              else if (title != null)
-                _DefaultSheetHeader(
-                  title: title!,
-                  subtitle: subtitle,
-                  onClose: onClose,
-                  padding: headerPadding,
-                ),
-              if (showHeaderDivider) const Divider(height: 1),
-              Flexible(
-                child: SingleChildScrollView(
-                  keyboardDismissBehavior: keyboardDismissBehavior,
-                  padding: bodyPadding,
-                  child: body,
-                ),
-              ),
-              ?footer,
+    return Container(
+      constraints: BoxConstraints(maxHeight: maxHeight),
+      decoration: const BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (showHandle) ...[
+              const SizedBox(height: 10),
+              const _SheetHandle(),
             ],
-          ),
+            if (header != null)
+              header!
+            else if (title != null)
+              _DefaultSheetHeader(
+                title: title!,
+                subtitle: subtitle,
+                onClose: onClose,
+                padding: headerPadding,
+              ),
+            if (showHeaderDivider) const Divider(height: 1),
+            Flexible(
+              child: SingleChildScrollView(
+                keyboardDismissBehavior: keyboardDismissBehavior,
+                padding: bodyPadding,
+                child: body,
+              ),
+            ),
+            ?footer,
+          ],
         ),
       ),
     );

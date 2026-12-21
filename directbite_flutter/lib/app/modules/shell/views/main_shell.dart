@@ -51,6 +51,7 @@ class _MainShellState extends State<MainShell> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
+      extendBody: true,
       body: PageView(
         controller: _pageController,
         physics: const NeverScrollableScrollPhysics(),
@@ -66,7 +67,7 @@ class _MainShellState extends State<MainShell> {
           top: false,
           left: false,
           right: false,
-          minimum: const EdgeInsets.only(bottom: 8),
+          minimum: const EdgeInsets.only(bottom: 10),
           child: AppBottomNav(
             currentIndex: _shell.currentIndex.value,
             cartCount: cart.itemCount,

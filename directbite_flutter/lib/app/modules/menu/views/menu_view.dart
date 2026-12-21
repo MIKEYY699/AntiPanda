@@ -89,7 +89,6 @@ class MenuView extends StatelessWidget {
             showBrand: false,
             showAddress: false,
             showNotifications: false,
-            showCart: false,
             onBack: controller.goBack,
           ),
           const Expanded(child: Center(child: CircularProgressIndicator())),
@@ -108,7 +107,6 @@ class MenuView extends StatelessWidget {
             showBrand: false,
             showAddress: false,
             showNotifications: false,
-            showCart: false,
             onBack: controller.goBack,
           ),
           Expanded(

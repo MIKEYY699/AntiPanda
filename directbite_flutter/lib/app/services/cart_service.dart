@@ -44,12 +44,6 @@ class CartService extends GetxService {
   }
 
   CartAddOutcome addLine(Restaurant venue, CartLine line) {
-    final current = restaurant.value;
-    if (current != null && current.id != venue.id && lines.isNotEmpty) {
-      return CartAddOutcome.conflict;
-    }
-
-    final sameRestaurant = current?.id == venue.id;
     final index = lines.indexWhere(
       (existing) => existing.signature == line.signature,
     );
@@ -59,26 +53,38 @@ class CartService extends GetxService {
         quantity: lines[index].quantity + line.quantity,
       );
       lines[index] = merged;
-      if (!sameRestaurant) {
-        restaurant.value = CartRestaurant.fromRestaurant(venue);
-      }
+      restaurant.value ??= CartRestaurant.fromRestaurant(venue);
       _persist();
       return CartAddOutcome.merged;
     }
 
-    if (!sameRestaurant) {
-      restaurant.value = CartRestaurant.fromRestaurant(venue);
-    }
+    restaurant.value ??= CartRestaurant.fromRestaurant(venue);
     lines.add(line);
     _persist();
     return CartAddOutcome.added;
   }
 
   void startNewCart(Restaurant venue, CartLine line) {
+    final snapshot = CartRestaurant.fromRestaurant(venue);
     lines.clear();
-    restaurant.value = CartRestaurant.fromRestaurant(venue);
-    lines.add(line);
+    restaurant.value = snapshot;
+    lines.add(_stamp(line, snapshot));
     _persist();
+  }
+
+  List<CartLine> linesFor(CartRestaurant venue) {
+    return lines
+        .where(
+          (line) =>
+              line.restaurantKey ==
+              (venue.slug.isNotEmpty ? 'slug:${venue.slug}' : 'id:${venue.id}'),
+        )
+        .toList(growable: false);
+  }
+
+  bool get hasMultipleRestaurants {
+    final keys = lines.map((line) => line.restaurantKey).toSet();
+    return keys.length > 1;
   }
 
   void updateQuantity(String lineId, int quantity) {

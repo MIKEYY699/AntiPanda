@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Modal from '@/components/ui/Modal';
 import { useAppState } from '@/components/AppStateContext';
-import { restaurants } from '@/lib/mockData';
+import { useCatalog } from '@/components/CatalogContext';
 
 interface AddAddressModalProps {
   open: boolean;
@@ -14,12 +14,13 @@ const emptyForm = { label: '', line: '', area: '', note: '' };
 
 export default function AddAddressModal({ open, onClose }: AddAddressModalProps) {
   const { addAddress } = useAppState();
+  const { restaurants } = useCatalog();
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState<string | null>(null);
 
   const knownAreas = useMemo(
     () => Array.from(new Set(restaurants.flatMap((r) => r.zones))).sort(),
-    []
+    [restaurants]
   );
 
   useEffect(() => {

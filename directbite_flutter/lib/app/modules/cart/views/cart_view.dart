@@ -43,7 +43,6 @@ class CartView extends StatelessWidget {
                   showBrand: false,
                   showAddress: false,
                   showNotifications: false,
-                  showCart: false,
                 ),
               ),
             ),

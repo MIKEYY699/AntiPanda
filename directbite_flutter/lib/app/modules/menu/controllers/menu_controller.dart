@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../core/theme/app_colors.dart';
-import '../../../core/utils/app_dialogs.dart';
 import '../../../core/utils/app_feedback.dart';
 import '../../../data/models/cart_models.dart';
 import '../../../data/models/menu_content.dart';
@@ -224,25 +222,15 @@ class MenuController extends GetxController {
         );
         break;
       case CartAddOutcome.conflict:
-        _confirmReplace(venue, line, item.name);
+        // Cart now allows multiple items without restriction.
+        cart.startNewCart(venue, line);
+        AppFeedback.addedToCart(
+          itemName: item.name,
+          cartCount: cart.itemCount,
+          onViewCart: goToCart,
+        );
         break;
     }
-  }
-
-  void _confirmReplace(Restaurant venue, CartLine line, String itemName) {
-    AppDialogs.confirm(
-      title: 'Start a new cart?',
-      message:
-          'Your cart already has items from ${cart.restaurant.value?.name ?? 'another restaurant'}. '
-          'Adding $itemName will replace them.',
-      cancelLabel: 'Keep cart',
-      confirmLabel: 'Start new',
-      buttonColor: AppColors.primary,
-      onConfirm: () {
-        cart.startNewCart(venue, line);
-        AppFeedback.success('$itemName added to a new cart');
-      },
-    );
   }
 
   void goToCart() {

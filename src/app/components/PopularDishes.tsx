@@ -4,11 +4,13 @@ import React from 'react';
 import Link from 'next/link';
 import { Star, Flame } from 'lucide-react';
 import AppImage from '@/components/ui/AppImage';
-import { popularDishes, formatPKR } from '@/lib/mockData';
+import { formatPKR } from '@/lib/mockData';
+import { useCatalog } from '@/components/CatalogContext';
 import { useAppState } from '@/components/AppStateContext';
 
 export default function PopularDishes() {
   const { searchQuery } = useAppState();
+  const { popularDishes } = useCatalog();
   const query = searchQuery.trim().toLowerCase();
   const dishes = query
     ? popularDishes.filter((dish) =>

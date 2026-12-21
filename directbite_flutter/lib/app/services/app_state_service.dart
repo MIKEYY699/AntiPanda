@@ -19,6 +19,8 @@ class AppStateService extends GetxService {
   final RxList<AddressModel> addresses = <AddressModel>[].obs;
   final RxnString selectedAddressId = RxnString();
   final RxString searchQuery = ''.obs;
+  final RxString customerName = ''.obs;
+  final RxString customerPhone = ''.obs;
 
   @override
   void onInit() {
@@ -102,6 +104,21 @@ class AppStateService extends GetxService {
     _storage.write(_selectedAddressKey, address.id);
     return address;
   }
+
+  void updateContact({String? name, String? phone}) {
+    if (name != null) {
+      customerName.value = name;
+      _storage.write(_contactNameKey, customerName.value);
+    }
+    if (phone != null) {
+      customerPhone.value = phone;
+      _storage.write(_contactPhoneKey, customerPhone.value);
+    }
+  }
+
+  bool get hasValidContact =>
+      customerName.value.trim().length >= 2 &&
+      customerPhone.value.replaceAll(RegExp(r'\D'), '').length >= 10;
 
   void setSearchQuery(String query) {
     searchQuery.value = query;

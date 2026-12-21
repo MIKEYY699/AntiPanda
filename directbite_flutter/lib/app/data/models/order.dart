@@ -1,4 +1,4 @@
-import '../../core/utils/formatters.dart';
+﻿import '../../core/utils/formatters.dart';
 
 class OrderItemRecord {
   const OrderItemRecord({
@@ -47,6 +47,10 @@ class OrderRecord {
     required this.addressLabel,
     required this.addressLine,
     this.couponCode,
+    this.status = 'delivered',
+    this.rating,
+    this.reviewComment,
+    this.reviewDismissed = false,
   });
 
   final String reference;
@@ -64,10 +68,55 @@ class OrderRecord {
   final String addressLabel;
   final String addressLine;
   final String? couponCode;
+  final String status; // placed | confirmed | preparing | on_the_way | delivered
+
+  static const List<String> statusFlow = <String>[
+    'placed',
+    'confirmed',
+    'preparing',
+    'on_the_way',
+    'delivered',
+  ];
+  final int? rating; // 1-5
+  final String? reviewComment;
+  final bool reviewDismissed;
+
+  bool get isDelivered => status == 'delivered';
+  bool get hasReview => rating != null;
+  bool get needsReviewPrompt => isDelivered && !hasReview && !reviewDismissed;
 
   int get itemCount => items.fold(0, (sum, item) => sum + item.quantity);
 
   String get itemCountLabel => plural(itemCount, 'item');
+
+  OrderRecord copyWith({
+    String? status,
+    int? rating,
+    String? reviewComment,
+    bool? reviewDismissed,
+  }) {
+    return OrderRecord(
+      reference: reference,
+      placedAt: placedAt,
+      restaurantName: restaurantName,
+      restaurantSlug: restaurantSlug,
+      items: items,
+      subtotal: subtotal,
+      discount: discount,
+      delivery: delivery,
+      tax: tax,
+      serviceFee: serviceFee,
+      total: total,
+      payment: payment,
+      addressLabel: addressLabel,
+      addressLine: addressLine,
+      couponCode: couponCode,
+      status: status ?? this.status,
+      rating: rating ?? this.rating,
+      reviewComment: reviewComment ?? this.reviewComment,
+      reviewDismissed: reviewDismissed ?? this.reviewDismissed,
+    );
+  }
 
   factory OrderRecord.fromJson(Map<String, dynamic> json) {
     return OrderRecord(
@@ -90,6 +139,10 @@ class OrderRecord {
       addressLabel: json['addressLabel'] as String? ?? '',
       addressLine: json['addressLine'] as String? ?? '',
       couponCode: json['couponCode'] as String?,
+      status: json['status'] as String? ?? 'placed',
+      rating: (json['rating'] as num?)?.toInt(),
+      reviewComment: json['reviewComment'] as String?,
+      reviewDismissed: json['reviewDismissed'] as bool? ?? false,
     );
   }
 
@@ -109,5 +162,9 @@ class OrderRecord {
     'addressLabel': addressLabel,
     'addressLine': addressLine,
     'couponCode': couponCode,
+    'status': status,
+    'rating': rating,
+    'reviewComment': reviewComment,
+    'reviewDismissed': reviewDismissed,
   };
 }

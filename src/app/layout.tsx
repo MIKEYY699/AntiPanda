@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from 'next';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import '../styles/tailwind.css';
 import { CartProvider } from '@/components/CartContext';
+import { CatalogProvider } from '@/components/CatalogContext';
 import { AppStateProvider } from '@/components/AppStateContext';
 import NativeShell from '@/components/NativeShell';
 
@@ -41,9 +42,11 @@ export default function RootLayout({
   return (
     <html lang="en" className={plusJakartaSans.variable}>
       <body className={plusJakartaSans.className}>
-        <CartProvider>
-          <AppStateProvider>{children}</AppStateProvider>
-        </CartProvider>
+        <CatalogProvider>
+          <CartProvider>
+            <AppStateProvider>{children}</AppStateProvider>
+          </CartProvider>
+        </CatalogProvider>
         <NativeShell />
 
         {/* Rocket builder preview/analytics scripts are web-only; keep them out of the native apps. */}

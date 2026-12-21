@@ -52,6 +52,7 @@ class Coupon {
       maxDiscount: (json['maxDiscount'] as num?)?.toInt(),
       minSpend: (json['minSpend'] as num?)?.toInt(),
       description: json['description'] as String? ?? '',
+      restaurantId: json['restaurantId'] as String?,
     );
   }
 

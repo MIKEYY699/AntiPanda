@@ -2,12 +2,13 @@
 
 import React, { useEffect, useState } from 'react';
 import { MapPin, Search, ChevronDown, Check, Clock, Plus } from 'lucide-react';
-import { restaurants } from '@/lib/mockData';
+import { useCatalog } from '@/components/CatalogContext';
 import { useAppState } from '@/components/AppStateContext';
 import AddAddressModal from '@/components/AddAddressModal';
 
 export default function AddressSearchBar() {
   const { addresses, selectedAddress, selectAddress, searchQuery, setSearchQuery } = useAppState();
+  const { restaurants } = useCatalog();
   const [open, setOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [greeting, setGreeting] = useState('Hello');

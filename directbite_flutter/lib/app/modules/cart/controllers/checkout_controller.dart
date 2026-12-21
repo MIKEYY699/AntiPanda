@@ -10,7 +10,6 @@ import '../../../data/models/cart_models.dart';
 import '../../../data/models/order.dart';
 import '../../../data/models/payment.dart';
 import '../../../data/repositories/demo_repository.dart';
-import '../../../routes/app_routes.dart';
 import '../../../services/app_state_service.dart';
 import '../../../services/cart_service.dart';
 import '../../../services/order_service.dart';
@@ -169,9 +168,8 @@ class CheckoutController extends GetxController {
   void openAddressSheet() => AppSheets.show(const AddressSheet());
 
   void openRestaurantMenu() {
-    final venue = cart.restaurant.value;
-    if (venue == null) return;
-    Get.toNamed(AppRoutes.menuOf(venue.slug));
+    // Take the user to the Browse (menu) section to add more items.
+    browseRestaurants();
   }
 
   void browseRestaurants() {
@@ -227,6 +225,7 @@ class CheckoutController extends GetxController {
       addressLabel: drop.label,
       addressLine: drop.fullLine,
       couponCode: appliedCoupon.value?.code,
+      status: 'delivered',
     );
 
     orderService.save(order);

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/formatters.dart';
@@ -7,6 +8,7 @@ import '../../../core/widgets/app_image.dart';
 import '../../../core/widgets/status_pill.dart';
 import '../../../core/widgets/verified_badge.dart';
 import '../../../data/models/restaurant.dart';
+import '../../../services/order_service.dart';
 
 class RestaurantCard extends StatelessWidget {
   const RestaurantCard({
@@ -301,11 +303,15 @@ class RestaurantCard extends StatelessWidget {
   }
 
   Widget _metaRow({bool compact = false}) {
+    final effective = Get.isRegistered<OrderService>()
+        ? (Get.find<OrderService>().effectiveRating(restaurant.slug, restaurant.rating) ??
+            restaurant.rating)
+        : restaurant.rating;
     return Row(
       children: [
         _MetaItem(
           icon: Icons.star_rounded,
-          label: restaurant.ratingLabel,
+          label: ratingText(effective),
           color: AppColors.warning,
           bold: true,
         ),

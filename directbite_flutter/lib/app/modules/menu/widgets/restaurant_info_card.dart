@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/verified_badge.dart';
 import '../../../data/models/restaurant.dart';
+import '../../../services/order_service.dart';
 
 /// Restaurant name, service stats and any closed/offer notice.
 class RestaurantInfoCard extends StatelessWidget {
@@ -75,10 +77,14 @@ class RestaurantInfoCard extends StatelessWidget {
               final columns = constraints.maxWidth >= 620 ? 4 : 2;
               final width =
                   (constraints.maxWidth - (columns - 1) * 8) / columns;
+              final effective = Get.isRegistered<OrderService>()
+                  ? (Get.find<OrderService>().effectiveRating(restaurant.slug, restaurant.rating) ??
+                      restaurant.rating)
+                  : restaurant.rating;
               final stats = [
                 _Stat(
                   icon: Icons.star_rounded,
-                  value: restaurant.ratingLabel,
+                  value: ratingText(effective),
                   label: restaurant.reviewLabel,
                 ),
                 _Stat(

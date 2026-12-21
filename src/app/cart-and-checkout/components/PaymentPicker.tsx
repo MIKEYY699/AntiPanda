@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Banknote, CreditCard, Wallet, CreditCard as CardIcon } from 'lucide-react';
-import { paymentMethods } from '@/lib/mockData';
+import { useCatalog } from '@/components/CatalogContext';
 
 interface PaymentPickerProps {
   selectedId: string;
@@ -16,6 +16,7 @@ const iconFor: Record<string, React.ReactNode> = {
 };
 
 export default function PaymentPicker({ selectedId, onSelect }: PaymentPickerProps) {
+  const { paymentMethods } = useCatalog();
   return (
     <section aria-label="Payment method" className="rounded-2xl border border-border bg-card p-5">
       <div className="mb-4 flex items-center justify-between">
