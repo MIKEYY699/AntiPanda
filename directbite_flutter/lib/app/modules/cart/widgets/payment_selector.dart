@@ -50,7 +50,7 @@ class PaymentSelector extends StatelessWidget {
             ),
             const SizedBox(height: 3),
             const Text(
-              'Nothing is charged online in this demo.',
+              'Nothing is charged online. You pay the restaurant when your order arrives.',
               style: TextStyle(
                 fontSize: 10.5,
                 height: 1.35,

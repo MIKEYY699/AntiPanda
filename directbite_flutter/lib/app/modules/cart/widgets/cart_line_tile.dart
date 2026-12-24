@@ -114,6 +114,7 @@ class CartLineTile extends StatelessWidget {
                       value: line.quantity,
                       compact: true,
                       min: 1,
+                      max: line.stockLimit ?? 10,
                       onChanged: (value) =>
                           controller.updateQuantity(line, value),
                     ),

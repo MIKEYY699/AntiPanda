@@ -64,21 +64,25 @@ class CartRestaurant {
   String get eta => etaMin == etaMax ? '$etaMin min' : '$etaMin–$etaMax min';
   bool get hasFreeDelivery => deliveryFee == 0;
   String get feeLabel => deliveryFeeLabel(deliveryFee);
+  String get restaurantKey => slug.isNotEmpty ? 'slug:$slug' : 'id:$id';
 }
 
 class CartModifier {
   const CartModifier({
+    this.id = '',
     required this.groupLabel,
     required this.optionLabel,
     required this.price,
   });
 
+  final String id;
   final String groupLabel;
   final String optionLabel;
   final int price;
 
   factory CartModifier.fromJson(Map<String, dynamic> json) {
     return CartModifier(
+      id: json['id'] as String? ?? '',
       groupLabel: json['groupLabel'] as String? ?? '',
       optionLabel: json['optionLabel'] as String? ?? '',
       price: (json['price'] as num?)?.toInt() ?? 0,
@@ -86,6 +90,7 @@ class CartModifier {
   }
 
   Map<String, dynamic> toJson() => {
+    'id': id,
     'groupLabel': groupLabel,
     'optionLabel': optionLabel,
     'price': price,
@@ -114,6 +119,7 @@ class CartLine {
     this.etaMin = 0,
     this.etaMax = 0,
     this.zones = const <String>[],
+    this.stockLimit,
   });
 
   final String lineId;
@@ -133,11 +139,15 @@ class CartLine {
   final int etaMin;
   final int etaMax;
   final List<String> zones;
+  final int? stockLimit;
 
   String get signature {
     final options = modifiers.map((m) => m.optionLabel).join('|');
     return '$itemId::$options::${instructions.trim().toLowerCase()}';
   }
+
+  String get restaurantKey =>
+      restaurantSlug.isNotEmpty ? 'slug:$restaurantSlug' : 'id:$restaurantId';
 
   int get modifiersTotal => modifiers.fold(0, (sum, m) => sum + m.price);
   int get unitPrice => basePrice + modifiersTotal;
@@ -156,6 +166,15 @@ class CartLine {
       modifiers: modifiers,
       quantity: quantity ?? this.quantity,
       instructions: instructions ?? this.instructions,
+      restaurantId: restaurantId,
+      restaurantSlug: restaurantSlug,
+      restaurantName: restaurantName,
+      deliveryFee: deliveryFee,
+      minOrder: minOrder,
+      etaMin: etaMin,
+      etaMax: etaMax,
+      zones: zones,
+      stockLimit: stockLimit,
     );
   }
 
@@ -185,6 +204,7 @@ class CartLine {
       zones: (venue['zones'] as List? ?? const [])
           .map((item) => item as String)
           .toList(growable: false),
+      stockLimit: (json['stockLimit'] as num?)?.toInt(),
     );
   }
 
@@ -198,6 +218,7 @@ class CartLine {
     'modifiers': modifiers.map((m) => m.toJson()).toList(),
     'quantity': quantity,
     'instructions': instructions,
+    'stockLimit': stockLimit,
     'restaurant': {
       'id': restaurantId,
       'slug': restaurantSlug,

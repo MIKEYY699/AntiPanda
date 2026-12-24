@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:intl/intl.dart';
 
 final NumberFormat _moneyFormatter = NumberFormat('#,##0', 'en_US');
@@ -49,10 +51,8 @@ String countdownToMidnight([DateTime? now]) {
 }
 
 String orderReference([DateTime? at]) {
-  final now = at ?? DateTime.now();
-  final tail = now.millisecondsSinceEpoch.toString();
-  final suffix = tail.substring(tail.length - 5);
-  return 'DB-${twoDigits(now.day)}${twoDigits(now.month)}-$suffix';
+  final number = 10000000 + Random.secure().nextInt(90000000);
+  return 'DB-$number';
 }
 
 String plural(int count, String word) {

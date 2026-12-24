@@ -1,187 +1,108 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useMemo } from 'react';
 import Link from 'next/link';
-import { Flame, Timer, Percent, Gift, ArrowRight, Soup } from 'lucide-react';
+import { ArrowRight, Gift, Percent, Timer } from 'lucide-react';
 import VerifiedBadge from '@/components/ui/VerifiedBadge';
-import AppImage from '@/components/ui/AppImage';
-import { formatPKR } from '@/lib/mockData';
+import { formatPKR, type Offer } from '@/lib/mockData';
 import { useCatalog } from '@/components/CatalogContext';
 
-function timeUntilMidnight(): string {
-  const now = new Date();
-  const end = new Date(now);
-  end.setHours(24, 0, 0, 0);
-  const diff = Math.max(0, end.getTime() - now.getTime());
-  const hours = Math.floor(diff / 3_600_000);
-  const minutes = Math.floor((diff % 3_600_000) / 60_000);
-  return hours > 0 ? `Ends in ${hours}h ${minutes}m` : `Ends in ${minutes}m`;
-}
+const toneClasses: Record<Offer['tone'], string> = {
+  primary: 'hero-gradient text-primary-foreground',
+  accent: 'olive-gradient text-accent-foreground',
+  warning: 'bg-warning text-warning-foreground',
+};
 
+const toneIcon: Record<Offer['tone'], React.ReactNode> = {
+  primary: <Percent size={18} />,
+  accent: <Timer size={18} />,
+  warning: <Gift size={18} />,
+};
+
+const MAX_DEALS = 6;
+
+// Real deals: every card is an offer a restaurant created in the owner app.
+// Nothing here is typed in by hand, so it always matches the database.
 export default function DealsBento() {
   const { restaurants, getMenu } = useCatalog();
-  const smashHouse = restaurants.find((r) => r.slug === 'smash-house-burgers');
-  const haveliDeal = getMenu('rest-008')?.items.find((item) => item.id === 'hv-001');
-  const liveOfferCount = restaurants.reduce((total, r) => total + (getMenu(r.id)?.offers.length ?? 0), 0);
-  const smashInfo = smashHouse
-    ? `${smashHouse.etaMin}–${smashHouse.etaMax} min · ${formatPKR(smashHouse.deliveryFee)} delivery · delivered by the restaurant.`
-    : 'Delivered by the restaurant.';
-  const [countdown, setCountdown] = useState<string | null>(null);
-  const [updatedLabel, setUpdatedLabel] = useState<string | null>(null);
 
-  useEffect(() => {
-    const tick = () => {
-      setCountdown(timeUntilMidnight());
-      setUpdatedLabel(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
-    };
-    tick();
-    const timer = setInterval(tick, 30_000);
-    return () => clearInterval(timer);
-  }, []);
+  const deals = useMemo(
+    () =>
+      restaurants
+        .flatMap((restaurant) => (getMenu(restaurant.id)?.offers ?? []).map((offer) => ({ offer, restaurant })))
+        .slice(0, MAX_DEALS),
+    [restaurants, getMenu]
+  );
+
+  const totalOffers = useMemo(
+    () => restaurants.reduce((total, r) => total + (getMenu(r.id)?.offers.length ?? 0), 0),
+    [restaurants, getMenu]
+  );
+
+  // No offers yet: hide the whole section instead of showing made-up deals.
+  if (deals.length === 0) return null;
 
   return (
-    <section aria-label="Today's best deals">
+    <section aria-label="Deals from restaurants">
       <div className="mb-4 flex items-end justify-between">
         <div>
-          <h2 className="text-xl font-bold">Deals ending soon</h2>
-          <p className="text-sm text-muted-foreground">
-            Offers set by the restaurants themselves · updated {updatedLabel ?? 'just now'}
-          </p>
+          <h2 className="text-xl font-bold">Deals from restaurants</h2>
+          <p className="text-sm text-muted-foreground">Offers set by the restaurants themselves</p>
         </div>
         <span className="hidden items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary sm:flex">
           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
-          {liveOfferCount} live offers
+          <span className="tabular">{totalOffers}</span> live {totalOffers === 1 ? 'offer' : 'offers'}
         </span>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4 lg:grid-rows-2">
-        {/* Hero tile */}
-        <Link
-          href="/restaurant-menu?r=smash-house-burgers"
-          className="group relative min-h-[260px] overflow-hidden rounded-3xl bg-foreground transition-transform duration-200 hover:-translate-y-0.5 md:col-span-2 lg:row-span-2 lg:min-h-[360px]">
-          
-          <AppImage
-            src="https://img.rocket.new/generatedImages/rocket_gen_img_4370d9ff2-1788987569234.png"
-            alt="Double smash cheeseburger with melted cheddar and crinkle fries on a wooden board"
-            fill
-            sizes="(max-width: 1024px) 100vw, 50vw"
-            className="object-cover transition-transform duration-500 group-hover:scale-105" />
-          
-          <div className="scrim-bottom absolute inset-0" />
-          <div className="absolute left-5 top-5 flex items-center gap-2">
-            <span className="flex items-center gap-1.5 rounded-full bg-primary px-3 py-1 text-xs font-bold text-primary-foreground">
-              <Flame size={13} />
-              Buy 1 Get 1
-            </span>
-            <span className="flex items-center gap-1.5 rounded-full bg-background px-3 py-1 text-xs font-bold text-foreground tabular">
-              <Timer size={13} className="text-primary" />
-              {countdown ?? 'Ends tonight'}
-            </span>
-          </div>
-          <div className="absolute inset-x-0 bottom-0 p-6">
-            <div className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-background">
-              Smash House Burgers
-              <span className="rounded-full bg-background p-0.5">
-                <VerifiedBadge />
+      <div
+        className="scrollbar-none -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain px-4 pb-2 md:mx-0 md:px-0"
+        role="region"
+        aria-label="Scrollable restaurant deals"
+      >
+        {deals.map(({ offer, restaurant }) => (
+          <Link
+            key={offer.id}
+            href={`/restaurant-menu?r=${restaurant.slug}`}
+            className={`group relative flex w-[min(85vw,22rem)] min-h-[190px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-3xl p-5 transition-transform duration-200 hover:-translate-y-0.5 ${toneClasses[offer.tone]}`}
+          >
+            <div className="blob-primary absolute inset-0" />
+            <div className="relative flex items-start justify-between gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-background text-foreground">
+                {toneIcon[offer.tone]}
               </span>
-            </div>
-            <h3 className="text-hero-xl max-w-md font-extrabold text-background">
-              Two classics for the price of one
-            </h3>
-            <p className="mt-2 max-w-md text-sm text-background/80">
-              Auto-applied on any Classic Smash. {smashInfo}
-            </p>
-            <span className="mt-4 inline-flex items-center gap-2 rounded-full bg-background px-5 py-2.5 text-sm font-bold text-foreground transition-all duration-150 group-hover:gap-3 group-active:scale-95">
-              Order now
-              <ArrowRight size={16} />
-            </span>
-          </div>
-        </Link>
-
-        {/* Tile 2 */}
-        <Link
-          href="/restaurant-menu?r=bundu-khan-gulberg"
-          className="group flex flex-col justify-between rounded-3xl bg-secondary p-5 transition-transform duration-200 hover:-translate-y-0.5">
-          
-          <div className="flex items-start justify-between">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-              <Percent size={18} />
-            </span>
-            <span className="text-xs font-bold text-muted-foreground tabular">Ends Sunday</span>
-          </div>
-          <div>
-            <p className="text-3xl font-extrabold tabular">20% off</p>
-            <p className="mt-1 text-sm font-semibold">BBQ platters at Bundu Khan Gulberg</p>
-            <p className="mt-0.5 text-xs text-muted-foreground">Min. order Rs 800 · Max saving Rs 600</p>
-          </div>
-        </Link>
-
-        {/* Tile 3 */}
-        <Link
-          href="/restaurant-menu?r=sweet-tooth-atelier"
-          className="olive-gradient group relative flex flex-col justify-between overflow-hidden rounded-3xl p-5 transition-transform duration-200 hover:-translate-y-0.5">
-          
-          <div className="blob-primary absolute inset-0" />
-          <div className="relative flex items-start justify-between">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-background text-accent">
-              <Gift size={18} />
-            </span>
-            <span className="rounded-full bg-background/20 px-2.5 py-0.5 text-xs font-bold text-accent-foreground">
-              Free item
-            </span>
-          </div>
-          <div className="relative">
-            <p className="text-xl font-extrabold text-accent-foreground">Free brownie</p>
-            <p className="mt-1 text-sm font-semibold text-accent-foreground">on orders over Rs 2,000</p>
-            <p className="mt-0.5 text-xs text-accent-foreground/80">Sweet Tooth Atelier · 30–40 min</p>
-          </div>
-        </Link>
-
-        {/* Tile 4 — alert / limited */}
-        <Link
-          href="/restaurant-menu?r=haveli-karahi-point"
-          className="group flex flex-col justify-between rounded-3xl border border-warning bg-warning/15 p-5 transition-transform duration-200 hover:-translate-y-0.5">
-          
-          <div className="flex items-start justify-between">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-warning text-warning-foreground">
-              <Soup size={18} />
-            </span>
-            {haveliDeal?.stockLeft !== undefined && (
-              <span className="rounded-full bg-destructive px-2.5 py-0.5 text-xs font-bold text-destructive-foreground tabular">
-                Only {haveliDeal.stockLeft} left
-              </span>
-            )}
-          </div>
-          <div>
-            <p className="text-lg font-extrabold">{haveliDeal?.name ?? 'Family Karahi + 4 Naan'}</p>
-            <p className="mt-1 text-sm font-semibold tabular">
-              {formatPKR(haveliDeal?.promoPrice ?? haveliDeal?.price ?? 2799)}{' '}
-              {haveliDeal?.promoPrice !== undefined && (
-                <span className="text-muted-foreground line-through">{formatPKR(haveliDeal.price)}</span>
+              {offer.expiresIn && (
+                <span className="rounded-full bg-background px-2.5 py-0.5 text-xs font-bold text-foreground">
+                  {offer.expiresIn}
+                </span>
               )}
-            </p>
-            <p className="mt-0.5 text-xs text-muted-foreground">Haveli Karahi Point · limited daily batch</p>
-          </div>
-        </Link>
+            </div>
 
-        {/* Tile 5 */}
-        <Link
-          href="/"
-          className="group flex flex-col justify-between rounded-3xl border border-border bg-card p-5 transition-transform duration-200 hover:-translate-y-0.5">
-          
-          <div className="flex items-start justify-between">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/10 text-accent">
-              <Percent size={18} />
-            </span>
-            <span className="text-xs font-bold text-muted-foreground">Code WELCOME150</span>
-          </div>
-          <div>
-            <p className="text-3xl font-extrabold tabular">Rs 150</p>
-            <p className="mt-1 text-sm font-semibold">off your next order above Rs 700</p>
-            <p className="mt-0.5 text-xs text-muted-foreground">New to DirectBite? Applies on any restaurant.</p>
-          </div>
-        </Link>
+            <div className="relative mt-4">
+              <p className="flex items-center gap-1.5 text-xs font-semibold opacity-90">
+                {restaurant.name}
+                {restaurant.verified && (
+                  <span className="rounded-full bg-background p-0.5">
+                    <VerifiedBadge />
+                  </span>
+                )}
+              </p>
+              <h3 className="mt-1 text-xl font-extrabold">{offer.title}</h3>
+              {offer.description && <p className="mt-1 text-sm opacity-90">{offer.description}</p>}
+              <div className="mt-3 flex flex-wrap items-center gap-2 text-xs font-bold">
+                {offer.code && (
+                  <span className="rounded-full border border-dashed border-current px-3 py-1">Code {offer.code}</span>
+                )}
+                {offer.minSpend ? <span className="opacity-90">Min. order {formatPKR(offer.minSpend)}</span> : null}
+                <span className="ml-auto inline-flex items-center gap-1 transition-all group-hover:gap-2">
+                  Order now
+                  <ArrowRight size={14} />
+                </span>
+              </div>
+            </div>
+          </Link>
+        ))}
       </div>
-    </section>);
-
+    </section>
+  );
 }

@@ -176,7 +176,7 @@ class OrderSummaryCard extends StatelessWidget {
               SizedBox(width: 4),
               Flexible(
                 child: Text(
-                  'No payment is taken. This order is saved on this device.',
+                  'No payment is taken until the restaurant confirms.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 9.5,

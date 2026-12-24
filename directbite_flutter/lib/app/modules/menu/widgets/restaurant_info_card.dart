@@ -78,8 +78,11 @@ class RestaurantInfoCard extends StatelessWidget {
               final width =
                   (constraints.maxWidth - (columns - 1) * 8) / columns;
               final effective = Get.isRegistered<OrderService>()
-                  ? (Get.find<OrderService>().effectiveRating(restaurant.slug, restaurant.rating) ??
-                      restaurant.rating)
+                  ? (Get.find<OrderService>().effectiveRating(
+                          restaurant.slug,
+                          restaurant.rating,
+                        ) ??
+                        restaurant.rating)
                   : restaurant.rating;
               final stats = [
                 _Stat(
@@ -140,6 +143,70 @@ class RestaurantInfoCard extends StatelessWidget {
                       ),
                     ),
                   ),
+                ],
+              ),
+            ),
+          ],
+          if (restaurant.zones.isNotEmpty ||
+              restaurant.closesAt.trim().isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.background,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (restaurant.zones.isNotEmpty)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(
+                          Icons.location_on_outlined,
+                          size: 15,
+                          color: AppColors.primary,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            'Delivers to: ${restaurant.zones.join(', ')}',
+                            style: const TextStyle(
+                              fontSize: 10.5,
+                              height: 1.4,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.mutedForeground,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  if (restaurant.closesAt.trim().isNotEmpty) ...[
+                    if (restaurant.zones.isNotEmpty) const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.schedule_rounded,
+                          size: 14,
+                          color: AppColors.accent,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          restaurant.isClosed
+                              ? 'Opens ${restaurant.opensAt ?? 'later'}'
+                              : 'Open until ${restaurant.closesAt}',
+                          style: const TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.mutedForeground,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),

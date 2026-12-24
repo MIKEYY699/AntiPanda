@@ -1,17 +1,21 @@
 import 'package:flutter/material.dart' hide MenuController;
 import 'package:get/get.dart';
+import 'package:flutter/services.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/app_feedback.dart';
 import '../../../core/widgets/app_image.dart';
 import '../../../core/widgets/count_badge.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/status_pill.dart';
 import '../../../data/models/restaurant.dart';
+import '../../../data/models/menu_content.dart';
 import '../../../shared/widgets/app_footer.dart';
 import '../../../shared/widgets/app_top_bar.dart';
 import '../controllers/menu_controller.dart';
 import '../widgets/menu_browser.dart';
 import '../widgets/menu_cart_bar.dart';
+import '../widgets/menu_cart_sidebar.dart';
 import '../widgets/restaurant_info_card.dart';
 
 class MenuView extends StatelessWidget {
@@ -23,59 +27,102 @@ class MenuView extends StatelessWidget {
   Widget build(BuildContext context) {
     final controller = Get.find<MenuController>();
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: Obx(() {
-        if (controller.isLoading) return _loading(controller);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final showSidebar = constraints.maxWidth >= 1180;
+        return Scaffold(
+          backgroundColor: AppColors.background,
+          body: Row(
+            children: [
+              Expanded(
+                child: Obx(() {
+                  if (controller.isLoading) return _loading(controller);
 
-        final restaurant = controller.restaurant.value;
-        // Subscribe outer Obx to values used by child widgets.
-        controller.isFavorite;
-        controller.cart.itemCount;
-        controller.selectedCategory.value;
-        controller.searchQuery.value;
-        if (restaurant == null || controller.menu.value == null) {
-          return _notFound(controller);
-        }
+                  final restaurant = controller.restaurant.value;
+                  controller.isFavorite;
+                  controller.cart.itemCount;
+                  controller.selectedCategory.value;
+                  controller.searchQuery.value;
+                  if (restaurant == null || controller.menu.value == null) {
+                    return _notFound(controller);
+                  }
 
-        return CustomScrollView(
-          key: PageStorageKey<String>('menu-${restaurant.id}'),
-          physics: const BouncingScrollPhysics(),
-          slivers: [
-            _appBar(controller, restaurant),
-            SliverToBoxAdapter(
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: _maxWidth),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                    child: RestaurantInfoCard(restaurant: restaurant),
+                  return CustomScrollView(
+                    key: PageStorageKey<String>('menu-${restaurant.id}'),
+                    physics: const BouncingScrollPhysics(),
+                    slivers: [
+                      _appBar(controller, restaurant),
+                      SliverToBoxAdapter(
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(
+                              maxWidth: _maxWidth,
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                              child: RestaurantInfoCard(restaurant: restaurant),
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (controller.offers.isNotEmpty) ...[
+                        const SliverToBoxAdapter(child: SizedBox(height: 14)),
+                        SliverToBoxAdapter(
+                          child: Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(
+                                maxWidth: _maxWidth,
+                              ),
+                              child: _OffersStrip(offers: controller.offers),
+                            ),
+                          ),
+                        ),
+                      ],
+                      const SliverToBoxAdapter(child: SizedBox(height: 18)),
+                      SliverToBoxAdapter(
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(
+                              maxWidth: _maxWidth,
+                            ),
+                            child: MenuBrowser(controller: controller),
+                          ),
+                        ),
+                      ),
+                      SliverToBoxAdapter(
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(
+                              maxWidth: _maxWidth,
+                            ),
+                            child: const AppFooter(),
+                          ),
+                        ),
+                      ),
+                      const SliverToBoxAdapter(child: SizedBox(height: 24)),
+                    ],
+                  );
+                }),
+              ),
+              if (showSidebar) ...[
+                const SizedBox(width: 16),
+                SizedBox(
+                  width: 340,
+                  child: SafeArea(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(0, 20, 20, 20),
+                      child: MenuCartSidebar(controller: controller),
+                    ),
                   ),
                 ),
-              ),
-            ),
-            const SliverToBoxAdapter(child: SizedBox(height: 18)),
-            SliverToBoxAdapter(
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: _maxWidth),
-                  child: MenuBrowser(controller: controller),
-                ),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: _maxWidth),
-                  child: const AppFooter(),
-                ),
-              ),
-            ),
-            const SliverToBoxAdapter(child: SizedBox(height: 24)),
-          ],
+              ],
+            ],
+          ),
+          bottomNavigationBar: showSidebar
+              ? null
+              : MenuCartBar(controller: controller),
         );
-      }),
-      bottomNavigationBar: MenuCartBar(controller: controller),
+      },
     );
   }
 
@@ -119,7 +166,7 @@ class MenuView extends StatelessWidget {
                     icon: Icons.storefront_outlined,
                     title: 'This menu is not available',
                     message:
-                        'The demo catalogue could not find this restaurant. '
+                        'We could not find this restaurant. It may be closed or no longer listed. '
                         'Head back and pick another store from the list.',
                     actionLabel: 'Back to restaurants',
                     onAction: controller.goBack,
@@ -249,6 +296,144 @@ class MenuView extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _OffersStrip extends StatelessWidget {
+  const _OffersStrip({required this.offers});
+
+  final List<Offer> offers;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16),
+          child: Text(
+            'Offers from this restaurant',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              color: AppColors.foreground,
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 150,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            itemCount: offers.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 10),
+            itemBuilder: (context, index) {
+              final offer = offers[index];
+              return Container(
+                width: 270,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppColors.primarySoft,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: AppColors.primary.withValues(alpha: 0.18),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            color: AppColors.primary,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(
+                            Icons.local_offer_rounded,
+                            size: 16,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const Spacer(),
+                        if (offer.expiresIn.trim().isNotEmpty)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              offer.expiresIn,
+                              style: const TextStyle(
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.mutedForeground,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      offer.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.foreground,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      offer.description,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        height: 1.35,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.mutedForeground,
+                      ),
+                    ),
+                    const Spacer(),
+                    if (offer.code != null && offer.code!.trim().isNotEmpty)
+                      OutlinedButton.icon(
+                        onPressed: () async {
+                          await Clipboard.setData(
+                            ClipboardData(text: offer.code!),
+                          );
+                          AppFeedback.success('Copied ${offer.code}');
+                        },
+                        icon: const Icon(Icons.copy_rounded, size: 14),
+                        label: Text(
+                          offer.code!,
+                          style: const TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 32),
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          side: const BorderSide(color: AppColors.primary),
+                        ),
+                      ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }

@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
@@ -32,18 +32,37 @@ class OrdersView extends StatelessWidget {
                 constraints: const BoxConstraints(maxWidth: 1180),
                 child: AppTopBar(
                   title: 'My orders',
-                  subtitle: 'Saved on this device',
+                  subtitle: 'Live and saved order history',
                   showBrand: false,
                   showAddress: false,
                   showNotifications: false,
                   onBack: Get.back,
                   trailing: Obx(() {
-                    if (controller.orders.isEmpty) {
-                      return const SizedBox.shrink();
-                    }
-                    return TextButton(
-                      onPressed: () => _confirmClear(controller),
-                      child: const Text('Clear'),
+                    return Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          onPressed: controller.loading.value
+                              ? null
+                              : controller.refreshRemote,
+                          tooltip: 'Refresh',
+                          icon: controller.loading.value
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.refresh_rounded),
+                        ),
+                        if (controller.orders.isNotEmpty &&
+                            controller.remoteOrders.isEmpty)
+                          TextButton(
+                            onPressed: () => _confirmClear(controller),
+                            child: const Text('Clear'),
+                          ),
+                      ],
                     );
                   }),
                 ),
@@ -61,8 +80,7 @@ class OrdersView extends StatelessWidget {
                         child: EmptyState(
                           icon: Icons.receipt_long_outlined,
                           title: 'No orders yet',
-                          message:
-                              'Orders you place in this demo are saved here on this device.',
+                          message: 'Orders linked to this device appear here and update as the restaurant changes their status.',
                           actionLabel: 'Browse restaurants',
                           onAction: () {
                             Get.back();
@@ -103,7 +121,7 @@ class OrdersView extends StatelessWidget {
   void _confirmClear(OrdersController controller) {
     AppDialogs.confirm(
       title: 'Clear order history?',
-      message: 'This removes locally saved demo orders from this device.',
+      message: 'This clears your order list on this device. Orders already placed with restaurants are not affected.',
       confirmLabel: 'Clear',
       buttonColor: AppColors.destructive,
       onConfirm: controller.clearAll,
@@ -111,13 +129,22 @@ class OrdersView extends StatelessWidget {
   }
 }
 
-class _OrderCard extends StatelessWidget {
+class _OrderCard extends StatefulWidget {
   const _OrderCard({required this.order, required this.controller});
   final OrderRecord order;
   final OrdersController controller;
 
   @override
+  State<_OrderCard> createState() => _OrderCardState();
+}
+
+class _OrderCardState extends State<_OrderCard> {
+  bool _expanded = false;
+
+  @override
   Widget build(BuildContext context) {
+    final order = widget.order;
+    final controller = widget.controller;
     final placed = DateFormat('d MMM yyyy · h:mm a').format(order.placedAt);
     return AppCard(
       padding: const EdgeInsets.all(16),
@@ -187,32 +214,99 @@ class _OrderCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
+          _StatusProgress(status: order.status),
+          const SizedBox(height: 10),
           const Divider(height: 1),
           const SizedBox(height: 10),
-          for (final item in order.items.take(3))
-            Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: Text(
-                '${item.quantity}x ${item.name}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 11.5,
-                  height: 1.35,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.foreground,
+          if (!_expanded)
+            for (final item in order.items.take(3))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Text(
+                  '${item.quantity}x ${item.name}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    height: 1.35,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.foreground,
+                  ),
+                ),
+              )
+          else ...[
+            const Divider(height: 18),
+            for (final item in order.items)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${item.quantity}x ${item.name}',
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              height: 1.35,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.foreground,
+                            ),
+                          ),
+                          if (item.summary.isNotEmpty)
+                            Text(
+                              item.summary,
+                              style: const TextStyle(
+                                fontSize: 10,
+                                color: AppColors.mutedForeground,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      money(item.total),
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.foreground,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ),
-          if (order.items.length > 3)
-            Text(
-              '+ ${order.items.length - 3} more',
-              style: const TextStyle(
-                fontSize: 10.5,
-                fontWeight: FontWeight.w700,
-                color: AppColors.mutedForeground,
+            if (order.addressLine.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              _detailRow('Delivering to', order.addressLine),
+            ],
+            if (order.payment.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              _detailRow('Payment', order.payment),
+            ],
+          ],
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => setState(() => _expanded = !_expanded),
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 4),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              icon: Icon(
+                _expanded
+                    ? Icons.expand_less_rounded
+                    : Icons.expand_more_rounded,
+                size: 17,
+              ),
+              label: Text(
+                _expanded ? 'Hide order details' : 'View order details',
               ),
             ),
+          ),
           const SizedBox(height: 10),
           Wrap(
             spacing: 8,
@@ -259,6 +353,83 @@ class _OrderCard extends StatelessWidget {
       ),
     );
   }
+
+  Widget _detailRow(String label, String value) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 10,
+            fontWeight: FontWeight.w800,
+            color: AppColors.mutedForeground,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          value,
+          style: const TextStyle(
+            fontSize: 11,
+            height: 1.4,
+            fontWeight: FontWeight.w600,
+            color: AppColors.foreground,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _StatusProgress extends StatelessWidget {
+  const _StatusProgress({required this.status});
+  final String status;
+
+  @override
+  Widget build(BuildContext context) {
+    if (status == 'cancelled') {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+        decoration: BoxDecoration(
+          color: AppColors.destructive.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: const Text(
+          'Cancelled by the restaurant',
+          style: TextStyle(
+            fontSize: 10,
+            fontWeight: FontWeight.w800,
+            color: AppColors.destructive,
+          ),
+        ),
+      );
+    }
+
+    const index = <String, int>{
+      'placed': 1,
+      'confirmed': 2,
+      'preparing': 3,
+      'on_the_way': 4,
+      'delivered': 5,
+    };
+    final done = index[status] ?? 1;
+    return Row(
+      children: [
+        for (var i = 1; i <= 5; i++)
+          Expanded(
+            child: Container(
+              height: 5,
+              margin: EdgeInsets.only(right: i == 5 ? 0 : 4),
+              decoration: BoxDecoration(
+                color: i <= done ? AppColors.success : AppColors.border,
+                borderRadius: BorderRadius.circular(999),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
 }
 
 class _StatusPill extends StatelessWidget {
@@ -267,16 +438,40 @@ class _StatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const labels = <String, String>{
+      'placed': 'Waiting',
+      'confirmed': 'Accepted',
+      'preparing': 'Preparing',
+      'on_the_way': 'On the way',
+      'delivered': 'Delivered',
+      'cancelled': 'Cancelled',
+    };
     final delivered = status == 'delivered';
-    final color = delivered ? AppColors.success : AppColors.accent;
-    final bg = delivered ? AppColors.successSoft : AppColors.accentSoft;
-    final label = delivered ? 'Delivered' : 'Placed';
+    final cancelled = status == 'cancelled';
+    final color = delivered
+        ? AppColors.success
+        : cancelled
+        ? AppColors.destructive
+        : AppColors.accent;
+    final bg = delivered
+        ? AppColors.successSoft
+        : cancelled
+        ? AppColors.destructive.withValues(alpha: 0.08)
+        : AppColors.accentSoft;
+    final label = labels[status] ?? 'Placed';
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(999),
+      ),
       child: Text(
         label,
-        style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: color),
+        style: TextStyle(
+          fontSize: 9,
+          fontWeight: FontWeight.w800,
+          color: color,
+        ),
       ),
     );
   }
@@ -308,7 +503,11 @@ class _ReviewPromptState extends State<_ReviewPrompt> {
         children: [
           Row(
             children: [
-              const Icon(Icons.star_rounded, size: 16, color: AppColors.primary),
+              const Icon(
+                Icons.star_rounded,
+                size: 16,
+                color: AppColors.primary,
+              ),
               const SizedBox(width: 6),
               const Expanded(
                 child: Text(
@@ -347,9 +546,13 @@ class _ReviewPromptState extends State<_ReviewPrompt> {
                   child: Padding(
                     padding: const EdgeInsets.only(right: 4),
                     child: Icon(
-                      i <= _selected ? Icons.star_rounded : Icons.star_outline_rounded,
+                      i <= _selected
+                          ? Icons.star_rounded
+                          : Icons.star_outline_rounded,
                       size: 28,
-                      color: i <= _selected ? AppColors.warning : AppColors.mutedForeground,
+                      color: i <= _selected
+                          ? AppColors.warning
+                          : AppColors.mutedForeground,
                     ),
                   ),
                 ),
@@ -358,13 +561,19 @@ class _ReviewPromptState extends State<_ReviewPrompt> {
                 onPressed: _selected == 0
                     ? null
                     : () {
-                        widget.controller.submitReview(widget.order, rating: _selected);
+                        widget.controller.submitReview(
+                          widget.order,
+                          rating: _selected,
+                        );
                         AppFeedback.success('Thanks for your feedback!');
                       },
                 style: FilledButton.styleFrom(
                   minimumSize: const Size(0, 36),
                   padding: const EdgeInsets.symmetric(horizontal: 14),
-                  textStyle: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+                  textStyle: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 child: const Text('Submit'),
               ),
@@ -386,7 +595,11 @@ class _ReviewThanks extends StatelessWidget {
       children: [
         const Text(
           'Your rating:',
-          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.mutedForeground),
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            color: AppColors.mutedForeground,
+          ),
         ),
         const SizedBox(width: 6),
         for (var i = 1; i <= 5; i++)

@@ -18,14 +18,37 @@ class OrderSuccessView extends StatelessWidget {
   Widget build(BuildContext context) {
     final controller = Get.find<OrderController>();
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: Obx(() {
-          final order = controller.order.value;
-          if (order == null) return _missing(context, controller);
-          return _content(context, controller, order);
-        }),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) controller.goHome();
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: AppBar(
+          backgroundColor: AppColors.background,
+          surfaceTintColor: Colors.transparent,
+          leading: IconButton(
+            tooltip: 'Back to home',
+            onPressed: controller.goHome,
+            icon: const Icon(Icons.arrow_back_rounded),
+          ),
+          title: const Text(
+            'Order details',
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+              color: AppColors.foreground,
+            ),
+          ),
+        ),
+        body: SafeArea(
+          child: Obx(() {
+            final order = controller.order.value;
+            if (order == null) return _missing(context, controller);
+            return _content(context, controller, order);
+          }),
+        ),
       ),
     );
   }
@@ -40,7 +63,7 @@ class OrderSuccessView extends StatelessWidget {
             icon: Icons.receipt_long_outlined,
             title: 'No order to show',
             message:
-                'This screen opens after you place a local demo order. '
+                'This screen opens after you place an order. '
                 'Browse the menu and place one to see the receipt here.',
             actionLabel: 'Browse restaurants',
             onAction: controller.browseRestaurants,
@@ -68,6 +91,8 @@ class OrderSuccessView extends StatelessWidget {
             children: [
               _hero(context, order, placed),
               const SizedBox(height: 14),
+              _statusCard(controller, order),
+              const SizedBox(height: 14),
               LayoutBuilder(
                 builder: (context, constraints) {
                   final wide = constraints.maxWidth >= 700;
@@ -94,7 +119,7 @@ class OrderSuccessView extends StatelessWidget {
               _actions(controller, order),
               const SizedBox(height: 16),
               const Text(
-                'DirectBite demo — no live restaurant, rider, or payment was contacted.',
+                'The restaurant receives this order and updates its status in the owner app.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 10.5,
@@ -178,7 +203,7 @@ class OrderSuccessView extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Saved locally for ${order.restaurantName}. Keep this demo receipt for reference.',
+                  'Sent to ${order.restaurantName}. Keep this receipt for reference.',
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: 12.5,
@@ -211,6 +236,117 @@ class OrderSuccessView extends StatelessWidget {
     );
   }
 
+  Widget _statusCard(OrderController controller, OrderRecord order) {
+    return Obx(() {
+      final status = controller.status.value;
+      final cancelled = status == 'cancelled';
+      const statusIndex = <String, int>{
+        'placed': 1,
+        'confirmed': 2,
+        'preparing': 3,
+        'on_the_way': 4,
+        'delivered': 5,
+      };
+      final current = cancelled ? -1 : (statusIndex[status] ?? 1);
+      const steps = <({String label, IconData icon})>[
+        (label: 'Order sent', icon: Icons.check_circle_outline_rounded),
+        (label: 'Restaurant accepted', icon: Icons.schedule_rounded),
+        (label: 'Preparing', icon: Icons.restaurant_rounded),
+        (label: 'Out for delivery', icon: Icons.delivery_dining_rounded),
+        (label: 'Delivered', icon: Icons.home_rounded),
+      ];
+
+      return AppCard(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _sectionTitle(Icons.route_rounded, 'Order progress'),
+            if (cancelled) ...[
+              const SizedBox(height: 10),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.destructive.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  '${order.restaurantName} cancelled this order.',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.destructive,
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(height: 14),
+            for (var i = 0; i < steps.length; i++) ...[
+              Row(
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: i < current
+                          ? AppColors.success
+                          : i == current
+                          ? AppColors.primary
+                          : AppColors.muted,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      steps[i].icon,
+                      size: 16,
+                      color: i < current || i == current
+                          ? Colors.white
+                          : AppColors.mutedForeground,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      steps[i].label,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: i <= current
+                            ? FontWeight.w800
+                            : FontWeight.w600,
+                        color: i <= current
+                            ? AppColors.foreground
+                            : AppColors.mutedForeground,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              if (i != steps.length - 1)
+                Container(
+                  width: 2,
+                  height: 14,
+                  margin: const EdgeInsets.only(left: 16),
+                  color: i < current ? AppColors.success : AppColors.border,
+                ),
+            ],
+            const SizedBox(height: 12),
+            Text(
+              controller.trackingAvailable
+                  ? 'This page updates live when the restaurant changes the order status.'
+                  : 'Live tracking is unavailable for this order.',
+              style: const TextStyle(
+                fontSize: 10.5,
+                height: 1.4,
+                fontWeight: FontWeight.w600,
+                color: AppColors.mutedForeground,
+              ),
+            ),
+          ],
+        ),
+      );
+    });
+  }
+
   Widget _detailsCard(OrderRecord order) {
     return AppCard(
       padding: const EdgeInsets.all(16),
@@ -221,6 +357,13 @@ class OrderSuccessView extends StatelessWidget {
           const SizedBox(height: 14),
           _detailRow('Restaurant', order.restaurantName),
           _detailRow('Payment', order.payment),
+          if (order.etaMin != null && order.etaMax != null)
+            _detailRow(
+              'Estimated',
+              order.etaMin == order.etaMax
+                  ? '${order.etaMin} min after confirmation'
+                  : '${order.etaMin}–${order.etaMax} min after confirmation',
+            ),
           _detailRow(
             'Deliver to',
             '${order.addressLabel}\n${order.addressLine}',

@@ -6,6 +6,7 @@ import '../../core/utils/app_feedback.dart';
 import '../../core/widgets/address_icon.dart';
 import '../../core/widgets/app_sheet_scaffold.dart';
 import '../../core/widgets/choice_pill.dart';
+import '../../data/repositories/demo_repository.dart';
 import '../../services/app_state_service.dart';
 
 class AddAddressSheet extends StatefulWidget {
@@ -18,17 +19,16 @@ class AddAddressSheet extends StatefulWidget {
 class _AddAddressSheetState extends State<AddAddressSheet> {
   final _formKey = GlobalKey<FormState>();
   final _lineController = TextEditingController();
-  final _areaController = TextEditingController();
   final _noteController = TextEditingController();
 
   String _label = 'Home';
+  String _area = '';
 
   static const _labels = ['Home', 'Work', 'Other'];
 
   @override
   void dispose() {
     _lineController.dispose();
-    _areaController.dispose();
     _noteController.dispose();
     super.dispose();
   }
@@ -40,7 +40,7 @@ class _AddAddressSheetState extends State<AddAddressSheet> {
     final address = appState.addAddress(
       label: _label,
       line: _lineController.text,
-      area: _areaController.text,
+      area: _area,
       note: _noteController.text,
     );
 
@@ -50,6 +50,13 @@ class _AddAddressSheetState extends State<AddAddressSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final deliveryAreas =
+        Get.find<DemoRepository>().restaurants
+            .expand((restaurant) => restaurant.zones)
+            .toSet()
+            .toList()
+          ..sort();
+
     return AppSheetScaffold(
       title: 'Add a delivery address',
       onClose: Get.back,
@@ -110,21 +117,37 @@ class _AddAddressSheetState extends State<AddAddressSheet> {
             const SizedBox(height: 14),
             const _FieldLabel('Area'),
             const SizedBox(height: 8),
-            TextFormField(
-              controller: _areaController,
-              textInputAction: TextInputAction.next,
-              textCapitalization: TextCapitalization.words,
-              style: const TextStyle(color: AppColors.foreground),
-              scrollPadding: const EdgeInsets.only(bottom: 140),
-              decoration: const InputDecoration(
-                hintText: 'e.g. Gulberg III, Lahore',
-                prefixIcon: Icon(Icons.map_rounded, size: 20),
-              ),
-              validator: (value) {
-                final text = value?.trim() ?? '';
-                if (text.length < 3) return 'Add the delivery area.';
-                return null;
+            Autocomplete<String>(
+              optionsBuilder: (value) {
+                final query = value.text.trim().toLowerCase();
+                if (query.length < 2) return const Iterable<String>.empty();
+                return deliveryAreas
+                    .where((area) => area.toLowerCase().contains(query))
+                    .take(8);
               },
+              onSelected: (area) => _area = area,
+              fieldViewBuilder:
+                  (context, textController, focusNode, onFieldSubmitted) {
+                    return TextFormField(
+                      controller: textController,
+                      focusNode: focusNode,
+                      textInputAction: TextInputAction.next,
+                      textCapitalization: TextCapitalization.words,
+                      style: const TextStyle(color: AppColors.foreground),
+                      scrollPadding: const EdgeInsets.only(bottom: 140),
+                      onChanged: (value) => _area = value,
+                      onFieldSubmitted: (_) => onFieldSubmitted(),
+                      decoration: const InputDecoration(
+                        hintText: 'Start typing your area',
+                        prefixIcon: Icon(Icons.map_rounded, size: 20),
+                      ),
+                      validator: (value) {
+                        final text = value?.trim() ?? '';
+                        if (text.length < 3) return 'Add the delivery area.';
+                        return null;
+                      },
+                    );
+                  },
             ),
             const SizedBox(height: 6),
             Text(

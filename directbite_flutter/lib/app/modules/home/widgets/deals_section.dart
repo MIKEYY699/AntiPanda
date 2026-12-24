@@ -1,13 +1,16 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/extensions.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/app_feedback.dart';
 import '../../../core/widgets/app_image.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../../core/widgets/status_pill.dart';
+import '../../../data/models/menu_content.dart';
 import '../../../data/models/menu_models.dart';
 import '../../../data/models/restaurant.dart';
 import '../controllers/home_controller.dart';
@@ -27,7 +30,7 @@ class _DealsSectionState extends State<DealsSection> {
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+    _timer = Timer.periodic(const Duration(seconds: 30), (_) {
       if (mounted) setState(() {});
     });
   }
@@ -47,49 +50,84 @@ class _DealsSectionState extends State<DealsSection> {
         .where((restaurant) => restaurant.id != hero?.id)
         .take(4)
         .toList(growable: false);
+    final codeOffers = controller.repo.offers
+        .where((offer) => offer.code?.trim().isNotEmpty ?? false)
+        .toList(growable: false);
 
-    if (heroOffer == null) return const SizedBox.shrink();
+    final hasRestaurantDeals =
+        (hero != null && heroOffer != null) || deals.isNotEmpty;
+    if (!hasRestaurantDeals && codeOffers.isEmpty) {
+      return const SizedBox.shrink();
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: SectionHeader(
-            title: 'Today’s deals',
-            subtitle:
-                '${controller.liveOfferCount} live offers · prices in PKR',
-            actionLabel: 'Explore',
-            onAction: controller.goToBrowse,
-          ),
-        ),
-        const SizedBox(height: 12),
-        SizedBox(
-          height: 210,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
+        if (hasRestaurantDeals) ...[
+          Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            children: [
-              if (hero != null)
-                _DealHero(
-                  restaurant: hero,
-                  offer: heroOffer.title,
-                  description: heroOffer.description,
-                  countdown: countdownToMidnight(),
-                  onTap: () => controller.openRestaurant(hero),
-                ),
-              for (var i = 0; i < deals.length; i++) ...[
-                const SizedBox(width: 10),
-                _DealCard(
-                  restaurant: deals[i],
-                  specialItem: _specialItemFor(controller, deals[i]),
-                  palette: _palettes[i % _palettes.length],
-                  onTap: () => controller.openRestaurant(deals[i]),
-                ),
-              ],
-            ],
+            child: SectionHeader(
+              title: 'Today’s deals',
+              subtitle:
+                  '${controller.liveOfferCount} live offers · prices in PKR',
+              actionLabel: 'Explore',
+              onAction: controller.goToBrowse,
+            ),
           ),
-        ),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 210,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              children: [
+                if (hero != null && heroOffer != null)
+                  _DealHero(
+                    restaurant: hero,
+                    offer: heroOffer.title,
+                    description: heroOffer.description,
+                    countdown: countdownToMidnight(),
+                    onTap: () => controller.openRestaurant(hero),
+                  ),
+                for (var i = 0; i < deals.length; i++) ...[
+                  const SizedBox(width: 10),
+                  _DealCard(
+                    restaurant: deals[i],
+                    specialItem: _specialItemFor(controller, deals[i]),
+                    palette: _palettes[i % _palettes.length],
+                    onTap: () => controller.openRestaurant(deals[i]),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+        if (codeOffers.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16),
+            child: Text(
+              'Promo codes',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+                color: AppColors.foreground,
+              ),
+            ),
+          ),
+          const SizedBox(height: 9),
+          SizedBox(
+            height: 128,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              itemCount: codeOffers.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 9),
+              itemBuilder: (context, index) =>
+                  _PromoCodeCard(offer: codeOffers[index]),
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -113,6 +151,83 @@ class _DealsSectionState extends State<DealsSection> {
     _DealPalette(AppColors.primarySoft, AppColors.primary),
     _DealPalette(AppColors.secondary, AppColors.secondaryForeground),
   ];
+}
+
+class _PromoCodeCard extends StatelessWidget {
+  const _PromoCodeCard({required this.offer});
+
+  final Offer offer;
+
+  @override
+  Widget build(BuildContext context) {
+    final code = offer.code!;
+    return SizedBox(
+      width: 250,
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: AppColors.card,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              offer.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w800,
+                color: AppColors.foreground,
+              ),
+            ),
+            const SizedBox(height: 3),
+            Expanded(
+              child: Text(
+                offer.description,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 9.5,
+                  height: 1.3,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.mutedForeground,
+                ),
+              ),
+            ),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    code,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      letterSpacing: 0.4,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  tooltip: 'Copy $code',
+                  onPressed: () async {
+                    await Clipboard.setData(ClipboardData(text: code));
+                    AppFeedback.success('Copied $code');
+                  },
+                  icon: const Icon(Icons.copy_rounded, size: 15),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _DealPalette {

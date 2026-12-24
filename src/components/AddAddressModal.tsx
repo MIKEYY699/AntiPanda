@@ -61,7 +61,7 @@ export default function AddAddressModal({ open, onClose }: AddAddressModalProps)
             type="text"
             value={form.label}
             onChange={(e) => update('label', e.target.value)}
-            placeholder="Home, Office, Ammi's house…"
+            placeholder="Home, Office…"
             className="w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm outline-none transition-all placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/20"
           />
         </div>
@@ -90,7 +90,7 @@ export default function AddAddressModal({ open, onClose }: AddAddressModalProps)
             list="known-areas"
             value={form.area}
             onChange={(e) => update('area', e.target.value)}
-            placeholder="e.g. Gulberg III, Lahore"
+            placeholder="Start typing your area"
             className="w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm outline-none transition-all placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/20"
           />
           <datalist id="known-areas">

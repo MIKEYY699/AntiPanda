@@ -35,6 +35,7 @@ class Coupon {
     required this.description,
     this.maxDiscount,
     this.minSpend,
+    this.restaurantId,
   });
 
   final String code;
@@ -43,6 +44,7 @@ class Coupon {
   final int? maxDiscount;
   final int? minSpend;
   final String description;
+  final String? restaurantId;
 
   factory Coupon.fromJson(Map<String, dynamic> json) {
     return Coupon(

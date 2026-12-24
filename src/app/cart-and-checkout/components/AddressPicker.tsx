@@ -18,7 +18,7 @@ function iconForLabel(label: string): React.ReactNode {
 }
 
 export default function AddressPicker({ outOfZone, restaurantName, zones }: AddressPickerProps) {
-  const { addresses, selectedAddress, selectAddress } = useAppState();
+  const { addresses, hasAddress, selectedAddress, selectAddress } = useAppState();
   const [addOpen, setAddOpen] = useState(false);
 
   return (
@@ -75,7 +75,17 @@ export default function AddressPicker({ outOfZone, restaurantName, zones }: Addr
         })}
       </div>
 
-      {outOfZone ? (
+      {!hasAddress ? (
+        <div className="fade-in mt-4 flex items-start gap-3 rounded-xl bg-muted p-4 text-sm">
+          <MapPin size={18} className="mt-0.5 shrink-0 text-primary" />
+          <div>
+            <p className="font-bold">No delivery address yet</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Tap “Add new” above and enter where we should deliver your order.
+            </p>
+          </div>
+        </div>
+      ) : outOfZone ? (
         <div className="fade-in mt-4 flex items-start gap-3 rounded-xl bg-destructive/10 p-4 text-sm">
           <AlertTriangle size={18} className="mt-0.5 shrink-0 text-destructive" />
           <div>

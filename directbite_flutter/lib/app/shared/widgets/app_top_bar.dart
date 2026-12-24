@@ -18,7 +18,7 @@ class AppTopBar extends StatelessWidget {
     this.subtitle,
     this.showBrand = true,
     this.showAddress = false,
-    this.showNotifications = true,
+    this.showNotifications = false,
     this.showOrders = true,
     this.onBack,
     this.trailing,
@@ -112,7 +112,10 @@ class AppTopBar extends StatelessWidget {
                             decoration: BoxDecoration(
                               color: AppColors.warning,
                               shape: BoxShape.circle,
-                              border: Border.all(color: AppColors.card, width: 1.5),
+                              border: Border.all(
+                                color: AppColors.card,
+                                width: 1.5,
+                              ),
                             ),
                           ),
                         ),
@@ -264,9 +267,7 @@ class _AddressButton extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        address == null
-                            ? 'Choose a delivery address'
-                            : ' · ',
+                        address == null ? 'Choose a delivery address' : ' · ',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(

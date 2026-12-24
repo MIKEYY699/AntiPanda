@@ -152,6 +152,20 @@ class _DishCard extends StatelessWidget {
                         color: AppColors.mutedForeground,
                       ),
                     ),
+                    if (dish.orders.trim().isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        '${dish.orders} orders',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 9,
+                          height: 1.2,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.mutedForeground,
+                        ),
+                      ),
+                    ],
                     const Spacer(),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.end,
@@ -170,17 +184,37 @@ class _DishCard extends StatelessWidget {
                                   color: AppColors.primary,
                                 ),
                               ),
-                              if (dish.hasPromo)
-                                Text(
-                                  money(dish.price),
-                                  style: const TextStyle(
-                                    fontSize: 9,
-                                    height: 1.2,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.mutedForeground,
-                                    decoration: TextDecoration.lineThrough,
-                                  ),
+                              if (dish.hasPromo) ...[
+                                const SizedBox(height: 2),
+                                Row(
+                                  children: [
+                                    Text(
+                                      money(dish.price),
+                                      style: const TextStyle(
+                                        fontSize: 9,
+                                        height: 1.2,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.mutedForeground,
+                                        decoration: TextDecoration.lineThrough,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Flexible(
+                                      child: Text(
+                                        'Save ${money(dish.price - dish.effectivePrice)}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 8,
+                                          height: 1.2,
+                                          fontWeight: FontWeight.w800,
+                                          color: AppColors.success,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
+                              ],
                             ],
                           ),
                         ),

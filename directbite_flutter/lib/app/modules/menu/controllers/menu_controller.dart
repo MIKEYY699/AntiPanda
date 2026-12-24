@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/app_dialogs.dart';
 import '../../../core/utils/app_feedback.dart';
 import '../../../data/models/cart_models.dart';
 import '../../../data/models/menu_content.dart';
@@ -10,6 +12,7 @@ import '../../../data/repositories/demo_repository.dart';
 import '../../../services/app_state_service.dart';
 import '../../../services/cart_service.dart';
 import '../../shell/controllers/shell_controller.dart';
+import '../../cart/controllers/checkout_controller.dart';
 import '../widgets/customize_sheet.dart';
 
 class MenuController extends GetxController {
@@ -21,11 +24,13 @@ class MenuController extends GetxController {
   final Rxn<RestaurantMenu> menu = Rxn<RestaurantMenu>();
   final selectedCategory = 'all'.obs;
   final searchQuery = ''.obs;
+  final vegetarianOnly = false.obs;
   final searchController = TextEditingController();
 
   String? _slug;
   String? _highlightItemId;
   String? heroTag;
+  Worker? _catalogWorker;
 
   @override
   void onInit() {
@@ -50,10 +55,14 @@ class MenuController extends GetxController {
         if (isReady == true) _setup();
       });
     }
+    _catalogWorker = ever(repo.revision, (_) {
+      if (repo.ready.value) _setup();
+    });
   }
 
   @override
   void onClose() {
+    _catalogWorker?.dispose();
     searchController.dispose();
     super.onClose();
   }
@@ -103,6 +112,14 @@ class MenuController extends GetxController {
     final query = activeQuery.toLowerCase();
     final items = allItems.where((item) {
       if (category != 'all' && item.categoryId != category) return false;
+      if (vegetarianOnly.value &&
+          !item.dietary.any(
+            (diet) =>
+                diet.toLowerCase() == 'vegetarian' ||
+                diet.toLowerCase() == 'vegan',
+          )) {
+        return false;
+      }
       if (query.isNotEmpty &&
           !item.name.toLowerCase().contains(query) &&
           !item.description.toLowerCase().contains(query)) {
@@ -148,6 +165,11 @@ class MenuController extends GetxController {
   void clearSearch() {
     searchController.clear();
     searchQuery.value = '';
+    vegetarianOnly.value = false;
+  }
+
+  void toggleVegetarianOnly() {
+    vegetarianOnly.value = !vegetarianOnly.value;
   }
 
   void toggleFavorite() {
@@ -207,6 +229,7 @@ class MenuController extends GetxController {
       modifiers: result.modifiers,
       quantity: result.quantity,
       instructions: result.instructions,
+      stockLimit: item.isLow ? item.stockLeft : null,
     );
 
     final outcome = cart.addLine(venue, line);
@@ -222,12 +245,25 @@ class MenuController extends GetxController {
         );
         break;
       case CartAddOutcome.conflict:
-        // Cart now allows multiple items without restriction.
-        cart.startNewCart(venue, line);
-        AppFeedback.addedToCart(
-          itemName: item.name,
-          cartCount: cart.itemCount,
-          onViewCart: goToCart,
+        AppDialogs.confirm(
+          title: 'Start a new cart?',
+          message:
+              'Your cart already has items from ${cart.restaurant.value?.name ?? 'another restaurant'}. '
+              'Replace them with items from ${venue.name}?',
+          cancelLabel: 'Keep current cart',
+          confirmLabel: 'Replace cart',
+          buttonColor: AppColors.primary,
+          onConfirm: () {
+            cart.startNewCart(venue, line);
+            if (Get.isRegistered<CheckoutController>()) {
+              Get.find<CheckoutController>().removeCoupon();
+            }
+            AppFeedback.addedToCart(
+              itemName: item.name,
+              cartCount: cart.itemCount,
+              onViewCart: goToCart,
+            );
+          },
         );
         break;
     }

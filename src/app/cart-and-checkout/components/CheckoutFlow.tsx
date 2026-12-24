@@ -7,12 +7,15 @@ import { useCart } from '@/components/CartContext';
 import { useAppState } from '@/components/AppStateContext';
 import { type Coupon } from '@/lib/mockData';
 import { useCatalog } from '@/components/CatalogContext';
-import { placeOrder } from '@/lib/orders';
+import { newOrderReference, placeOrder } from '@/lib/orders';
 import EmptyState from '@/components/ui/EmptyState';
 import Toast from '@/components/ui/Toast';
 import CartLines from '@/app/cart-and-checkout/components/CartLines';
 import CouponBox from '@/app/cart-and-checkout/components/CouponBox';
-import ContactBox, { isContactValid, type ContactDetails } from '@/app/cart-and-checkout/components/ContactBox';
+import ContactBox, {
+  isContactValid,
+  type ContactDetails,
+} from '@/app/cart-and-checkout/components/ContactBox';
 import AddressPicker from '@/app/cart-and-checkout/components/AddressPicker';
 import PaymentPicker from '@/app/cart-and-checkout/components/PaymentPicker';
 import OrderSummary from '@/app/cart-and-checkout/components/OrderSummary';
@@ -24,7 +27,7 @@ const CONTACT_KEY = 'directbite.contact.v1';
 
 export default function CheckoutFlow() {
   const { lines, restaurant, subtotal, clearCart, itemCount, lineTotal } = useCart();
-  const { selectedAddress } = useAppState();
+  const { selectedAddress, hasAddress } = useAppState();
   const { restaurants, coupons: allCoupons, paymentMethods, reload: reloadCatalog } = useCatalog();
   // The restaurant that owns the items in the cart.
   const venue = restaurants.find((r) => r.id === restaurant?.id);
@@ -50,6 +53,7 @@ export default function CheckoutFlow() {
   const [toast, setToast] = useState<{ message: string; tone: 'success' | 'warning' } | null>(null);
   // Guard against duplicate submissions even if the button is hit twice in the same tick.
   const submitLock = useRef(false);
+  const pendingReference = useRef<string | null>(null);
 
   const selectedPayment = paymentMethods.find((p) => p.id === paymentId) ?? paymentMethods[0];
 
@@ -77,7 +81,10 @@ export default function CheckoutFlow() {
       discount =
         appliedCoupon.kind === 'fixed'
           ? appliedCoupon.value
-          : Math.min(Math.round((subtotal * appliedCoupon.value) / 100), appliedCoupon.maxDiscount ?? Infinity);
+          : Math.min(
+              Math.round((subtotal * appliedCoupon.value) / 100),
+              appliedCoupon.maxDiscount ?? Infinity
+            );
     }
     discount = Math.min(discount, subtotal);
     const delivery = venue?.deliveryFee ?? 0;
@@ -88,11 +95,19 @@ export default function CheckoutFlow() {
   }, [appliedCoupon, subtotal, venue?.deliveryFee]);
 
   // Zones are listed as area names, so compare against the start of the full address.
-  const outOfZone = !venue || !venue.zones.some((z) => selectedAddress.area.toLowerCase().startsWith(z.toLowerCase()));
+  const outOfZone =
+    !venue ||
+    !venue.zones.some((z) => selectedAddress.area.toLowerCase().startsWith(z.toLowerCase()));
   const belowMinimum = subtotal < (venue?.minOrder ?? 0);
   const contactValid = isContactValid(contact);
   const canPlace =
-    lines.length > 0 && !!venue && !belowMinimum && !outOfZone && !!selectedPayment?.available && contactValid && !placing;
+    lines.length > 0 &&
+    !!venue &&
+    !belowMinimum &&
+    !outOfZone &&
+    !!selectedPayment?.available &&
+    contactValid &&
+    !placing;
 
   const handlePlaceOrder = async () => {
     if (submitLock.current || !canPlace || !venue) return;
@@ -100,41 +115,48 @@ export default function CheckoutFlow() {
     setPlacing(true);
 
     const address = `${selectedAddress.line}, ${selectedAddress.area}`;
+    const reference = pendingReference.current ?? newOrderReference();
+    pendingReference.current = reference;
 
     try {
       // Saved in your database: the restaurant sees it in the owner app straight away.
-      const { reference, orderId } = await placeOrder({
-        restaurantId: venue.id,
-        customerName: contact.name.trim(),
-        customerPhone: contact.phone.trim(),
-        paymentMethod: selectedPayment.label,
-        deliveryAddress: address,
-        couponCode: appliedCoupon?.code ?? null,
-        subtotal,
-        discount: totals.discount,
-        deliveryFee: totals.delivery,
-        tax: totals.tax,
-        serviceFee: totals.serviceFee,
-        total: totals.total,
-        items: lines.map((line) => ({
-          menuItemId: line.itemId,
-          name: line.name,
-          quantity: line.quantity,
-          instructions: line.instructions,
-          modifiers: line.modifiers,
-          lineTotal: lineTotal(line),
-        })),
-      });
-
+      const { reference: orderReference, orderId } = await placeOrder(
+        {
+          restaurantId: venue.id,
+          customerName: contact.name.trim(),
+          customerPhone: contact.phone.trim(),
+          paymentMethod: selectedPayment.label,
+          deliveryAddress: address,
+          couponCode: appliedCoupon?.code ?? null,
+          subtotal,
+          discount: totals.discount,
+          deliveryFee: totals.delivery,
+          tax: totals.tax,
+          serviceFee: totals.serviceFee,
+          total: totals.total,
+          items: lines.map((line) => ({
+            menuItemId: line.itemId,
+            name: line.name,
+            quantity: line.quantity,
+            instructions: line.instructions,
+            modifiers: line.modifiers,
+            lineTotal: lineTotal(line),
+          })),
+        },
+        reference
+      );
       try {
-        window.localStorage.setItem(CONTACT_KEY, JSON.stringify({ name: contact.name.trim(), phone: contact.phone.trim() }));
+        window.localStorage.setItem(
+          CONTACT_KEY,
+          JSON.stringify({ name: contact.name.trim(), phone: contact.phone.trim() })
+        );
       } catch {
         // Storage blocked: they will just type their details next time.
       }
 
       setPlacedOrder({
         orderId,
-        ref: reference,
+        ref: orderReference,
         total: totals.total,
         payment: selectedPayment.label,
         address,
@@ -143,9 +165,14 @@ export default function CheckoutFlow() {
         etaMax: venue.etaMax,
       });
       clearCart();
+      pendingReference.current = null;
     } catch (e) {
-      // Nothing was saved, so the cart is kept and the customer can try again.
-      setToast({ message: e instanceof Error ? e.message : 'We could not place your order. Please try again.', tone: 'warning' });
+      // Keep the reference so an uncertain result can be retried without a duplicate.
+      setToast({
+        message:
+          e instanceof Error ? e.message : 'We could not place your order. Please try again.',
+        tone: 'warning',
+      });
       reloadCatalog();
     } finally {
       submitLock.current = false;
@@ -212,7 +239,8 @@ export default function CheckoutFlow() {
           <h1 className="text-2xl font-bold tracking-tight md:text-3xl">Checkout</h1>
           <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
             <Utensils size={14} className="text-primary" />
-            <span className="tabular">{itemCount}</span> items from <span className="font-bold text-foreground">{restaurant?.name}</span>
+            <span className="tabular">{itemCount}</span> items from{' '}
+            <span className="font-bold text-foreground">{restaurant?.name}</span>
           </p>
         </div>
         <p className="rounded-full bg-accent/10 px-4 py-2 text-xs font-bold text-accent">
@@ -223,11 +251,7 @@ export default function CheckoutFlow() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_380px] xl:grid-cols-[1fr_420px]">
         <div className="min-w-0 space-y-6">
           <CartLines />
-          <AddressPicker
-            outOfZone={outOfZone}
-            restaurantName={venue.name}
-            zones={venue.zones}
-          />
+          <AddressPicker outOfZone={outOfZone} restaurantName={venue.name} zones={venue.zones} />
           <ContactBox value={contact} onChange={setContact} />
           <PaymentPicker selectedId={paymentId} onSelect={setPaymentId} />
           <CouponBox
@@ -253,6 +277,7 @@ export default function CheckoutFlow() {
           minOrder={venue.minOrder}
           belowMinimum={belowMinimum}
           outOfZone={outOfZone}
+          noAddress={!hasAddress}
           paymentUnavailable={!selectedPayment?.available}
           paymentLabel={selectedPayment?.label ?? ''}
           canPlace={canPlace}

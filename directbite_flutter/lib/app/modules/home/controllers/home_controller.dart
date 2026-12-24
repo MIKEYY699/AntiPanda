@@ -24,6 +24,7 @@ class HomeController extends GetxController {
   final openNowOnly = false.obs;
   final offersOnly = false.obs;
   final minRating = 0.0.obs;
+  final maxTier = 3.obs;
   final sortBy = 'recommended'.obs;
   final searchController = TextEditingController();
 
@@ -71,6 +72,7 @@ class HomeController extends GetxController {
       offersOnly.value ||
       minRating.value > 0 ||
       sortBy.value != 'recommended' ||
+      maxTier.value != 3 ||
       query.isNotEmpty;
 
   List<FoodCategory> get categories => repo.categoriesWithCounts;
@@ -105,6 +107,7 @@ class HomeController extends GetxController {
       if (openNowOnly.value && !restaurant.isOpen) return false;
       if (offersOnly.value && !restaurant.hasOffer) return false;
       if (restaurant.rating < minRating.value) return false;
+      if (restaurant.priceTier > maxTier.value) return false;
 
       if (search.isNotEmpty) {
         final inRestaurant =
@@ -191,6 +194,10 @@ class HomeController extends GetxController {
     minRating.value = minRating.value == rating ? 0 : rating;
   }
 
+  void setMaxTier(int tier) {
+    maxTier.value = tier;
+  }
+
   void setSort(String value) {
     if (sortOptions.containsKey(value)) sortBy.value = value;
   }
@@ -200,6 +207,7 @@ class HomeController extends GetxController {
     openNowOnly.value = false;
     offersOnly.value = false;
     minRating.value = 0;
+    maxTier.value = 3;
     sortBy.value = 'recommended';
     searchController.clear();
     appState.clearSearch();
@@ -244,7 +252,7 @@ class HomeController extends GetxController {
   }
 
   Future<void> reload() async {
-    await repo.load();
+    await repo.load(force: true);
     AppFeedback.info('Menu is up to date');
   }
 

@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:get/get.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../data/models/order.dart';
 import '../../../routes/app_routes.dart';
@@ -6,6 +9,9 @@ import '../../shell/controllers/shell_controller.dart';
 
 class OrderController extends GetxController {
   final Rxn<OrderRecord> order = Rxn<OrderRecord>();
+  final RxString status = 'placed'.obs;
+  Timer? _pollTimer;
+  RealtimeChannel? _statusChannel;
 
   @override
   void onInit() {
@@ -13,7 +19,71 @@ class OrderController extends GetxController {
     final args = Get.arguments;
     if (args is OrderRecord) {
       order.value = args;
+      status.value = args.status;
+      _startStatusUpdates(args);
     }
+  }
+
+  @override
+  void onClose() {
+    _pollTimer?.cancel();
+    final channel = _statusChannel;
+    if (channel != null) {
+      try {
+        Supabase.instance.client.removeChannel(channel);
+      } catch (_) {}
+    }
+    super.onClose();
+  }
+
+  bool get trackingAvailable {
+    try {
+      Supabase.instance.client;
+      return order.value?.serverOrderId?.isNotEmpty == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  void _startStatusUpdates(OrderRecord order) {
+    final orderId = order.serverOrderId;
+    if (orderId == null || orderId.isEmpty) return;
+
+    try {
+      final client = Supabase.instance.client;
+      _refreshStatus(orderId);
+      _statusChannel = client
+          .channel('flutter-order-$orderId')
+          .onPostgresChanges(
+            event: PostgresChangeEvent.update,
+            schema: 'public',
+            table: 'orders',
+            callback: (payload) {
+              final record = payload.newRecord;
+              if (record['id']?.toString() == orderId) {
+                final next = record['status'] as String?;
+                if (next != null) status.value = next;
+              }
+            },
+          )
+          .subscribe();
+      _pollTimer = Timer.periodic(
+        const Duration(seconds: 10),
+        (_) => _refreshStatus(orderId),
+      );
+    } catch (_) {}
+  }
+
+  Future<void> _refreshStatus(String orderId) async {
+    try {
+      final response = await Supabase.instance.client
+          .from('orders')
+          .select('status')
+          .eq('id', orderId)
+          .maybeSingle();
+      final next = response?['status'] as String?;
+      if (next != null) status.value = next;
+    } catch (_) {}
   }
 
   void goHome() {

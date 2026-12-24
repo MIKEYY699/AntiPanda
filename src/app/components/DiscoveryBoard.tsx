@@ -68,7 +68,7 @@ export default function DiscoveryBoard() {
   }, [restaurants, getMenu]);
 
   const query = searchQuery.trim().toLowerCase();
-  const areaLabel = selectedAddress.area.split(',')[0];
+  const areaLabel = selectedAddress.area.split(',')[0] || 'your area';
 
   const visible = useMemo(() => {
     const cuisine = categoryCuisine[activeCategory];

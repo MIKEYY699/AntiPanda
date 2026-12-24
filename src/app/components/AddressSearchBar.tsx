@@ -7,7 +7,7 @@ import { useAppState } from '@/components/AppStateContext';
 import AddAddressModal from '@/components/AddAddressModal';
 
 export default function AddressSearchBar() {
-  const { addresses, selectedAddress, selectAddress, searchQuery, setSearchQuery } = useAppState();
+  const { addresses, hasAddress, selectedAddress, selectAddress, searchQuery, setSearchQuery } = useAppState();
   const { restaurants } = useCatalog();
   const [open, setOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
@@ -19,7 +19,7 @@ export default function AddressSearchBar() {
   }, []);
 
   const acceptingCount = restaurants.filter((r) => r.status !== 'closed').length;
-  const areaLabel = selectedAddress.area.split(',')[0];
+  const areaLabel = selectedAddress.area.split(',')[0] || 'your area';
 
   return (
     <section className="space-y-4" aria-label="Delivery address and search">
@@ -44,7 +44,7 @@ export default function AddressSearchBar() {
               <MapPin size={18} />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-xs font-semibold text-muted-foreground">Deliver to · {selectedAddress.label}</span>
+              <span className="block text-xs font-semibold text-muted-foreground">{hasAddress ? `Deliver to · ${selectedAddress.label}` : 'Delivery address'}</span>
               <span className="block truncate text-sm font-bold">{selectedAddress.line}</span>
             </span>
             <ChevronDown size={18} className={`text-muted-foreground transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
@@ -100,7 +100,7 @@ export default function AddressSearchBar() {
           type="search"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Search restaurants, dishes or cuisines — try “smash burger” or “halwa puri”"
+          placeholder="Search restaurants, dishes or cuisines"
           className="w-full rounded-2xl border border-border bg-card py-3.5 pl-11 pr-4 text-sm shadow-sm outline-none transition-all placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/20"
         />
         {searchQuery && (

@@ -28,7 +28,7 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   title: 'DirectBite — Order Straight From Local Restaurants',
   description:
-    'DirectBite connects Lahore diners with verified restaurants that prepare and deliver every order themselves — no middleman fleet.',
+    'DirectBite connects you with verified local restaurants that prepare and deliver every order themselves — no middleman fleet.',
   icons: {
     icon: [{ url: '/favicon.ico', type: 'image/x-icon' }],
   },
@@ -48,14 +48,6 @@ export default function RootLayout({
           </CartProvider>
         </CatalogProvider>
         <NativeShell />
-
-        {/* Rocket builder preview/analytics scripts are web-only; keep them out of the native apps. */}
-        {!isMobileBuild && (
-          <>
-            <script type="module" async src="https://static.rocket.new/rocket-web.js?_cfg=https%3A%2F%2Fdirectbite2270back.builtwithrocket.new&_be=https%3A%2F%2Fappanalytics.rocket.new&_v=0.1.21" />
-            <script type="module" defer src="https://static.rocket.new/rocket-shot.js?v=0.0.3" />
-          </>
-        )}
       </body>
     </html>
   );

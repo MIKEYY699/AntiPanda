@@ -57,7 +57,7 @@ class NotificationsSheet extends StatelessWidget {
                   const SizedBox(height: 5),
                   Text(
                     'Live order alerts appear here once a store backend is connected. '
-                    'Orders placed in this demo are saved on this device.',
+                    'Order updates will appear here.',
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: AppColors.mutedForeground,

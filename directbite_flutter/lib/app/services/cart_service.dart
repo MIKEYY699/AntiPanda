@@ -44,22 +44,33 @@ class CartService extends GetxService {
   }
 
   CartAddOutcome addLine(Restaurant venue, CartLine line) {
+    final snapshot = CartRestaurant.fromRestaurant(venue);
+    final current = restaurant.value;
+    if (current != null &&
+        lines.isNotEmpty &&
+        current.restaurantKey != snapshot.restaurantKey) {
+      return CartAddOutcome.conflict;
+    }
+    final stampedLine = _stamp(line, snapshot);
     final index = lines.indexWhere(
-      (existing) => existing.signature == line.signature,
+      (existing) =>
+          existing.signature == stampedLine.signature &&
+          existing.restaurantKey == stampedLine.restaurantKey,
     );
 
     if (index >= 0) {
-      final merged = lines[index].copyWith(
-        quantity: lines[index].quantity + line.quantity,
-      );
+      var nextQuantity = lines[index].quantity + stampedLine.quantity;
+      final limit = lines[index].stockLimit ?? stampedLine.stockLimit;
+      if (limit != null) nextQuantity = nextQuantity.clamp(1, limit).toInt();
+      final merged = lines[index].copyWith(quantity: nextQuantity);
       lines[index] = merged;
-      restaurant.value ??= CartRestaurant.fromRestaurant(venue);
+      restaurant.value ??= snapshot;
       _persist();
       return CartAddOutcome.merged;
     }
 
-    restaurant.value ??= CartRestaurant.fromRestaurant(venue);
-    lines.add(line);
+    restaurant.value ??= snapshot;
+    lines.add(stampedLine);
     _persist();
     return CartAddOutcome.added;
   }
@@ -74,17 +85,36 @@ class CartService extends GetxService {
 
   List<CartLine> linesFor(CartRestaurant venue) {
     return lines
-        .where(
-          (line) =>
-              line.restaurantKey ==
-              (venue.slug.isNotEmpty ? 'slug:${venue.slug}' : 'id:${venue.id}'),
-        )
+        .where((line) => line.restaurantKey == venue.restaurantKey)
         .toList(growable: false);
   }
 
   bool get hasMultipleRestaurants {
     final keys = lines.map((line) => line.restaurantKey).toSet();
     return keys.length > 1;
+  }
+
+  CartLine _stamp(CartLine line, CartRestaurant venue) {
+    return CartLine(
+      lineId: line.lineId,
+      itemId: line.itemId,
+      name: line.name,
+      image: line.image,
+      alt: line.alt,
+      basePrice: line.basePrice,
+      modifiers: line.modifiers,
+      quantity: line.quantity,
+      instructions: line.instructions,
+      restaurantId: venue.id,
+      restaurantSlug: venue.slug,
+      restaurantName: venue.name,
+      deliveryFee: venue.deliveryFee,
+      minOrder: venue.minOrder,
+      etaMin: venue.etaMin,
+      etaMax: venue.etaMax,
+      zones: venue.zones,
+      stockLimit: line.stockLimit,
+    );
   }
 
   void updateQuantity(String lineId, int quantity) {

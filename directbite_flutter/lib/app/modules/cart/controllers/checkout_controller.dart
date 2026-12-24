@@ -1,7 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/app_feedback.dart';
 import '../../../core/utils/app_sheets.dart';
 import '../../../core/utils/formatters.dart';
@@ -14,6 +12,7 @@ import '../../../services/app_state_service.dart';
 import '../../../services/cart_service.dart';
 import '../../../services/order_service.dart';
 import '../../../shared/sheets/address_sheet.dart';
+import '../../../routes/app_routes.dart';
 import '../../shell/controllers/shell_controller.dart';
 
 class CheckoutController extends GetxController {
@@ -28,6 +27,7 @@ class CheckoutController extends GetxController {
   final Rxn<Coupon> appliedCoupon = Rxn<Coupon>();
   final RxnString paymentId = RxnString();
   final RxBool placing = false.obs;
+  String? _pendingReference;
 
   @override
   void onReady() {
@@ -93,6 +93,9 @@ class CheckoutController extends GetxController {
           : '${liveVenue.name} is closed right now and opens at $opens.';
     }
     if (address == null) return 'Add a delivery address first.';
+    if (!appState.hasValidContact) {
+      return 'Enter a valid name and phone number for the restaurant.';
+    }
     if (belowMinimum) {
       return 'Add ${money(amountToMinimum)} more to reach the '
           '${money(cart.minOrder)} minimum for ${cart.restaurant.value?.name ?? 'this store'}.';
@@ -112,6 +115,17 @@ class CheckoutController extends GetxController {
   bool get canPlace => blockerMessage == null && !placing.value;
 
   bool get hasCoupon => appliedCoupon.value != null;
+
+  List<Coupon> get availableCoupons {
+    final restaurantId = cart.restaurant.value?.id;
+    return repo.coupons
+        .where(
+          (coupon) =>
+              coupon.restaurantId == null ||
+              coupon.restaurantId == restaurantId,
+        )
+        .toList(growable: false);
+  }
 
   String get couponDiscountLabel =>
       appliedCoupon.value == null ? '' : '- ${money(discount)}';
@@ -136,6 +150,10 @@ class CheckoutController extends GetxController {
     if (normalized.isEmpty) return 'Enter a promo code.';
     final coupon = repo.couponByCode(normalized);
     if (coupon == null) return 'That promo code is not recognised.';
+    final restaurantId = cart.restaurant.value?.id;
+    if (coupon.restaurantId != null && coupon.restaurantId != restaurantId) {
+      return 'That promo code is not valid for ${cart.restaurant.value?.name ?? 'this restaurant'}.';
+    }
     if (subtotal < (coupon.minSpend ?? 0)) {
       final missing = (coupon.minSpend ?? 0) - subtotal;
       return 'Add ${money(missing)} more to use ${coupon.code}.';
@@ -151,6 +169,7 @@ class CheckoutController extends GetxController {
 
   void updateQuantity(CartLine line, int quantity) {
     cart.updateQuantity(line.lineId, quantity);
+    revalidateCoupon();
     if (cart.isEmpty) {
       appliedCoupon.value = null;
     }
@@ -158,7 +177,18 @@ class CheckoutController extends GetxController {
 
   void removeLine(CartLine line) {
     cart.removeLine(line.lineId);
+    revalidateCoupon();
     if (cart.isEmpty) appliedCoupon.value = null;
+  }
+
+  void revalidateCoupon() {
+    final coupon = appliedCoupon.value;
+    if (coupon == null) return;
+    final restaurantId = cart.restaurant.value?.id;
+    if (coupon.restaurantId != null && coupon.restaurantId != restaurantId ||
+        subtotal < (coupon.minSpend ?? 0)) {
+      appliedCoupon.value = null;
+    }
   }
 
   void updateInstructions(CartLine line, String instructions) {
@@ -186,7 +216,8 @@ class CheckoutController extends GetxController {
     AppFeedback.info('Cart cleared');
   }
 
-  void placeOrder() {
+  Future<void> placeOrder() async {
+    revalidateCoupon();
     if (!canPlace) {
       final message = blockerMessage;
       if (message != null) AppFeedback.error(message);
@@ -199,172 +230,128 @@ class CheckoutController extends GetxController {
     if (venue == null || drop == null || payment == null) return;
 
     placing.value = true;
-    final now = DateTime.now();
-    final order = OrderRecord(
-      reference: orderReference(now),
-      placedAt: now,
-      restaurantName: venue.name,
-      restaurantSlug: venue.slug,
-      items: cart.lines
-          .map(
-            (line) => OrderItemRecord(
-              name: line.name,
-              quantity: line.quantity,
-              total: line.total,
-              summary: line.modifiersText,
-            ),
-          )
-          .toList(growable: false),
-      subtotal: subtotal,
-      discount: discount,
-      delivery: delivery,
-      tax: tax,
-      serviceFee: serviceFee,
-      total: total,
-      payment: payment.label,
-      addressLabel: drop.label,
-      addressLine: drop.fullLine,
-      couponCode: appliedCoupon.value?.code,
-      status: 'delivered',
-    );
+    try {
+      final now = DateTime.now();
+      final reference = _pendingReference ?? orderReference(now);
+      _pendingReference = reference;
+      String? serverOrderId;
 
-    orderService.save(order);
-    cart.clear();
-    appliedCoupon.value = null;
-    placing.value = false;
+      try {
+        if (orderService.usesSupabase) {
+          final placed = await orderService.placeRemoteOrder(
+            reference: reference,
+            restaurantId: venue.id,
+            customerName: appState.customerName.value.trim(),
+            customerPhone: appState.customerPhone.value.trim(),
+            paymentMethod: payment.label,
+            deliveryAddress: drop.fullLine,
+            couponCode: appliedCoupon.value?.code,
+            subtotal: subtotal,
+            discount: discount,
+            deliveryFee: delivery,
+            tax: tax,
+            serviceFee: serviceFee,
+            total: total,
+            items: cart.lines
+                .map(
+                  (line) => {
+                    'menu_item_id': line.itemId,
+                    'name': line.name,
+                    'quantity': line.quantity,
+                    'instructions': line.instructions,
+                    'modifiers': line.modifiers
+                        .map(
+                          (modifier) => {
+                            'id': modifier.id.isEmpty
+                                ? modifier.optionLabel
+                                : modifier.id,
+                            'label': modifier.optionLabel,
+                            'price': modifier.price,
+                          },
+                        )
+                        .toList(),
+                    'line_total': line.total,
+                  },
+                )
+                .toList(growable: false),
+          );
+          serverOrderId = placed.orderId;
+        }
+      } catch (error) {
+        final message = error
+            .toString()
+            .replaceFirst(RegExp(r'^Exception:\s*'), '')
+            .trim();
+        AppFeedback.error(
+          message.isEmpty
+              ? 'Could not place the order. Please try again.'
+              : 'Could not place the order: $message',
+        );
+        return;
+      }
 
-    _showOrderPlaced(order);
-  }
+      final order = OrderRecord(
+        reference: reference,
+        serverOrderId: serverOrderId,
+        placedAt: now,
+        restaurantName: venue.name,
+        restaurantSlug: venue.slug,
+        items: cart.lines
+            .map(
+              (line) => OrderItemRecord(
+                name: line.name,
+                quantity: line.quantity,
+                total: line.total,
+                summary: line.modifiersText,
+              ),
+            )
+            .toList(growable: false),
+        subtotal: subtotal,
+        discount: discount,
+        delivery: delivery,
+        tax: tax,
+        serviceFee: serviceFee,
+        total: total,
+        payment: payment.label,
+        addressLabel: drop.label,
+        addressLine: drop.fullLine,
+        etaMin: venue.etaMin,
+        etaMax: venue.etaMax,
+        couponCode: appliedCoupon.value?.code,
+        status: 'placed',
+      );
 
-  void _showOrderPlaced(OrderRecord order) {
-    Get.dialog(
-      _OrderPlacedDialog(order: order),
-      barrierDismissible: true,
-      barrierColor: Colors.black54,
-      transitionDuration: const Duration(milliseconds: 220),
-    );
-    Future<void>.delayed(const Duration(milliseconds: 2600), () {
-      if (Get.isDialogOpen == true) Get.back();
-    });
-  }
-}
+      Object? localError;
+      try {
+        orderService.save(order);
+      } catch (error) {
+        localError = error;
+      }
+      try {
+        cart.clear();
+      } catch (error) {
+        localError ??= error;
+      }
+      appliedCoupon.value = null;
+      _pendingReference = null;
 
-class _OrderPlacedDialog extends StatelessWidget {
-  const _OrderPlacedDialog({required this.order});
-  final OrderRecord order;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24),
-        child: Material(
-          color: Colors.transparent,
-          child: Container(
-            width: double.infinity,
-            constraints: const BoxConstraints(maxWidth: 420),
-            padding: const EdgeInsets.fromLTRB(22, 24, 22, 20),
-            decoration: BoxDecoration(
-              color: AppColors.card,
-              borderRadius: BorderRadius.circular(28),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x33000000),
-                  blurRadius: 30,
-                  offset: Offset(0, 16),
-                ),
-              ],
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 72,
-                  height: 72,
-                  decoration: BoxDecoration(
-                    color: AppColors.successSoft,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: const Color(0xFFBFE3CC),
-                      width: 2,
-                    ),
-                  ),
-                  child: const Icon(
-                    Icons.check_rounded,
-                    color: AppColors.success,
-                    size: 38,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                const Text(
-                  'Order placed!',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.5,
-                    color: AppColors.foreground,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Your order from ${order.restaurantName} has been saved.',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    height: 1.45,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.mutedForeground,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.muted,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Row(
-                    children: [
-                      const Expanded(
-                        child: Text(
-                          'Total paid',
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.mutedForeground,
-                          ),
-                        ),
-                      ),
-                      Text(
-                        money(order.total),
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.primary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  'Ref: ${order.reference}',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.mutedForeground,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
+      try {
+        Get.toNamed(AppRoutes.orderSuccess, arguments: order);
+      } catch (error) {
+        AppFeedback.error(
+          'Order placed. Find it in My Orders. Reference: $reference. '
+          'Could not open the receipt: $error',
+        );
+        return;
+      }
+      if (localError != null) {
+        AppFeedback.error(
+          'Order placed. Find it in My Orders. Reference: $reference. '
+          'Could not update local checkout data: $localError',
+        );
+      }
+    } finally {
+      placing.value = false;
+    }
   }
 }

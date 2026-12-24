@@ -50,7 +50,7 @@ export default function Footer() {
         </div>
       </div>
       <div className="border-t border-border py-4 text-center text-xs text-muted-foreground">
-        © 2026 DirectBite Technologies (Pvt) Ltd. Lahore, Pakistan.
+        © 2026 DirectBite.
       </div>
     </footer>
   );

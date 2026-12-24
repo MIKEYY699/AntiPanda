@@ -2,7 +2,6 @@ import 'package:get/get.dart';
 
 import '../core/utils/extensions.dart';
 import '../data/models/address.dart';
-import '../data/repositories/demo_repository.dart';
 import 'storage_service.dart';
 
 /// Favorites, recently viewed stores and saved addresses.
@@ -11,6 +10,11 @@ class AppStateService extends GetxService {
   static const _recentKey = 'directbite.recent.flutter.v1';
   static const _addressesKey = 'directbite.addresses.flutter.v1';
   static const _selectedAddressKey = 'directbite.selectedAddress.flutter.v1';
+  static const _contactNameKey = 'directbite.contactName.flutter.v1';
+  static const _contactPhoneKey = 'directbite.contactPhone.flutter.v1';
+
+  // Sample addresses that older versions of the app added to every new phone.
+  static const _oldDemoAddressIds = {'addr-001', 'addr-002', 'addr-003'};
 
   final StorageService _storage = Get.find<StorageService>();
 
@@ -35,15 +39,15 @@ class AppStateService extends GetxService {
           .toList(growable: false),
     );
     selectedAddressId.value = _storage.readString(_selectedAddressKey);
+    customerName.value = _storage.readString(_contactNameKey) ?? '';
+    customerPhone.value = _storage.readString(_contactPhoneKey) ?? '';
 
-    final repository = Get.find<DemoRepository>();
-    if (repository.ready.value) {
-      _seedAddresses(repository);
-    } else {
-      ever(repository.ready, (isReady) {
-        if (isReady == true) _seedAddresses(repository);
-      });
-    }
+    // Remove the old sample addresses (Home / Office / Ammi's House in Lahore).
+    final before = addresses.length;
+    addresses.removeWhere((address) => _oldDemoAddressIds.contains(address.id));
+    if (addresses.length != before) _persistAddresses();
+
+    // Customers now start with no address and add their own.
     _ensureSelection();
   }
 
@@ -126,15 +130,6 @@ class AppStateService extends GetxService {
 
   void clearSearch() {
     searchQuery.value = '';
-  }
-
-  void _seedAddresses(DemoRepository repository) {
-    if (addresses.isNotEmpty) return;
-    final seeds = repository.seedAddresses;
-    if (seeds.isEmpty) return;
-    addresses.assignAll(seeds.map((address) => address.copyWith()));
-    _ensureSelection();
-    _persistAddresses();
   }
 
   void _ensureSelection() {

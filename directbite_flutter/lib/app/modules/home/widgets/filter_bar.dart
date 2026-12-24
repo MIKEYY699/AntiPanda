@@ -71,6 +71,22 @@ class FilterBar extends StatelessWidget {
                     selected: controller.minRating.value > 0,
                   ),
                 ),
+                PopupMenuButton<int>(
+                  tooltip: 'Maximum price range',
+                  onSelected: controller.setMaxTier,
+                  itemBuilder: (context) => const [
+                    PopupMenuItem(value: 1, child: Text('Up to Rs')),
+                    PopupMenuItem(value: 2, child: Text('Up to Rs Rs')),
+                    PopupMenuItem(value: 3, child: Text('Up to Rs Rs Rs')),
+                  ],
+                  child: ChoicePill(
+                    label: controller.maxTier.value == 3
+                        ? 'Price'
+                        : 'Up to ${List.filled(controller.maxTier.value, 'Rs').join(' ')}',
+                    leading: const Icon(Icons.payments_outlined),
+                    selected: controller.maxTier.value != 3,
+                  ),
+                ),
                 PopupMenuButton<String>(
                   tooltip: 'Sort restaurants',
                   onSelected: controller.setSort,

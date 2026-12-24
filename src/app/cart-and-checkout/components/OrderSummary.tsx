@@ -15,6 +15,7 @@ interface OrderSummaryProps {
   minOrder: number;
   belowMinimum: boolean;
   outOfZone: boolean;
+  noAddress?: boolean;
   paymentUnavailable: boolean;
   paymentLabel: string;
   canPlace: boolean;
@@ -53,6 +54,7 @@ export default function OrderSummary({
   minOrder,
   belowMinimum,
   outOfZone,
+  noAddress = false,
   paymentUnavailable,
   paymentLabel,
   canPlace,
@@ -60,7 +62,9 @@ export default function OrderSummary({
 }: OrderSummaryProps) {
   const blocker = belowMinimum
     ? `Add ${formatPKR(minOrder - subtotal)} more to reach the ${formatPKR(minOrder)} minimum order`
-    : outOfZone
+    : noAddress
+      ? 'Add a delivery address to continue'
+      : outOfZone
       ? 'Choose an address inside the delivery zone'
       : paymentUnavailable
         ? 'Choose an available payment method'

@@ -47,6 +47,7 @@ class _CustomizeSheetState extends State<CustomizeSheet> {
           result.add(
             CartModifier(
               groupLabel: group.label,
+              id: option.id,
               optionLabel: option.label,
               price: option.price,
             ),
@@ -63,6 +64,13 @@ class _CustomizeSheetState extends State<CustomizeSheet> {
   int get _unitPrice => widget.item.effectivePrice + _extra;
 
   int get _total => _unitPrice * _quantity;
+  int get _maxQuantity {
+    final stockLeft = widget.item.stockLeft;
+    if (widget.item.isLow && stockLeft != null) {
+      return stockLeft.clamp(1, 10).toInt();
+    }
+    return 10;
+  }
 
   void _toggle(ModifierGroup group, ModifierOption option) {
     final ids = _selected.putIfAbsent(group.id, () => <String>{});
@@ -121,6 +129,25 @@ class _CustomizeSheetState extends State<CustomizeSheet> {
               const SizedBox(height: 7),
             ],
             const SizedBox(height: 13),
+          ],
+          if (widget.item.isLow && widget.item.stockLeft != null) ...[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: AppColors.warningSoft,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                'Only ${widget.item.stockLeft} left today.',
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.foreground,
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
           ],
           _instructionsField(),
           const SizedBox(height: 4),
@@ -294,6 +321,7 @@ class _CustomizeSheetState extends State<CustomizeSheet> {
             children: [
               QuantityStepper(
                 value: _quantity,
+                max: _maxQuantity,
                 onChanged: (value) => setState(() => _quantity = value),
               ),
               const SizedBox(width: 12),

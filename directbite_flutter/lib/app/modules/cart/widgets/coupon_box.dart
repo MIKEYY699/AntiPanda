@@ -215,15 +215,97 @@ class _CouponBoxState extends State<CouponBox> {
                 ],
               ),
               const SizedBox(height: 6),
-              const Text(
-                'Sample code: SMASH300 · applies once the minimum spend is met.',
-                style: TextStyle(
-                  fontSize: 9.5,
-                  height: 1.4,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.mutedForeground,
+              if (widget.controller.availableCoupons.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                const Text(
+                  'Available for this order',
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.mutedForeground,
+                  ),
                 ),
-              ),
+                const SizedBox(height: 6),
+                for (final coupon in widget.controller.availableCoupons) ...[
+                  Builder(
+                    builder: (context) {
+                      final minimum = coupon.minSpend ?? 0;
+                      final eligible = subtotal >= minimum;
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 7),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: eligible
+                              ? AppColors.primarySoft
+                              : AppColors.muted,
+                          borderRadius: BorderRadius.circular(11),
+                          border: Border.all(
+                            color: eligible
+                                ? AppColors.primary.withValues(alpha: 0.25)
+                                : AppColors.border,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    coupon.code,
+                                    style: const TextStyle(
+                                      fontSize: 11.5,
+                                      letterSpacing: 0.4,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppColors.foreground,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    coupon.description,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.mutedForeground,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: eligible
+                                  ? () {
+                                      final message = widget.controller
+                                          .applyCoupon(coupon.code);
+                                      if (message != null) {
+                                        setState(() => _error = message);
+                                      } else {
+                                        setState(() => _error = null);
+                                      }
+                                    }
+                                  : null,
+                              child: Text(
+                                eligible
+                                    ? 'Use'
+                                    : 'Add ${money(minimum - subtotal)}',
+                                style: const TextStyle(
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ],
             ],
           ],
         ),

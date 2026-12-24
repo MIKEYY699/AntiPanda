@@ -1,4 +1,5 @@
 ﻿import 'package:get/get.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/utils/extensions.dart';
 import '../data/models/order.dart';
@@ -6,11 +7,12 @@ import 'storage_service.dart';
 
 class OrderService extends GetxService {
   static const _ordersKey = 'directbite.orders.flutter.v1';
-  static const _ratingOverridesKey = 'directbite.restaurant_rating_overrides.v1';
+  static const _ratingOverridesKey =
+      'directbite.restaurant_rating_overrides.v1';
 
   final StorageService _storage = Get.find<StorageService>();
-  Timer? _statusTimer;
   final RxList<OrderRecord> orders = <OrderRecord>[].obs;
+
   /// slug -> {count, total}
   final RxMap<String, Map<String, dynamic>> ratingOverrides =
       <String, Map<String, dynamic>>{}.obs;
@@ -28,10 +30,8 @@ class OrderService extends GetxService {
     if (raw != null) {
       ratingOverrides.assignAll(
         raw.map(
-          (key, value) => MapEntry(
-            key,
-            Map<String, dynamic>.from(value as Map),
-          ),
+          (key, value) =>
+              MapEntry(key, Map<String, dynamic>.from(value as Map)),
         ),
       );
     }
@@ -41,6 +41,101 @@ class OrderService extends GetxService {
 
   int get pendingReviewCount => orders.where((o) => o.needsReviewPrompt).length;
   bool get hasPendingReview => pendingReviewCount > 0;
+
+  bool get usesSupabase {
+    try {
+      Supabase.instance.client;
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<({String reference, String orderId})> placeRemoteOrder({
+    required String reference,
+    required String restaurantId,
+    required String customerName,
+    required String customerPhone,
+    required String paymentMethod,
+    required String deliveryAddress,
+    required String? couponCode,
+    required int subtotal,
+    required int discount,
+    required int deliveryFee,
+    required int tax,
+    required int serviceFee,
+    required int total,
+    required List<Map<String, dynamic>> items,
+  }) async {
+    final client = Supabase.instance.client;
+    if (client.auth.currentSession == null) {
+      await client.auth.signInAnonymously();
+    }
+
+    try {
+      final response = await client.rpc(
+        'place_order',
+        params: {
+          'p_restaurant_id': restaurantId,
+          'p_reference': reference,
+          'p_customer_name': customerName,
+          'p_customer_phone': customerPhone,
+          'p_payment_method': paymentMethod,
+          'p_delivery_address': deliveryAddress,
+          'p_coupon_code': couponCode ?? '',
+          'p_subtotal': subtotal,
+          'p_discount': discount,
+          'p_delivery_fee': deliveryFee,
+          'p_tax': tax,
+          'p_service_fee': serviceFee,
+          'p_total': total,
+          'p_items': items,
+        },
+      );
+
+      final data = response.data;
+      if (data == null) {
+        final existing = await _findOrderId(client, reference);
+        if (existing != null) {
+          return (reference: reference, orderId: existing);
+        }
+        throw Exception('The server did not return an order ID.');
+      }
+      return (reference: reference, orderId: data.toString());
+    } on PostgrestException {
+      final existing = await _findOrderId(client, reference);
+      if (existing != null) {
+        return (reference: reference, orderId: existing);
+      }
+      rethrow;
+    } catch (error, stackTrace) {
+      try {
+        final existing = await _findOrderId(client, reference);
+        if (existing != null) {
+          return (reference: reference, orderId: existing);
+        }
+      } catch (lookupError) {
+        throw OrderSubmissionUnconfirmedException(
+          reference,
+          cause: StateError('$error; order lookup failed: $lookupError'),
+        );
+      }
+      Error.throwWithStackTrace(
+        OrderSubmissionUnconfirmedException(reference, cause: error),
+        stackTrace,
+      );
+    }
+  }
+
+  Future<String?> _findOrderId(SupabaseClient client, String reference) async {
+    final order = await client
+        .from('orders')
+        .select('id')
+        .eq('reference', reference)
+        .maybeSingle();
+    final id = order?['id'];
+    return id?.toString();
+  }
 
   void saveAll(List<OrderRecord> newOrders) {
     orders.insertAll(0, newOrders);
@@ -58,11 +153,7 @@ class OrderService extends GetxService {
     _persist();
   }
 
-  void submitReview(
-    OrderRecord order, {
-    required int rating,
-    String? comment,
-  }) {
+  void submitReview(OrderRecord order, {required int rating, String? comment}) {
     final index = orders.indexWhere((o) => o.reference == order.reference);
     if (index < 0) return;
     final updated = orders[index].copyWith(
@@ -84,14 +175,8 @@ class OrderService extends GetxService {
   }
 
   double? effectiveRating(String slug, double baseRating) {
-    final override = ratingOverrides[slug];
-    if (override == null) return null;
-    final count = (override['count'] as num?)?.toInt() ?? 0;
-    final total = (override['total'] as num?)?.toDouble() ?? 0;
-    if (count <= 0) return null;
-    // Blend base rating with local user reviews (base weighted as 10 reviews).
-    final blended = ((baseRating * 10) + total) / (10 + count);
-    return double.parse(blended.toStringAsFixed(1));
+    // Only the real rating from the database is shown.
+    return null;
   }
 
   void _applyRatingOverride(String slug, int rating) {
@@ -99,7 +184,10 @@ class OrderService extends GetxService {
     final count = ((current['count'] as num?)?.toInt() ?? 0) + 1;
     final total = ((current['total'] as num?)?.toDouble() ?? 0) + rating;
     ratingOverrides[slug] = {'count': count, 'total': total};
-    _storage.writeObject(_ratingOverridesKey, Map<String, dynamic>.from(ratingOverrides));
+    _storage.writeObject(
+      _ratingOverridesKey,
+      Map<String, dynamic>.from(ratingOverrides),
+    );
   }
 
   void _persist() {
@@ -113,4 +201,17 @@ class OrderService extends GetxService {
     orders.clear();
     _storage.writeObjectList(_ordersKey, const []);
   }
+}
+
+class OrderSubmissionUnconfirmedException implements Exception {
+  const OrderSubmissionUnconfirmedException(this.reference, {this.cause});
+
+  final String reference;
+  final Object? cause;
+
+  @override
+  String toString() =>
+      'Exception: Could not confirm whether your order was placed. Check My Orders '
+      'before trying again. Reference: $reference'
+      '${cause == null ? '' : ' ($cause)'}';
 }

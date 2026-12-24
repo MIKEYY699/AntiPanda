@@ -58,8 +58,8 @@ class AppFooter extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            'Menu prices, delivery fees and availability come from the sample catalogue. '
-            'Orders, favourites and addresses are stored on this device only — no live store API is connected.',
+            'Menu prices, delivery fees and availability are set by each restaurant. '
+            'Your favourites and addresses are saved on this device only.',
             style: Theme.of(context).textTheme.bodySmall
                 ?.copyWith(color: AppColors.mutedForeground, height: 1.55),
           ),

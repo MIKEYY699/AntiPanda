@@ -1,16 +1,30 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { addresses as seedAddresses, type Address } from '@/lib/mockData';
+import type { Address } from '@/lib/mockData';
 
 const FAVORITES_KEY = 'directbite.favorites.v1';
 const RECENT_KEY = 'directbite.recent.v1';
 const ADDRESSES_KEY = 'directbite.addresses.v1';
 const MAX_RECENT = 8;
 
+// Sample addresses that older versions put on every new browser.
+const OLD_DEMO_ADDRESS_IDS = ['addr-001', 'addr-002', 'addr-003'];
+
+// Shown while the customer has not added an address yet.
+const NO_ADDRESS: Address = {
+  id: 'none',
+  label: 'Delivery address',
+  line: 'Add your delivery address',
+  area: '',
+  note: '',
+  isDefault: false,
+};
+
 interface AppStateValue {
   addresses: Address[];
   selectedAddress: Address;
+  hasAddress: boolean;
   selectAddress: (id: string) => void;
   addAddress: (input: Omit<Address, 'id' | 'isDefault'>) => Address;
   favorites: string[];
@@ -42,8 +56,8 @@ function writeJson(key: string, value: unknown): void {
 }
 
 export function AppStateProvider({ children }: { children: React.ReactNode }) {
-  const [addresses, setAddresses] = useState<Address[]>(seedAddresses);
-  const [selectedAddressId, setSelectedAddressId] = useState<string>(seedAddresses[0].id);
+  const [addresses, setAddresses] = useState<Address[]>([]);
+  const [selectedAddressId, setSelectedAddressId] = useState<string>('');
   const [favorites, setFavorites] = useState<string[]>([]);
   const [recentlyViewed, setRecentlyViewed] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -52,10 +66,12 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   // Read saved preferences once, after the first render, so server and browser HTML match.
   useEffect(() => {
     const savedAddresses = readJson<{ addresses?: Address[]; selectedId?: string }>(ADDRESSES_KEY);
-    if (savedAddresses?.addresses?.length) {
-      setAddresses(savedAddresses.addresses);
-      const validId = savedAddresses.addresses.some((a) => a.id === savedAddresses.selectedId);
-      setSelectedAddressId(validId ? (savedAddresses.selectedId as string) : savedAddresses.addresses[0].id);
+    // Drop the old sample addresses, keep only addresses the customer added.
+    const realAddresses = (savedAddresses?.addresses ?? []).filter((a) => !OLD_DEMO_ADDRESS_IDS.includes(a.id));
+    if (realAddresses.length) {
+      setAddresses(realAddresses);
+      const validId = realAddresses.some((a) => a.id === savedAddresses?.selectedId);
+      setSelectedAddressId(validId ? (savedAddresses?.selectedId as string) : realAddresses[0].id);
     }
 
     const savedFavorites = readJson<string[]>(FAVORITES_KEY);
@@ -83,7 +99,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   }, [recentlyViewed, hydrated]);
 
   const selectedAddress = useMemo(
-    () => addresses.find((a) => a.id === selectedAddressId) ?? addresses[0],
+    () => addresses.find((a) => a.id === selectedAddressId) ?? addresses[0] ?? NO_ADDRESS,
     [addresses, selectedAddressId]
   );
 
@@ -117,6 +133,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<AppStateValue>(
     () => ({
       addresses,
+      hasAddress: addresses.length > 0,
       selectedAddress,
       selectAddress,
       addAddress,

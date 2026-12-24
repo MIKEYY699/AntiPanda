@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ShoppingBag, Home, UtensilsCrossed, Bell, MapPin, ClipboardList } from 'lucide-react';
+import { ShoppingBag, Home, UtensilsCrossed, MapPin, ClipboardList } from 'lucide-react';
 import AppLogo from '@/components/ui/AppLogo';
 import { useCart } from '@/components/CartContext';
 import { useAppState } from '@/components/AppStateContext';
@@ -20,8 +20,7 @@ const navItems = [
 export default function Topbar() {
   const pathname = usePathname();
   const { itemCount, subtotal } = useCart();
-  const { selectedAddress } = useAppState();
-  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const { selectedAddress, hasAddress } = useAppState();
   const areaLabel = selectedAddress.area.split(',')[0];
 
   return (
@@ -61,34 +60,8 @@ export default function Topbar() {
               className="hidden items-center gap-1.5 rounded-full bg-secondary px-3 py-1.5 text-xs font-semibold text-secondary-foreground transition-colors hover:bg-muted lg:flex"
             >
               <MapPin size={13} className="text-primary" />
-              Delivering to {areaLabel}
+              {hasAddress ? `Delivering to ${areaLabel}` : 'Add delivery address'}
             </Link>
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setNotificationsOpen((v) => !v)}
-                aria-expanded={notificationsOpen}
-                aria-label="Notifications"
-                className="relative rounded-full p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-              >
-                <Bell size={20} />
-              </button>
-              {notificationsOpen && (
-                <div className="modal-in absolute right-0 z-30 mt-2 w-64 overflow-hidden rounded-2xl border border-border bg-card p-4 shadow-xl">
-                  <p className="text-sm font-bold">Notifications</p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    You&apos;re all caught up. Order updates from restaurants will appear here.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setNotificationsOpen(false)}
-                    className="mt-3 w-full rounded-full bg-secondary px-3 py-2 text-xs font-bold text-secondary-foreground transition-colors hover:bg-muted"
-                  >
-                    Close
-                  </button>
-                </div>
-              )}
-            </div>
             <Link
               href="/cart-and-checkout"
               className="flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-bold text-primary-foreground transition-all duration-150 hover:opacity-90 active:scale-95"

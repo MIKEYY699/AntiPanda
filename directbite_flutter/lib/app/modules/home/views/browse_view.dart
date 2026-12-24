@@ -128,7 +128,7 @@ class BrowseView extends StatelessWidget {
           ),
           const SizedBox(height: 5),
           Text(
-            '${controller.totalCount} stores across the sample catalogue. '
+            '${controller.totalCount} stores available. '
             'Search by restaurant, cuisine or dish.',
             style: const TextStyle(
               fontSize: 11.5,

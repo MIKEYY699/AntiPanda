@@ -1,4 +1,4 @@
-﻿import '../../core/utils/formatters.dart';
+import '../../core/utils/formatters.dart';
 
 class OrderItemRecord {
   const OrderItemRecord({
@@ -33,6 +33,7 @@ class OrderItemRecord {
 class OrderRecord {
   const OrderRecord({
     required this.reference,
+    this.serverOrderId,
     required this.placedAt,
     required this.restaurantName,
     required this.restaurantSlug,
@@ -46,6 +47,8 @@ class OrderRecord {
     required this.payment,
     required this.addressLabel,
     required this.addressLine,
+    this.etaMin,
+    this.etaMax,
     this.couponCode,
     this.status = 'delivered',
     this.rating,
@@ -54,6 +57,7 @@ class OrderRecord {
   });
 
   final String reference;
+  final String? serverOrderId;
   final DateTime placedAt;
   final String restaurantName;
   final String restaurantSlug;
@@ -67,8 +71,11 @@ class OrderRecord {
   final String payment;
   final String addressLabel;
   final String addressLine;
+  final int? etaMin;
+  final int? etaMax;
   final String? couponCode;
-  final String status; // placed | confirmed | preparing | on_the_way | delivered
+  final String
+  status; // placed | confirmed | preparing | on_the_way | delivered
 
   static const List<String> statusFlow = <String>[
     'placed',
@@ -82,8 +89,9 @@ class OrderRecord {
   final bool reviewDismissed;
 
   bool get isDelivered => status == 'delivered';
-  bool get hasReview => rating != null;
-  bool get needsReviewPrompt => isDelivered && !hasReview && !reviewDismissed;
+  // Reviews are switched off until they can be saved in the database.
+  bool get hasReview => false;
+  bool get needsReviewPrompt => false;
 
   int get itemCount => items.fold(0, (sum, item) => sum + item.quantity);
 
@@ -97,6 +105,7 @@ class OrderRecord {
   }) {
     return OrderRecord(
       reference: reference,
+      serverOrderId: serverOrderId,
       placedAt: placedAt,
       restaurantName: restaurantName,
       restaurantSlug: restaurantSlug,
@@ -110,6 +119,8 @@ class OrderRecord {
       payment: payment,
       addressLabel: addressLabel,
       addressLine: addressLine,
+      etaMin: etaMin,
+      etaMax: etaMax,
       couponCode: couponCode,
       status: status ?? this.status,
       rating: rating ?? this.rating,
@@ -121,6 +132,7 @@ class OrderRecord {
   factory OrderRecord.fromJson(Map<String, dynamic> json) {
     return OrderRecord(
       reference: json['reference'] as String? ?? 'DB-00000',
+      serverOrderId: json['serverOrderId'] as String?,
       placedAt:
           DateTime.tryParse(json['placedAt'] as String? ?? '') ??
           DateTime.now(),
@@ -138,6 +150,8 @@ class OrderRecord {
       payment: json['payment'] as String? ?? '',
       addressLabel: json['addressLabel'] as String? ?? '',
       addressLine: json['addressLine'] as String? ?? '',
+      etaMin: (json['etaMin'] as num?)?.toInt(),
+      etaMax: (json['etaMax'] as num?)?.toInt(),
       couponCode: json['couponCode'] as String?,
       status: json['status'] as String? ?? 'placed',
       rating: (json['rating'] as num?)?.toInt(),
@@ -148,6 +162,7 @@ class OrderRecord {
 
   Map<String, dynamic> toJson() => {
     'reference': reference,
+    'serverOrderId': serverOrderId,
     'placedAt': placedAt.toIso8601String(),
     'restaurantName': restaurantName,
     'restaurantSlug': restaurantSlug,
@@ -161,6 +176,8 @@ class OrderRecord {
     'payment': payment,
     'addressLabel': addressLabel,
     'addressLine': addressLine,
+    'etaMin': etaMin,
+    'etaMax': etaMax,
     'couponCode': couponCode,
     'status': status,
     'rating': rating,

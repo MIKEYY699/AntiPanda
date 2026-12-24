@@ -10,6 +10,7 @@ import '../../../core/widgets/empty_state.dart';
 import '../../../data/models/cart_models.dart';
 import '../../../shared/widgets/app_footer.dart';
 import '../../../shared/widgets/app_top_bar.dart';
+import '../../../services/app_state_service.dart';
 import '../controllers/checkout_controller.dart';
 import '../widgets/cart_address_card.dart';
 import '../widgets/cart_line_tile.dart';
@@ -71,7 +72,7 @@ class CartView extends StatelessWidget {
                 icon: Icons.shopping_bag_outlined,
                 title: 'Your cart is empty',
                 message:
-                    'Add a few dishes from the sample catalogue. Favourites, '
+                    'Add a few dishes from a restaurant. Favourites, '
                     'recents and addresses are ready whenever you are.',
                 actionLabel: 'Browse restaurants',
                 onAction: controller.browseRestaurants,
@@ -110,6 +111,8 @@ class CartView extends StatelessWidget {
 
     final right = <Widget>[
       CartAddressCard(controller: controller),
+      const SizedBox(height: 10),
+      _ContactCard(controller: controller),
       const SizedBox(height: 10),
       PaymentSelector(controller: controller),
       const SizedBox(height: 10),
@@ -179,6 +182,104 @@ class CartView extends StatelessWidget {
         },
       ),
     );
+  }
+}
+
+class _ContactCard extends StatefulWidget {
+  const _ContactCard({required this.controller});
+
+  final CheckoutController controller;
+
+  @override
+  State<_ContactCard> createState() => _ContactCardState();
+}
+
+class _ContactCardState extends State<_ContactCard> {
+  late final TextEditingController _nameController;
+  late final TextEditingController _phoneController;
+
+  @override
+  void initState() {
+    super.initState();
+    final appState = Get.find<AppStateService>();
+    _nameController = TextEditingController(text: appState.customerName.value);
+    _phoneController = TextEditingController(
+      text: appState.customerPhone.value,
+    );
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _phoneController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final appState = Get.find<AppStateService>();
+    return Obx(() {
+      final nameValid = appState.customerName.value.trim().length >= 2;
+      final phoneValid =
+          appState.customerPhone.value.replaceAll(RegExp(r'\D'), '').length >=
+          10;
+      return AppCard(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Row(
+              children: [
+                Icon(
+                  Icons.person_outline_rounded,
+                  size: 18,
+                  color: AppColors.primary,
+                ),
+                SizedBox(width: 7),
+                Expanded(
+                  child: Text(
+                    'Contact details',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.foreground,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _nameController,
+              textCapitalization: TextCapitalization.words,
+              onChanged: (value) => appState.updateContact(name: value),
+              decoration: InputDecoration(
+                labelText: 'Full name',
+                hintText: 'e.g. Ali Khan',
+                errorText:
+                    nameValid || appState.customerName.value.trim().isEmpty
+                    ? null
+                    : 'Enter your name',
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _phoneController,
+              keyboardType: TextInputType.phone,
+              onChanged: (value) => appState.updateContact(phone: value),
+              decoration: InputDecoration(
+                labelText: 'Phone number',
+                hintText: '03XX XXXXXXX',
+                errorText:
+                    phoneValid || appState.customerPhone.value.trim().isEmpty
+                    ? null
+                    : 'Enter a valid phone number',
+              ),
+            ),
+          ],
+        ),
+      );
+    });
   }
 }
 

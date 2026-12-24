@@ -43,18 +43,31 @@ async function ensureGuestSession(): Promise<void> {
   }
 }
 
-function newReference(): string {
+export function newOrderReference(): string {
   const bytes = new Uint32Array(1);
   crypto.getRandomValues(bytes);
   return `DB-${10_000_000 + (bytes[0] % 90_000_000)}`;
 }
 
-export async function placeOrder(input: PlaceOrderInput): Promise<{ reference: string; orderId: string }> {
+async function findOrderId(reference: string): Promise<string | null> {
+  const { data, error } = await supabase
+    .from('orders')
+    .select('id')
+    .eq('reference', reference)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data?.id == null ? null : String(data.id);
+}
+
+export async function placeOrder(
+  input: PlaceOrderInput,
+  reference = newOrderReference()
+): Promise<{ reference: string; orderId: string }> {
   await ensureGuestSession();
 
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const reference = newReference();
-    const { data, error } = await supabase.rpc('place_order', {
+  let result: Awaited<ReturnType<typeof supabase.rpc>>;
+  try {
+    result = await supabase.rpc('place_order', {
       p_restaurant_id: input.restaurantId,
       p_reference: reference,
       p_customer_name: input.customerName,
@@ -77,13 +90,29 @@ export async function placeOrder(input: PlaceOrderInput): Promise<{ reference: s
         line_total: i.lineTotal,
       })),
     });
-    if (!error) return { reference, orderId: String(data) };
-    // 23505 = that reference number already exists (very rare): try a new one.
-    if (error.code === '23505') continue;
-    if (error.code === 'PGRST202') {
-      throw new Error('Ordering is not set up yet. Run customer_orders_migration.sql in the Supabase SQL Editor.');
+  } catch (error) {
+    try {
+      const orderId = await findOrderId(reference);
+      if (orderId) return { reference, orderId };
+    } catch (lookupError) {
+      throw new Error(
+        `We could not confirm whether your order was placed. Check My Orders before trying again. Reference: ${reference}. Request error: ${error instanceof Error ? error.message : String(error)}. Lookup error: ${lookupError instanceof Error ? lookupError.message : String(lookupError)}`
+      );
     }
-    throw new Error(error.message);
+    throw new Error(
+      `We could not confirm whether your order was placed. Check My Orders before trying again. Reference: ${reference}. Request error: ${error instanceof Error ? error.message : String(error)}`
+    );
   }
-  throw new Error('Could not create an order number. Please try again.');
+
+  if (result.error) {
+    if (result.error.code === 'PGRST202') {
+      throw new Error(
+        'Ordering is not set up yet. Run customer_orders_migration.sql in the Supabase SQL Editor.'
+      );
+    }
+    const orderId = await findOrderId(reference);
+    if (orderId) return { reference, orderId };
+    throw new Error(result.error.message);
+  }
+  return { reference, orderId: String(result.data) };
 }

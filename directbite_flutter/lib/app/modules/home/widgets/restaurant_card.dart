@@ -68,6 +68,18 @@ class RestaurantCard extends StatelessWidget {
                     color: AppColors.mutedForeground,
                   ),
                 ),
+                const SizedBox(height: 3),
+                Text(
+                  '${restaurant.reviewLabel} · Min ${money(restaurant.minOrder)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 9.5,
+                    height: 1.2,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.mutedForeground,
+                  ),
+                ),
                 const SizedBox(height: 9),
                 _metaRow(),
                 if (restaurant.hasOffer) ...[
@@ -104,6 +116,20 @@ class RestaurantCard extends StatelessWidget {
                     ),
                   ],
                 ),
+                if (_deliverySummary.isNotEmpty) ...[
+                  const SizedBox(height: 5),
+                  Text(
+                    _deliverySummary,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 9,
+                      height: 1.2,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.mutedForeground,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -146,6 +172,18 @@ class RestaurantCard extends StatelessWidget {
                       color: AppColors.mutedForeground,
                     ),
                   ),
+                  const SizedBox(height: 3),
+                  Text(
+                    '${restaurant.reviewLabel} · Min ${money(restaurant.minOrder)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 9,
+                      height: 1.2,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.mutedForeground,
+                    ),
+                  ),
                   const SizedBox(height: 8),
                   _metaRow(compact: true),
                   if (restaurant.hasOffer) ...[
@@ -182,6 +220,20 @@ class RestaurantCard extends StatelessWidget {
                       ),
                     ],
                   ),
+                  if (_deliverySummary.isNotEmpty) ...[
+                    const SizedBox(height: 5),
+                    Text(
+                      _deliverySummary,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 8.5,
+                        height: 1.2,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.mutedForeground,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -189,6 +241,22 @@ class RestaurantCard extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  String get _deliverySummary {
+    final zones = restaurant.zones.take(2).join(', ');
+    final moreZones = restaurant.zones.length > 2
+        ? ' +${restaurant.zones.length - 2}'
+        : '';
+    final area = zones.isEmpty ? '' : 'Delivers to $zones$moreZones';
+    final closing = restaurant.isClosed
+        ? (restaurant.opensAt?.trim().isNotEmpty ?? false)
+              ? 'Opens ${restaurant.opensAt}'
+              : 'Closed now'
+        : restaurant.closesAt.trim().isEmpty
+        ? ''
+        : 'Closes ${restaurant.closesAt}';
+    return [area, closing].where((part) => part.isNotEmpty).join(' · ');
   }
 
   Widget _imageStack(
@@ -304,8 +372,11 @@ class RestaurantCard extends StatelessWidget {
 
   Widget _metaRow({bool compact = false}) {
     final effective = Get.isRegistered<OrderService>()
-        ? (Get.find<OrderService>().effectiveRating(restaurant.slug, restaurant.rating) ??
-            restaurant.rating)
+        ? (Get.find<OrderService>().effectiveRating(
+                restaurant.slug,
+                restaurant.rating,
+              ) ??
+              restaurant.rating)
         : restaurant.rating;
     return Row(
       children: [

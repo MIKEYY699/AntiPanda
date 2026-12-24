@@ -50,7 +50,7 @@ export default function RestaurantHeader({ restaurant }: { restaurant: Restauran
 
       <div className="relative px-5 pb-5 md:px-8 md:pb-6">
         <div className="-mt-10 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <div className="flex items-end gap-4">
+          <div className="flex min-w-0 items-end gap-4">
             <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl border-4 border-card bg-primary shadow-lg md:h-24 md:w-24">
               <AppImage
                 src={r.image}
@@ -60,9 +60,11 @@ export default function RestaurantHeader({ restaurant }: { restaurant: Restauran
                 className="object-cover" />
               
             </div>
-            <div className="pb-1">
-              <div className="flex items-center gap-2">
-                <h1 className="text-2xl font-extrabold tracking-tight md:text-3xl">{r?.name}</h1>
+            <div className="min-w-0 flex-1 pb-1">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <h1 className="min-w-0 break-words text-2xl font-extrabold tracking-tight md:text-3xl">
+                  {r?.name}
+                </h1>
                 {r.verified && <VerifiedBadge showLabel size={20} />}
               </div>
               <p className="mt-1 text-sm text-muted-foreground">
