@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { ChevronDown, ClipboardList, RefreshCw } from 'lucide-react';
+import { ChevronDown, ClipboardList, RefreshCw, Star } from 'lucide-react';
 import EmptyState from '@/components/ui/EmptyState';
 import { useCatalog } from '@/components/CatalogContext';
 import { supabase } from '@/lib/supabase';
@@ -24,7 +24,10 @@ interface OrderRow {
   delivery_address: string;
   placed_at: string;
   order_items: OrderLine[];
+  rating?: number | null;
+  reviewComment?: string | null;
 }
+
 
 const STATUS_LABEL: Record<string, string> = {
   placed: 'Waiting for restaurant',
@@ -64,6 +67,8 @@ export default function MyOrders() {
   const [orders, setOrders] = useState<OrderRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [submittingReview, setSubmittingReview] = useState<string | null>(null);
+  const [reviewError, setReviewError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     // Only look at orders if this browser already has a guest session (it gets one when ordering).
@@ -82,7 +87,31 @@ export default function MyOrders() {
       return;
     }
     setError(null);
-    setOrders((data ?? []) as unknown as OrderRow[]);
+    const rows = (data ?? []) as unknown as OrderRow[];
+    try {
+      const ids = rows.map((row) => row.id);
+      if (ids.length > 0) {
+        const { data: reviews } = await supabase
+          .from('order_reviews')
+          .select('order_id, rating, comment')
+          .in('order_id', ids);
+        const reviewByOrder = new Map(
+          (reviews ?? []).map((review) => [
+            String(review.order_id),
+            { rating: Number(review.rating), comment: review.comment as string | null },
+          ])
+        );
+        setOrders(rows.map((row) => ({
+          ...row,
+          rating: reviewByOrder.get(row.id)?.rating,
+          reviewComment: reviewByOrder.get(row.id)?.comment,
+        })));
+        return;
+      }
+    } catch {
+      // Reviews are optional; order history should still load.
+    }
+    setOrders(rows);
   }, []);
 
   useEffect(() => {
@@ -101,6 +130,26 @@ export default function MyOrders() {
   }, [load]);
 
   const restaurantName = (id: string) => restaurants.find((r) => r.id === id)?.name ?? 'Restaurant';
+
+  const submitReview = async (order: OrderRow, rating: number) => {
+    setSubmittingReview(order.id);
+    setReviewError(null);
+    try {
+      const { error: reviewError } = await supabase.rpc('submit_order_review', {
+        p_order_id: order.id,
+        p_rating: rating,
+        p_comment: null,
+      });
+      if (reviewError) throw reviewError;
+      setOrders((current) =>
+        current?.map((row) => row.id === order.id ? { ...row, rating } : row) ?? current
+      );
+    } catch (error) {
+      setReviewError(error instanceof Error ? error.message : 'Could not save the review.');
+    } finally {
+      setSubmittingReview(null);
+    }
+  };
 
   return (
     <div className="mx-auto max-w-3xl space-y-5 py-2">
@@ -198,6 +247,43 @@ export default function MyOrders() {
                   <p className="text-xs text-muted-foreground">
                     <span className="font-bold text-foreground">Payment:</span> {o.payment_method}
                   </p>
+                  {o.status === 'delivered' && (
+                    <div className="rounded-xl border border-border bg-card p-3">
+                      {o.rating ? (
+                        <div className="flex items-center gap-2 text-xs font-bold">
+                          <span>Your rating:</span>
+                          {[1, 2, 3, 4, 5].map((rating) => (
+                            <Star
+                              key={rating}
+                              size={15}
+                              className={rating <= o.rating! ? 'fill-warning text-warning' : 'text-border'}
+                            />
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="space-y-2">
+                          <p className="text-xs font-bold">How was your order?</p>
+                          <div className="flex items-center gap-1">
+                            {[1, 2, 3, 4, 5].map((rating) => (
+                              <button
+                                key={rating}
+                                type="button"
+                                disabled={submittingReview === o.id}
+                                onClick={() => submitReview(o, rating)}
+                                className="rounded-full p-1 text-muted-foreground transition-colors hover:text-warning disabled:opacity-50"
+                                aria-label={`Rate ${rating} stars`}
+                              >
+                                <Star size={20} />
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  {reviewError && (
+                    <p className="text-xs font-semibold text-destructive">{reviewError}</p>
+                  )}
                 </div>
               )}
             </li>

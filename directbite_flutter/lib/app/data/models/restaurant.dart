@@ -21,6 +21,7 @@ class Restaurant {
     required this.closesAt,
     this.offer,
     this.opensAt,
+    this.priority = 0,
   });
 
   final String id;
@@ -42,6 +43,7 @@ class Restaurant {
   final List<String> zones;
   final String closesAt;
   final String? opensAt;
+  final int priority; // set by the admin: higher number = shown first
 
   factory Restaurant.fromJson(Map<String, dynamic> json) {
     return Restaurant(
@@ -68,6 +70,7 @@ class Restaurant {
           .toList(growable: false),
       closesAt: json['closesAt'] as String? ?? '',
       opensAt: json['opensAt'] as String?,
+      priority: (json['priority'] as num?)?.toInt() ?? 0,
     );
   }
 

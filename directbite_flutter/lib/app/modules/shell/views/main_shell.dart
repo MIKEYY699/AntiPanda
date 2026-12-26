@@ -5,6 +5,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../cart/views/cart_view.dart';
 import '../../home/views/browse_view.dart';
 import '../../home/views/home_view.dart';
+import '../../orders/views/orders_view.dart';
 import '../../../services/cart_service.dart';
 import '../controllers/shell_controller.dart';
 import '../widgets/app_bottom_nav.dart';
@@ -60,6 +61,7 @@ class _MainShellState extends State<MainShell> {
           _KeepAlivePage(child: HomeView()),
           _KeepAlivePage(child: BrowseView()),
           _KeepAlivePage(child: CartView()),
+          _KeepAlivePage(child: OrdersView()),
         ],
       ),
       bottomNavigationBar: Obx(

@@ -89,9 +89,8 @@ class OrderRecord {
   final bool reviewDismissed;
 
   bool get isDelivered => status == 'delivered';
-  // Reviews are switched off until they can be saved in the database.
-  bool get hasReview => false;
-  bool get needsReviewPrompt => false;
+  bool get hasReview => rating != null;
+  bool get needsReviewPrompt => isDelivered && !hasReview && !reviewDismissed;
 
   int get itemCount => items.fold(0, (sum, item) => sum + item.quantity);
 

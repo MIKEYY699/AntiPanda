@@ -7,10 +7,13 @@ import '../../core/widgets/address_icon.dart';
 import '../../core/widgets/app_sheet_scaffold.dart';
 import '../../core/widgets/choice_pill.dart';
 import '../../data/repositories/demo_repository.dart';
+import '../../data/models/address.dart';
 import '../../services/app_state_service.dart';
 
 class AddAddressSheet extends StatefulWidget {
-  const AddAddressSheet({super.key});
+  const AddAddressSheet({super.key, this.address});
+
+  final AddressModel? address;
 
   @override
   State<AddAddressSheet> createState() => _AddAddressSheetState();
@@ -33,16 +36,36 @@ class _AddAddressSheetState extends State<AddAddressSheet> {
     super.dispose();
   }
 
+  @override
+  void initState() {
+    super.initState();
+    final address = widget.address;
+    if (address != null) {
+      _label = address.label;
+      _area = address.area;
+      _lineController.text = address.line;
+      _noteController.text = address.note;
+    }
+  }
+
   void _save() {
     if (!_formKey.currentState!.validate()) return;
 
     final appState = Get.find<AppStateService>();
-    final address = appState.addAddress(
-      label: _label,
-      line: _lineController.text,
-      area: _area,
-      note: _noteController.text,
-    );
+    final address = widget.address == null
+        ? appState.addAddress(
+            label: _label,
+            line: _lineController.text,
+            area: _area,
+            note: _noteController.text,
+          )
+        : appState.updateAddress(
+            id: widget.address!.id,
+            label: _label,
+            line: _lineController.text,
+            area: _area,
+            note: _noteController.text,
+          );
 
     Get.back();
     AppFeedback.success('${address.label} address saved');
@@ -58,7 +81,9 @@ class _AddAddressSheetState extends State<AddAddressSheet> {
           ..sort();
 
     return AppSheetScaffold(
-      title: 'Add a delivery address',
+      title: widget.address == null
+          ? 'Add a delivery address'
+          : 'Edit delivery address',
       onClose: Get.back,
       headerPadding: const EdgeInsets.fromLTRB(20, 14, 10, 0),
       bodyPadding: const EdgeInsets.fromLTRB(20, 4, 20, 22),
@@ -128,6 +153,12 @@ class _AddAddressSheetState extends State<AddAddressSheet> {
               onSelected: (area) => _area = area,
               fieldViewBuilder:
                   (context, textController, focusNode, onFieldSubmitted) {
+                    if (textController.text.isEmpty && _area.isNotEmpty) {
+                      textController.text = _area;
+                      textController.selection = TextSelection.fromPosition(
+                        TextPosition(offset: textController.text.length),
+                      );
+                    }
                     return TextFormField(
                       controller: textController,
                       focusNode: focusNode,

@@ -561,11 +561,13 @@ class _ReviewPromptState extends State<_ReviewPrompt> {
                 onPressed: _selected == 0
                     ? null
                     : () {
-                        widget.controller.submitReview(
-                          widget.order,
-                          rating: _selected,
-                        );
-                        AppFeedback.success('Thanks for your feedback!');
+                        widget.controller
+                            .submitReview(widget.order, rating: _selected)
+                            .then((saved) {
+                              AppFeedback.success(
+                                saved ? 'Thanks for your feedback!' : 'Could not save your rating. Please try again.',
+                              );
+                            });
                       },
                 style: FilledButton.styleFrom(
                   minimumSize: const Size(0, 36),

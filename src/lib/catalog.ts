@@ -98,13 +98,12 @@ function toOffer(r: Row): Offer {
 }
 
 export async function loadCatalog(): Promise<Catalog> {
-  const [cats, rests, mcats, mitems, offs, dishes, coups, pays] = await Promise.all([
+  const [cats, rests, mcats, mitems, offs, coups, pays] = await Promise.all([
     supabase.from('categories').select('*').order('sort_order'),
-    supabase.from('restaurants').select('*').order('created_at').order('sort_order'),
+    supabase.from('restaurants').select('*').order('priority', { ascending: false }).order('created_at').order('sort_order'),
     supabase.from('menu_categories').select('*').order('sort_order'),
     supabase.from('menu_items').select('*').order('sort_order'),
-    supabase.from('offers').select('*').order('sort_order'),
-    supabase.from('popular_dishes').select('*, restaurants(name, slug)').order('sort_order'),
+    supabase.from('offers').select('*').order('priority', { ascending: false }).order('sort_order'),
     supabase.from('coupons').select('*'),
     supabase.from('payment_methods').select('*').order('sort_order'),
   ]);
@@ -130,18 +129,27 @@ export async function loadCatalog(): Promise<Catalog> {
     if (names.length > 0) menu.searchHint = `Search ${names.join(', ')}…`;
   }
 
-  const popularDishes: Dish[] = rows(dishes, 'popular dishes').map((d) => ({
-    id: d.id,
-    name: d.name,
-    restaurant: d.restaurants?.name ?? '',
-    restaurantSlug: d.restaurants?.slug ?? '',
-    price: d.price,
-    promoPrice: d.promo_price ?? undefined,
-    image: d.image || NO_IMAGE,
-    alt: d.alt || d.name,
-    rating: Number(d.rating ?? 0),
-    orders: d.orders_label ?? '',
-  }));
+  // Popular dishes = the dishes restaurant owners marked "Popular dish" in the owner app.
+  const popularDishes: Dish[] = [];
+  for (const r of restaurants) {
+    if (r.status === 'closed') continue;
+    for (const item of menus[r.id]?.items ?? []) {
+      if (!item.popular || item.stock === 'out') continue;
+      popularDishes.push({
+        id: item.id,
+        name: item.name,
+        restaurant: r.name,
+        restaurantSlug: r.slug,
+        price: item.price,
+        promoPrice: item.promoPrice,
+        image: item.image || NO_IMAGE,
+        alt: item.alt || item.name,
+        rating: 0, // no real dish ratings exist, so none are shown
+        orders: '',
+      });
+    }
+  }
+  popularDishes.splice(12);
 
   return {
     categories: rows(cats, 'categories').map((c) => ({

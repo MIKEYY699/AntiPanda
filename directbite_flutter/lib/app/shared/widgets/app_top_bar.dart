@@ -7,6 +7,7 @@ import '../../core/widgets/count_badge.dart';
 import '../../core/widgets/icon_action_button.dart';
 import '../../routes/app_routes.dart';
 import '../../services/app_state_service.dart';
+import '../../services/notification_service.dart';
 import '../../services/order_service.dart';
 import '../sheets/address_sheet.dart';
 import '../sheets/notifications_sheet.dart';
@@ -18,7 +19,7 @@ class AppTopBar extends StatelessWidget {
     this.subtitle,
     this.showBrand = true,
     this.showAddress = false,
-    this.showNotifications = false,
+    this.showNotifications = true,
     this.showOrders = true,
     this.onBack,
     this.trailing,
@@ -125,11 +126,26 @@ class AppTopBar extends StatelessWidget {
               ],
               if (showNotifications) ...[
                 const SizedBox(width: 4),
-                IconActionButton(
-                  icon: Icons.notifications_none_rounded,
-                  onTap: () => AppSheets.show(const NotificationsSheet()),
-                  tooltip: 'Notifications',
-                ),
+                Obx(() {
+                  final count = Get.find<NotificationService>().unread;
+                  return Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      IconActionButton(
+                        icon: Icons.notifications_none_rounded,
+                        onTap: () =>
+                            AppSheets.show(const NotificationsSheet()),
+                        tooltip: 'Notifications',
+                      ),
+                      if (count > 0)
+                        Positioned(
+                          top: -2,
+                          right: -2,
+                          child: CountBadge(count),
+                        ),
+                    ],
+                  );
+                }),
               ],
             ],
           );

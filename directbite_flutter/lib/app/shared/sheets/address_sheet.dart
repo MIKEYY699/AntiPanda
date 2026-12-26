@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/app_feedback.dart';
 import '../../core/utils/app_sheets.dart';
+import '../../core/utils/app_dialogs.dart';
 import '../../core/widgets/address_icon.dart';
 import '../../core/widgets/app_sheet_scaffold.dart';
 import '../../data/models/address.dart';
@@ -70,6 +71,22 @@ class AddressSheet extends StatelessWidget {
                 Get.back();
                 AppFeedback.success('Delivering to ${address.label}');
               },
+              onEdit: () =>
+                  AppSheets.replaceWith(AddAddressSheet(address: address)),
+              onDelete: () => AppDialogs.confirm(
+                title: 'Delete address?',
+                message: 'Remove ${address.label} from your saved addresses?',
+                confirmLabel: 'Delete',
+                buttonColor: AppColors.destructive,
+                onConfirm: () {
+                  appState.removeAddress(address.id);
+                  AppFeedback.info('${address.label} address deleted');
+                },
+              ),
+              onSetDefault: () {
+                appState.setDefaultAddress(address.id);
+                AppFeedback.success('${address.label} set as default');
+              },
             );
           },
         );
@@ -83,11 +100,17 @@ class _AddressTile extends StatelessWidget {
     required this.address,
     required this.selected,
     required this.onTap,
+    required this.onEdit,
+    required this.onDelete,
+    required this.onSetDefault,
   });
 
   final AddressModel address;
   final bool selected;
   final VoidCallback onTap;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+  final VoidCallback onSetDefault;
 
   @override
   Widget build(BuildContext context) {
@@ -191,12 +214,28 @@ class _AddressTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Icon(
-                selected
-                    ? Icons.radio_button_checked_rounded
-                    : Icons.radio_button_off_rounded,
-                color: selected ? AppColors.primary : AppColors.mutedForeground,
-                size: 21,
+              PopupMenuButton<String>(
+                tooltip: 'Address actions',
+                onSelected: (value) {
+                  if (value == 'edit') onEdit();
+                  if (value == 'default') onSetDefault();
+                  if (value == 'delete') onDelete();
+                },
+                itemBuilder: (_) => [
+                  const PopupMenuItem(
+                    value: 'edit',
+                    child: Text('Edit address'),
+                  ),
+                  if (!address.isDefault)
+                    const PopupMenuItem(
+                      value: 'default',
+                      child: Text('Set as default'),
+                    ),
+                  const PopupMenuItem(
+                    value: 'delete',
+                    child: Text('Delete address'),
+                  ),
+                ],
               ),
             ],
           ),

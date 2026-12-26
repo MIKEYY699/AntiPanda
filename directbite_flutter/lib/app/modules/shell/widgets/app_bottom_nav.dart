@@ -1,4 +1,4 @@
-﻿import 'dart:ui';
+import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
@@ -23,7 +23,7 @@ class AppBottomNav extends StatelessWidget {
       child: Center(
         heightFactor: 1,
         child: SizedBox(
-          width: 280,
+          width: 340,
           child: DecoratedBox(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(24),
@@ -45,7 +45,10 @@ class AppBottomNav extends StatelessWidget {
               child: BackdropFilter(
                 filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.card.withValues(alpha: 0.95),
                     borderRadius: BorderRadius.circular(24),
@@ -76,6 +79,13 @@ class AppBottomNav extends StatelessWidget {
                         selected: currentIndex == 2,
                         badgeCount: cartCount,
                         onTap: () => onTap(2),
+                      ),
+                      _NavItem(
+                        icon: Icons.receipt_long_outlined,
+                        activeIcon: Icons.receipt_long_rounded,
+                        label: 'Orders',
+                        selected: currentIndex == 3,
+                        onTap: () => onTap(3),
                       ),
                     ],
                   ),

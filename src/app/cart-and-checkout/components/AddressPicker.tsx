@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { MapPin, Home, Briefcase, Heart, AlertTriangle, Clock, Plus } from 'lucide-react';
+import { MapPin, Home, Briefcase, Heart, AlertTriangle, Clock, Plus, Pencil, Trash2, Star } from 'lucide-react';
 import { useAppState } from '@/components/AppStateContext';
 import AddAddressModal from '@/components/AddAddressModal';
 
@@ -18,8 +18,9 @@ function iconForLabel(label: string): React.ReactNode {
 }
 
 export default function AddressPicker({ outOfZone, restaurantName, zones }: AddressPickerProps) {
-  const { addresses, hasAddress, selectedAddress, selectAddress } = useAppState();
+  const { addresses, hasAddress, selectedAddress, selectAddress, removeAddress, setDefaultAddress } = useAppState();
   const [addOpen, setAddOpen] = useState(false);
+  const [editing, setEditing] = useState<typeof selectedAddress | null>(null);
 
   return (
     <section aria-label="Delivery address" className="rounded-2xl border border-border bg-card p-5">
@@ -70,6 +71,46 @@ export default function AddressPicker({ outOfZone, restaurantName, zones }: Addr
                   Default
                 </span>
               )}
+              <div className="mt-auto flex items-center gap-1 border-t border-border pt-2">
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    setEditing(addr);
+                  }}
+                  className="rounded-full p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                  aria-label={`Edit ${addr.label}`}
+                >
+                  <Pencil size={13} />
+                </button>
+                {!addr.isDefault && (
+                  <button
+                    type="button"
+                    onClick={(event) => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      setDefaultAddress(addr.id);
+                    }}
+                    className="rounded-full p-1.5 text-muted-foreground hover:bg-muted hover:text-primary"
+                    aria-label={`Set ${addr.label} as default`}
+                  >
+                    <Star size={13} />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    removeAddress(addr.id);
+                  }}
+                  className="ml-auto rounded-full p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                  aria-label={`Delete ${addr.label}`}
+                >
+                  <Trash2 size={13} />
+                </button>
+              </div>
             </label>
           );
         })}
@@ -105,6 +146,11 @@ export default function AddressPicker({ outOfZone, restaurantName, zones }: Addr
       )}
 
       <AddAddressModal open={addOpen} onClose={() => setAddOpen(false)} />
+      <AddAddressModal
+        open={editing !== null}
+        address={editing}
+        onClose={() => setEditing(null)}
+      />
     </section>
   );
 }

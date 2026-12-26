@@ -77,14 +77,28 @@ class HomeController extends GetxController {
 
   List<FoodCategory> get categories => repo.categoriesWithCounts;
 
-  Offer? get heroOffer => repo.offers.firstOrNull;
+  // The big banner shows the best real deal: the first restaurant that has an offer.
+  Restaurant? get heroRestaurant => dealRestaurants.firstOrNull;
 
-  Restaurant? get heroRestaurant => repo.smashHouse;
+  Offer? get heroOffer {
+    final hero = heroRestaurant;
+    if (hero == null) return null;
+    final menuOffer = repo.menuFor(hero.id).offers.firstOrNull;
+    if (menuOffer != null) return menuOffer;
+    return Offer(
+      id: 'hero-${hero.id}',
+      title: hero.offer ?? '',
+      description: '',
+      expiresIn: '',
+      tone: 'primary',
+    );
+  }
 
   List<Restaurant> get dealRestaurants {
     final list = repo.offerRestaurants.toList();
     list.sort((a, b) {
       if (a.isOpen != b.isOpen) return a.isOpen ? -1 : 1;
+      if (a.priority != b.priority) return b.priority.compareTo(a.priority);
       return b.rating.compareTo(a.rating);
     });
     return list;
@@ -215,11 +229,14 @@ class HomeController extends GetxController {
 
   void toggleFavorite(Restaurant restaurant) {
     final nowFavorite = appState.toggleFavorite(restaurant.id);
-    AppFeedback.info(
-      nowFavorite
-          ? '${restaurant.name} saved to favorites'
-          : '${restaurant.name} removed from favorites',
-    );
+    final message = nowFavorite
+        ? '${restaurant.name} saved to favorites'
+        : '${restaurant.name} removed from favorites';
+    if (nowFavorite) {
+      AppFeedback.success(message);
+    } else {
+      AppFeedback.info(message);
+    }
   }
 
   void openRestaurant(
@@ -257,6 +274,7 @@ class HomeController extends GetxController {
   }
 
   static int _recommendedSort(Restaurant a, Restaurant b) {
+    if (a.priority != b.priority) return b.priority.compareTo(a.priority);
     if (a.isOpen != b.isOpen) return a.isOpen ? -1 : 1;
     if (a.verified != b.verified) return a.verified ? -1 : 1;
     final rating = b.rating.compareTo(a.rating);

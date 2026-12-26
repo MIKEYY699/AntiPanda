@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/empty_state.dart';
@@ -43,17 +44,20 @@ class RestaurantCollection extends StatelessWidget {
             children: [
               for (var i = 0; i < restaurants.length; i++) ...[
                 if (i != 0) const SizedBox(height: 11),
-                RestaurantCard(
-                  restaurant: restaurants[i],
-                  isFavorite: controller.isFavorite(restaurants[i]),
-                  onFavorite: () => controller.toggleFavorite(restaurants[i]),
-                  onTap: () => controller.openRestaurant(
-                    restaurants[i],
-                    heroTag: '$heroPrefix-${restaurants[i].id}',
-                  ),
-                  horizontal: true,
-                  heroTag: '$heroPrefix-${restaurants[i].id}',
-                ),
+                Obx(() {
+                  final restaurant = restaurants[i];
+                  return RestaurantCard(
+                    restaurant: restaurant,
+                    isFavorite: controller.isFavorite(restaurant),
+                    onFavorite: () => controller.toggleFavorite(restaurant),
+                    onTap: () => controller.openRestaurant(
+                      restaurant,
+                      heroTag: '$heroPrefix-${restaurant.id}',
+                    ),
+                    horizontal: true,
+                    heroTag: '$heroPrefix-${restaurant.id}',
+                  );
+                }),
               ],
             ],
           );
@@ -72,15 +76,17 @@ class RestaurantCollection extends StatelessWidget {
           ),
           itemBuilder: (context, index) {
             final restaurant = restaurants[index];
-            return RestaurantCard(
-              restaurant: restaurant,
-              isFavorite: controller.isFavorite(restaurant),
-              onFavorite: () => controller.toggleFavorite(restaurant),
-              onTap: () => controller.openRestaurant(
-                restaurant,
+            return Obx(
+              () => RestaurantCard(
+                restaurant: restaurant,
+                isFavorite: controller.isFavorite(restaurant),
+                onFavorite: () => controller.toggleFavorite(restaurant),
+                onTap: () => controller.openRestaurant(
+                  restaurant,
+                  heroTag: '$heroPrefix-${restaurant.id}',
+                ),
                 heroTag: '$heroPrefix-${restaurant.id}',
               ),
-              heroTag: '$heroPrefix-${restaurant.id}',
             );
           },
         );

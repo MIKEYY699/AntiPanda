@@ -109,6 +109,66 @@ class AppStateService extends GetxService {
     return address;
   }
 
+  AddressModel updateAddress({
+    required String id,
+    required String label,
+    required String line,
+    required String area,
+    String note = '',
+  }) {
+    final index = addresses.indexWhere((address) => address.id == id);
+    if (index < 0) {
+      throw StateError('Address not found');
+    }
+    final updated = addresses[index].copyWith(
+      label: label.trim().isEmpty ? 'Address' : label.trim(),
+      line: line.trim(),
+      area: area.trim(),
+      note: note.trim(),
+    );
+    addresses[index] = updated;
+    _persistAddresses();
+    return updated;
+  }
+
+  void removeAddress(String id) {
+    final wasSelected = selectedAddressId.value == id;
+    final removed = addresses.firstWhereOrNull((address) => address.id == id);
+    addresses.removeWhere((address) => address.id == id);
+    if (removed?.isDefault == true && addresses.isNotEmpty) {
+      addresses.assignAll(
+        addresses
+            .asMap()
+            .entries
+            .map((entry) => entry.value.copyWith(isDefault: entry.key == 0))
+            .toList(growable: false),
+      );
+    }
+    if (addresses.isEmpty) {
+      selectedAddressId.value = null;
+      _storage.remove(_selectedAddressKey);
+    } else if (wasSelected) {
+      final fallback =
+          addresses.firstWhereOrNull((address) => address.isDefault) ??
+          addresses.first;
+      selectedAddressId.value = fallback.id;
+      _storage.write(_selectedAddressKey, fallback.id);
+    }
+    _persistAddresses();
+  }
+
+  void setDefaultAddress(String id) {
+    if (!addresses.any((address) => address.id == id)) return;
+    addresses.assignAll(
+      addresses
+          .map((address) => address.copyWith(isDefault: address.id == id))
+          .toList(growable: false),
+    );
+    selectedAddressId.value = id;
+    _storage.write(_selectedAddressKey, id);
+    _persistAddresses();
+  }
+
   void updateContact({String? name, String? phone}) {
     if (name != null) {
       customerName.value = name;

@@ -88,7 +88,8 @@ class _DishCard extends StatelessWidget {
                       top: Radius.circular(20),
                     ),
                   ),
-                  Positioned(
+                  if (dish.rating > 0)
+                    Positioned(
                     top: 8,
                     left: 8,
                     child: Container(

@@ -27,6 +27,9 @@ interface AppStateValue {
   hasAddress: boolean;
   selectAddress: (id: string) => void;
   addAddress: (input: Omit<Address, 'id' | 'isDefault'>) => Address;
+  updateAddress: (id: string, input: Omit<Address, 'id' | 'isDefault'>) => void;
+  removeAddress: (id: string) => void;
+  setDefaultAddress: (id: string) => void;
   favorites: string[];
   isFavorite: (restaurantId: string) => boolean;
   toggleFavorite: (restaurantId: string) => void;
@@ -111,11 +114,40 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     const address: Address = {
       ...input,
       id: `addr-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
-      isDefault: false,
+      isDefault: addresses.length === 0,
     };
     setAddresses((prev) => [...prev, address]);
     setSelectedAddressId(address.id);
     return address;
+  }, [addresses.length]);
+
+  const updateAddress = useCallback((id: string, input: Omit<Address, 'id' | 'isDefault'>) => {
+    setAddresses((prev) => prev.map((address) =>
+      address.id === id ? { ...address, ...input } : address
+    ));
+  }, []);
+
+  const removeAddress = useCallback((id: string) => {
+    setAddresses((prev) => {
+      const remaining = prev.filter((address) => address.id !== id);
+      const removed = prev.find((address) => address.id === id);
+      const next = removed?.isDefault && remaining.length > 0
+        ? remaining.map((address, index) => ({ ...address, isDefault: index === 0 }))
+        : remaining;
+      if (selectedAddressId === id) {
+        const fallback = next.find((address) => address.isDefault) ?? next[0];
+        setSelectedAddressId(fallback?.id ?? '');
+      }
+      return next;
+    });
+  }, [selectedAddressId]);
+
+  const setDefaultAddress = useCallback((id: string) => {
+    setAddresses((prev) => prev.map((address) => ({
+      ...address,
+      isDefault: address.id === id,
+    })));
+    setSelectedAddressId(id);
   }, []);
 
   const isFavorite = useCallback((restaurantId: string) => favorites.includes(restaurantId), [favorites]);
@@ -137,6 +169,9 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       selectedAddress,
       selectAddress,
       addAddress,
+      updateAddress,
+      removeAddress,
+      setDefaultAddress,
       favorites,
       isFavorite,
       toggleFavorite,
@@ -150,6 +185,9 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       selectedAddress,
       selectAddress,
       addAddress,
+      updateAddress,
+      removeAddress,
+      setDefaultAddress,
       favorites,
       isFavorite,
       toggleFavorite,

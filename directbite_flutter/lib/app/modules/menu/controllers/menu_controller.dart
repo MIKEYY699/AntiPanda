@@ -176,11 +176,14 @@ class MenuController extends GetxController {
     final venue = restaurant.value;
     if (venue == null) return;
     final nowFavorite = appState.toggleFavorite(venue.id);
-    AppFeedback.info(
-      nowFavorite
-          ? '${venue.name} saved to favorites'
-          : 'Removed from favorites',
-    );
+    final message = nowFavorite
+        ? '${venue.name} saved to favorites'
+        : 'Removed from favorites';
+    if (nowFavorite) {
+      AppFeedback.success(message);
+    } else {
+      AppFeedback.info(message);
+    }
   }
 
   Future<void> openItem(BuildContext context, MenuItemModel item) async {

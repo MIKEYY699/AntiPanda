@@ -8,12 +8,19 @@ import { useCatalog } from '@/components/CatalogContext';
 interface AddAddressModalProps {
   open: boolean;
   onClose: () => void;
+  address?: {
+    id: string;
+    label: string;
+    line: string;
+    area: string;
+    note: string;
+  } | null;
 }
 
 const emptyForm = { label: '', line: '', area: '', note: '' };
 
-export default function AddAddressModal({ open, onClose }: AddAddressModalProps) {
-  const { addAddress } = useAppState();
+export default function AddAddressModal({ open, onClose, address = null }: AddAddressModalProps) {
+  const { addAddress, updateAddress } = useAppState();
   const { restaurants } = useCatalog();
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState<string | null>(null);
@@ -25,9 +32,14 @@ export default function AddAddressModal({ open, onClose }: AddAddressModalProps)
 
   useEffect(() => {
     if (!open) return;
-    setForm(emptyForm);
+    setForm(address ? {
+      label: address.label,
+      line: address.line,
+      area: address.area,
+      note: address.note,
+    } : emptyForm);
     setError(null);
-  }, [open]);
+  }, [open, address]);
 
   const update = (field: keyof typeof emptyForm, value: string) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -40,17 +52,19 @@ export default function AddAddressModal({ open, onClose }: AddAddressModalProps)
       setError('Add a label, street address and area so the restaurant can find you.');
       return;
     }
-    addAddress({
+    const input = {
       label: form.label.trim(),
       line: form.line.trim(),
       area: form.area.trim(),
       note: form.note.trim(),
-    });
+    };
+    if (address) updateAddress(address.id, input);
+    else addAddress(input);
     onClose();
   };
 
   return (
-    <Modal open={open} onClose={onClose} title="Add a delivery address">
+    <Modal open={open} onClose={onClose} title={address ? 'Edit delivery address' : 'Add a delivery address'}>
       <form onSubmit={submit} className="space-y-4">
         <div>
           <label htmlFor="addr-label" className="mb-1 block text-sm font-bold">

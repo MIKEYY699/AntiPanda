@@ -72,7 +72,7 @@ class AppFeedback {
           ],
         ),
         backgroundColor: AppColors.foreground,
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 96),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         borderRadius: 16,
         duration: const Duration(milliseconds: 2800),

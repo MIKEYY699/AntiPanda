@@ -6,9 +6,10 @@ class ShellController extends GetxController {
   static const homeTab = 0;
   static const browseTab = 1;
   static const cartTab = 2;
+  static const ordersTab = 3;
 
   void changeTab(int index) {
-    if (index < 0 || index > 2) return;
+    if (index < 0 || index > 3) return;
     if (currentIndex.value == index) return;
     currentIndex.value = index;
   }

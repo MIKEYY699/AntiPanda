@@ -29,6 +29,12 @@ class _CustomizeSheetState extends State<CustomizeSheet> {
     super.initState();
     for (final group in widget.item.modifiers) {
       _selected[group.id] = <String>{};
+      if (group.required &&
+          !group.multiple &&
+          group.options.isNotEmpty &&
+          widget.item.modifiers.isNotEmpty) {
+        _selected[group.id]!.add(group.options.first.id);
+      }
     }
   }
 

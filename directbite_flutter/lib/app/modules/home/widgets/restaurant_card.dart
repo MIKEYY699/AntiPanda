@@ -449,27 +449,39 @@ class _FavoriteButton extends StatelessWidget {
     final size = small ? 30.0 : 32.0;
     return Material(
       color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        customBorder: const CircleBorder(),
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.94),
-            shape: BoxShape.circle,
-            boxShadow: const [
-              BoxShadow(
-                color: AppColors.shadow,
-                blurRadius: 8,
-                offset: Offset(0, 3),
+      child: Tooltip(
+        message: isFavorite ? 'Remove from favorites' : 'Save to favorites',
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const CircleBorder(),
+          child: Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              color: isFavorite
+                  ? AppColors.primarySoft
+                  : Colors.white.withValues(alpha: 0.94),
+              shape: BoxShape.circle,
+              boxShadow: const [
+                BoxShadow(
+                  color: AppColors.shadow,
+                  blurRadius: 8,
+                  offset: Offset(0, 3),
+                ),
+              ],
+            ),
+            child: AnimatedScale(
+              scale: isFavorite ? 1.12 : 1.0,
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutBack,
+              child: Icon(
+                isFavorite
+                    ? Icons.favorite_rounded
+                    : Icons.favorite_border_rounded,
+                size: small ? 15 : 16.5,
+                color: isFavorite ? AppColors.primary : AppColors.foreground,
               ),
-            ],
-          ),
-          child: Icon(
-            isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-            size: small ? 15 : 16.5,
-            color: isFavorite ? AppColors.primary : AppColors.foreground,
+            ),
           ),
         ),
       ),

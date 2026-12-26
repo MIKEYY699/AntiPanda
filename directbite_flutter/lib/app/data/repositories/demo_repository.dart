@@ -145,11 +145,16 @@ class DemoRepository extends GetxService {
       client
           .from('restaurants')
           .select('*')
+          .order('priority', ascending: false)
           .order('created_at')
           .order('sort_order'),
       client.from('menu_categories').select('*').order('sort_order'),
       client.from('menu_items').select('*').order('sort_order'),
-      client.from('offers').select('*').order('sort_order'),
+      client
+          .from('offers')
+          .select('*')
+          .order('priority', ascending: false)
+          .order('sort_order'),
       client
           .from('popular_dishes')
           .select('*, restaurants(name, slug)')
@@ -163,7 +168,6 @@ class DemoRepository extends GetxService {
     final menuCategoryRows = results[2] as List<dynamic>;
     final menuItemRows = results[3] as List<dynamic>;
     final offerRows = results[4] as List<dynamic>;
-    final popularRows = results[5] as List<dynamic>;
     final couponRows = results[6] as List<dynamic>;
     final paymentRows = results[7] as List<dynamic>;
 
@@ -249,26 +253,30 @@ class DemoRepository extends GetxService {
       ..clear()
       ..addAll(menus);
 
-    popularDishes.assignAll(
-      popularRows.map((row) {
-        final data = Map<String, dynamic>.from(row as Map);
-        final restaurant = data['restaurants'] is Map
-            ? Map<String, dynamic>.from(data['restaurants'] as Map)
-            : const <String, dynamic>{};
-        return Dish(
-          id: data['id'] as String,
-          name: data['name'] as String,
-          restaurant: restaurant['name'] as String? ?? '',
-          restaurantSlug: restaurant['slug'] as String? ?? '',
-          price: (data['price'] as num?)?.toInt() ?? 0,
-          promoPrice: (data['promo_price'] as num?)?.toInt(),
-          image: data['image'] as String? ?? '',
-          alt: data['alt'] as String? ?? data['name'] as String,
-          rating: (data['rating'] as num?)?.toDouble() ?? 0,
-          orders: data['orders_label'] as String? ?? '',
+    // Popular dishes = dishes owners marked "Popular dish" in the owner app.
+    final popular = <Dish>[];
+    for (final restaurant in restaurants) {
+      if (restaurant.isClosed) continue;
+      final items = menus[restaurant.id]?.items ?? const <MenuItemModel>[];
+      for (final item in items) {
+        if (!item.popular || item.stock == 'out') continue;
+        popular.add(
+          Dish(
+            id: item.id,
+            name: item.name,
+            restaurant: restaurant.name,
+            restaurantSlug: restaurant.slug,
+            price: item.price,
+            promoPrice: item.promoPrice,
+            image: item.image,
+            alt: item.alt.isEmpty ? item.name : item.alt,
+            rating: 0, // no real dish ratings exist, so none are shown
+            orders: '',
+          ),
         );
-      }),
-    );
+      }
+    }
+    popularDishes.assignAll(popular.take(12));
 
     offers.assignAll(
       offerRows.map(
@@ -346,6 +354,7 @@ class DemoRepository extends GetxService {
           .toList(growable: false),
       closesAt: data['closes_at'] as String? ?? '',
       opensAt: data['opens_at'] as String?,
+      priority: (data['priority'] as num?)?.toInt() ?? 0,
     );
   }
 

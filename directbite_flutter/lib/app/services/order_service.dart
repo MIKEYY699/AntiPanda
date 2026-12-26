@@ -1,4 +1,5 @@
-﻿import 'package:get/get.dart';
+import 'package:flutter/foundation.dart';
+import 'package:get/get.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/utils/extensions.dart';
@@ -153,18 +154,40 @@ class OrderService extends GetxService {
     _persist();
   }
 
-  void submitReview(OrderRecord order, {required int rating, String? comment}) {
+  /// Saves the rating in the database first, then remembers it on this phone.
+  Future<bool> submitReview(
+    OrderRecord order, {
+    required int rating,
+    String? comment,
+  }) async {
+    final orderId = order.serverOrderId;
+    if (orderId == null || orderId.isEmpty) return false;
+    final stars = rating.clamp(1, 5);
+    final text = (comment ?? '').trim();
+    try {
+      await Supabase.instance.client.rpc(
+        'submit_order_review',
+        params: {
+          'p_order_id': orderId,
+          'p_rating': stars,
+          'p_comment': text.isEmpty ? null : text,
+        },
+      );
+    } catch (e) {
+      debugPrint('Could not save rating: $e');
+      return false;
+    }
     final index = orders.indexWhere((o) => o.reference == order.reference);
-    if (index < 0) return;
-    final updated = orders[index].copyWith(
-      status: 'delivered',
-      rating: rating.clamp(1, 5),
-      reviewComment: (comment ?? '').trim().isEmpty ? null : comment!.trim(),
-      reviewDismissed: false,
-    );
-    orders[index] = updated;
-    _applyRatingOverride(updated.restaurantSlug, updated.rating!);
-    _persist();
+    if (index >= 0) {
+      orders[index] = orders[index].copyWith(
+        status: 'delivered',
+        rating: stars,
+        reviewComment: text.isEmpty ? null : text,
+        reviewDismissed: false,
+      );
+      _persist();
+    }
+    return true;
   }
 
   void dismissReviewPrompt(OrderRecord order) {

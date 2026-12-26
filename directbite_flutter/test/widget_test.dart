@@ -1,4 +1,4 @@
-﻿// Basic smoke test for the DirectBite app shell widgets.
+// Basic smoke test for the DirectBite app shell widgets.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -23,5 +23,6 @@ void main() {
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Browse'), findsOneWidget);
     expect(find.text('Cart'), findsOneWidget);
+    expect(find.text('Orders'), findsOneWidget);
   });
 }

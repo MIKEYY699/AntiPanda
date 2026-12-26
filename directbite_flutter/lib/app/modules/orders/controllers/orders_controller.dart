@@ -85,6 +85,18 @@ class OrdersController extends GetxController {
           .order('placed_at', ascending: false)
           .limit(50);
 
+      // Ratings this customer has already given
+      final ratings = <String, int>{};
+      try {
+        final reviews = await client
+            .from('order_reviews')
+            .select('order_id, rating');
+        for (final review in reviews) {
+          ratings[review['order_id'].toString()] = (review['rating'] as num)
+              .toInt();
+        }
+      } catch (_) {}
+
       final repository = Get.find<DemoRepository>();
       remoteOrders.assignAll(
         (rows as List<dynamic>).map((row) {
@@ -130,7 +142,7 @@ class OrdersController extends GetxController {
             addressLine: deliveryAddress,
             couponCode: data['coupon_code'] as String?,
             status: data['status'] as String? ?? 'placed',
-          );
+          ).copyWith(rating: ratings[data['id']?.toString()]);
         }),
       );
     } catch (error) {
@@ -164,8 +176,18 @@ class OrdersController extends GetxController {
     _orders.clear();
   }
 
-  void submitReview(OrderRecord order, {required int rating, String? comment}) {
-    _orders.submitReview(order, rating: rating, comment: comment);
+  Future<bool> submitReview(
+    OrderRecord order, {
+    required int rating,
+    String? comment,
+  }) async {
+    final saved = await _orders.submitReview(
+      order,
+      rating: rating,
+      comment: comment,
+    );
+    if (saved) await refreshRemote();
+    return saved;
   }
 
   void dismissReview(OrderRecord order) {

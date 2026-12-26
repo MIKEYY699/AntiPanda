@@ -54,11 +54,13 @@ export default function PopularDishes() {
               <div>
                 <h3 className="truncate text-sm font-bold">{dish.name}</h3>
                 <p className="mt-0.5 truncate text-xs text-muted-foreground">{dish.restaurant}</p>
-                <p className="mt-1.5 flex items-center gap-1 text-xs font-semibold">
-                  <Star size={12} className="fill-warning text-warning" />
-                  <span className="tabular">{dish.rating.toFixed(1)}</span>
-                  <span className="font-medium text-muted-foreground">· {dish.orders}</span>
-                </p>
+                {dish.rating > 0 && (
+                  <p className="mt-1.5 flex items-center gap-1 text-xs font-semibold">
+                    <Star size={12} className="fill-warning text-warning" />
+                    <span className="tabular">{dish.rating.toFixed(1)}</span>
+                    {dish.orders && <span className="font-medium text-muted-foreground">· {dish.orders}</span>}
+                  </p>
+                )}
               </div>
               <div className="flex items-baseline gap-2">
                 <span className="text-base font-extrabold tabular">{formatPKR(dish.promoPrice ?? dish.price)}</span>

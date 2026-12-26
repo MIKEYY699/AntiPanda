@@ -10,12 +10,14 @@ import 'app/bindings/initial_binding.dart';
 import 'app/core/theme/app_theme.dart';
 import 'app/routes/app_pages.dart';
 import 'app/routes/app_routes.dart';
+import 'app/services/push_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await GetStorage.init();
   await _initializeSupabase();
   runApp(const DirectBiteApp());
+  PushService.start();
 }
 
 Future<void> _initializeSupabase() async {
