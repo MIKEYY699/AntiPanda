@@ -104,7 +104,7 @@ export default function AddAddressModal({ open, onClose, address = null }: AddAd
             list="known-areas"
             value={form.area}
             onChange={(e) => update('area', e.target.value)}
-            placeholder="Start typing your area"
+            placeholder="Qila Didar Singh"
             className="w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm outline-none transition-all placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/20"
           />
           <datalist id="known-areas">

@@ -3,13 +3,17 @@ import 'dart:async';
 import 'package:get/get.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/utils/app_feedback.dart';
 import '../../../data/models/order.dart';
 import '../../../routes/app_routes.dart';
+import '../../../services/order_service.dart';
 import '../../shell/controllers/shell_controller.dart';
 
 class OrderController extends GetxController {
+  final OrderService _orders = Get.find<OrderService>();
   final Rxn<OrderRecord> order = Rxn<OrderRecord>();
   final RxString status = 'placed'.obs;
+  final RxBool cancelling = false.obs;
   Timer? _pollTimer;
   RealtimeChannel? _statusChannel;
 
@@ -84,6 +88,32 @@ class OrderController extends GetxController {
       final next = response?['status'] as String?;
       if (next != null) status.value = next;
     } catch (_) {}
+  }
+
+  Future<void> cancelOrder() async {
+    final currentOrder = order.value;
+    final orderId = currentOrder?.serverOrderId;
+    if (status.value != 'placed' ||
+        currentOrder == null ||
+        orderId == null ||
+        orderId.isEmpty) {
+      AppFeedback.error('This order can no longer be cancelled.');
+      return;
+    }
+    if (cancelling.value) return;
+
+    cancelling.value = true;
+    try {
+      await _orders.cancelRemoteOrder(orderId);
+      _orders.markCancelled(currentOrder);
+      status.value = 'cancelled';
+      AppFeedback.success('Order cancelled.');
+    } catch (error) {
+      await _refreshStatus(orderId);
+      AppFeedback.error('Could not cancel the order: $error');
+    } finally {
+      cancelling.value = false;
+    }
   }
 
   void goHome() {

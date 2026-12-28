@@ -38,6 +38,7 @@ export default function CheckoutFlow() {
   const [contact, setContact] = useState<ContactDetails>({ name: '', phone: '' });
   const [placing, setPlacing] = useState(false);
   const [placedOrder, setPlacedOrder] = useState<{
+    orderId: string;
     ref: string;
     total: number;
     payment: string;
@@ -102,7 +103,7 @@ export default function CheckoutFlow() {
 
     try {
       // Saved in your database: the restaurant sees it in the owner app straight away.
-      const { reference } = await placeOrder({
+      const { reference, orderId } = await placeOrder({
         restaurantId: venue.id,
         customerName: contact.name.trim(),
         customerPhone: contact.phone.trim(),
@@ -132,6 +133,7 @@ export default function CheckoutFlow() {
       }
 
       setPlacedOrder({
+        orderId,
         ref: reference,
         total: totals.total,
         payment: selectedPayment.label,
@@ -154,6 +156,7 @@ export default function CheckoutFlow() {
   if (placedOrder) {
     return (
       <OrderPlaced
+        orderId={placedOrder.orderId}
         reference={placedOrder.ref}
         total={placedOrder.total}
         paymentLabel={placedOrder.payment}

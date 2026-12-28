@@ -192,6 +192,23 @@ class AppStateService extends GetxService {
     searchQuery.value = '';
   }
 
+  void clearAccountData() {
+    favorites.clear();
+    recent.clear();
+    addresses.clear();
+    selectedAddressId.value = null;
+    searchQuery.value = '';
+    customerName.value = '';
+    customerPhone.value = '';
+
+    _storage.remove(_favoritesKey);
+    _storage.remove(_recentKey);
+    _storage.remove(_addressesKey);
+    _storage.remove(_selectedAddressKey);
+    _storage.remove(_contactNameKey);
+    _storage.remove(_contactPhoneKey);
+  }
+
   void _ensureSelection() {
     if (addresses.isEmpty) {
       selectedAddressId.value = null;

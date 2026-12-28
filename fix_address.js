@@ -34,9 +34,9 @@ function edit(rel, find, replace, label) {
 // ---------- AppStateContext: no demo addresses
 const S = 'components/AppStateContext.tsx';
 edit(S, "import { addresses as seedAddresses, type Address } from '@/lib/mockData';",
-        "import type { Address } from '@/lib/mockData';", 'state: import');
+  "import type { Address } from '@/lib/mockData';", 'state: import');
 edit(S, "const MAX_RECENT = 8;\n",
-`const MAX_RECENT = 8;
+  `const MAX_RECENT = 8;
 
 // Sample addresses that older versions put on every new browser.
 const OLD_DEMO_ADDRESS_IDS = ['addr-001', 'addr-002', 'addr-003'];
@@ -55,12 +55,12 @@ edit(S, "  selectedAddress: Address;\n  selectAddress:", "  selectedAddress: Add
 edit(S, "useState<Address[]>(seedAddresses);", "useState<Address[]>([]);", 'state: start with no addresses');
 edit(S, "useState<string>(seedAddresses[0].id);", "useState<string>('');", 'state: start with nothing selected');
 edit(S,
-`    if (savedAddresses?.addresses?.length) {
+  `    if (savedAddresses?.addresses?.length) {
       setAddresses(savedAddresses.addresses);
       const validId = savedAddresses.addresses.some((a) => a.id === savedAddresses.selectedId);
       setSelectedAddressId(validId ? (savedAddresses.selectedId as string) : savedAddresses.addresses[0].id);
     }`,
-`    // Drop the old sample addresses, keep only addresses the customer added.
+  `    // Drop the old sample addresses, keep only addresses the customer added.
     const realAddresses = (savedAddresses?.addresses ?? []).filter((a) => !OLD_DEMO_ADDRESS_IDS.includes(a.id));
     if (realAddresses.length) {
       setAddresses(realAddresses);
@@ -68,53 +68,53 @@ edit(S,
       setSelectedAddressId(validId ? (savedAddresses?.selectedId as string) : realAddresses[0].id);
     }`, 'state: remove old sample addresses');
 edit(S, "addresses.find((a) => a.id === selectedAddressId) ?? addresses[0],",
-        "addresses.find((a) => a.id === selectedAddressId) ?? addresses[0] ?? NO_ADDRESS,", 'state: fallback when none');
+  "addresses.find((a) => a.id === selectedAddressId) ?? addresses[0] ?? NO_ADDRESS,", 'state: fallback when none');
 edit(S, "    () => ({\n      addresses,\n      selectedAddress,",
-        "    () => ({\n      addresses,\n      hasAddress: addresses.length > 0,\n      selectedAddress,", 'state: hasAddress');
+  "    () => ({\n      addresses,\n      hasAddress: addresses.length > 0,\n      selectedAddress,", 'state: hasAddress');
 
 // ---------- Home page address bar
 const B = 'app/components/AddressSearchBar.tsx';
 edit(B, "const { addresses, selectedAddress, selectAddress, searchQuery, setSearchQuery } = useAppState();",
-        "const { addresses, hasAddress, selectedAddress, selectAddress, searchQuery, setSearchQuery } = useAppState();", 'bar: hasAddress');
+  "const { addresses, hasAddress, selectedAddress, selectAddress, searchQuery, setSearchQuery } = useAppState();", 'bar: hasAddress');
 edit(B, "const areaLabel = selectedAddress.area.split(',')[0];",
-        "const areaLabel = selectedAddress.area.split(',')[0] || 'your area';", 'bar: area text');
+  "const areaLabel = selectedAddress.area.split(',')[0] || 'your area';", 'bar: area text');
 edit(B, "Deliver to · {selectedAddress.label}</span>",
-        "{hasAddress ? `Deliver to · ${selectedAddress.label}` : 'Delivery address'}</span>", 'bar: label');
+  "{hasAddress ? `Deliver to · ${selectedAddress.label}` : 'Delivery address'}</span>", 'bar: label');
 edit(B, "placeholder=\"Search restaurants, dishes or cuisines — try “smash burger” or “halwa puri”\"",
-        "placeholder=\"Search restaurants, dishes or cuisines\"", 'bar: search hint');
+  "placeholder=\"Search restaurants, dishes or cuisines\"", 'bar: search hint');
 
 // ---------- Restaurants heading
 edit('app/components/DiscoveryBoard.tsx', "const areaLabel = selectedAddress.area.split(',')[0];",
-     "const areaLabel = selectedAddress.area.split(',')[0] || 'your area';", 'discovery: area text');
+  "const areaLabel = selectedAddress.area.split(',')[0] || 'your area';", 'discovery: area text');
 
 // ---------- Top bar pill
 edit('components/Topbar.tsx', "const { selectedAddress } = useAppState();",
-     "const { selectedAddress, hasAddress } = useAppState();", 'topbar: hasAddress');
+  "const { selectedAddress, hasAddress } = useAppState();", 'topbar: hasAddress');
 edit('components/Topbar.tsx', "              Delivering to {areaLabel}\n",
-     "              {hasAddress ? `Delivering to ${areaLabel}` : 'Add delivery address'}\n", 'topbar: pill text');
+  "              {hasAddress ? `Delivering to ${areaLabel}` : 'Add delivery address'}\n", 'topbar: pill text');
 
 // ---------- Checkout
 const C = 'app/cart-and-checkout/components/CheckoutFlow.tsx';
 edit(C, "const { selectedAddress } = useAppState();", "const { selectedAddress, hasAddress } = useAppState();", 'checkout: hasAddress');
 edit(C, "const outOfZone = !venue || !venue.zones.some((z) => selectedAddress.area.toLowerCase().startsWith(z.toLowerCase()));",
-        "const outOfZone =\n    hasAddress && (!venue || !venue.zones.some((z) => selectedAddress.area.toLowerCase().startsWith(z.toLowerCase())));", 'checkout: zone check');
+  "const outOfZone =\n    hasAddress && (!venue || !venue.zones.some((z) => selectedAddress.area.toLowerCase().startsWith(z.toLowerCase())));", 'checkout: zone check');
 edit(C, "lines.length > 0 && !!venue && !belowMinimum && !outOfZone",
-        "lines.length > 0 && !!venue && hasAddress && !belowMinimum && !outOfZone", 'checkout: address required');
+  "lines.length > 0 && !!venue && hasAddress && !belowMinimum && !outOfZone", 'checkout: address required');
 edit(C, "          outOfZone={outOfZone}\n          paymentUnavailable=",
-        "          outOfZone={outOfZone}\n          noAddress={!hasAddress}\n          paymentUnavailable=", 'checkout: pass noAddress');
+  "          outOfZone={outOfZone}\n          noAddress={!hasAddress}\n          paymentUnavailable=", 'checkout: pass noAddress');
 const O = 'app/cart-and-checkout/components/OrderSummary.tsx';
 edit(O, "  outOfZone: boolean;\n  paymentUnavailable: boolean;", "  outOfZone: boolean;\n  noAddress?: boolean;\n  paymentUnavailable: boolean;", 'summary: prop type');
 edit(O, "  outOfZone,\n  paymentUnavailable,\n  paymentLabel,\n  canPlace,\n  onPlace,\n}: OrderSummaryProps)",
-        "  outOfZone,\n  noAddress = false,\n  paymentUnavailable,\n  paymentLabel,\n  canPlace,\n  onPlace,\n}: OrderSummaryProps)", 'summary: prop');
+  "  outOfZone,\n  noAddress = false,\n  paymentUnavailable,\n  paymentLabel,\n  canPlace,\n  onPlace,\n}: OrderSummaryProps)", 'summary: prop');
 edit(O, "    : outOfZone\n      ? 'Choose an address inside the delivery zone'",
-        "    : noAddress\n      ? 'Add a delivery address to continue'\n      : outOfZone\n      ? 'Choose an address inside the delivery zone'", 'summary: message');
+  "    : noAddress\n      ? 'Add a delivery address to continue'\n      : outOfZone\n      ? 'Choose an address inside the delivery zone'", 'summary: message');
 
 // ---------- Address list in checkout
 const P = 'app/cart-and-checkout/components/AddressPicker.tsx';
 edit(P, "const { addresses, selectedAddress, selectAddress } = useAppState();",
-        "const { addresses, hasAddress, selectedAddress, selectAddress } = useAppState();", 'picker: hasAddress');
+  "const { addresses, hasAddress, selectedAddress, selectAddress } = useAppState();", 'picker: hasAddress');
 edit(P, "      {outOfZone ? (\n",
-`      {!hasAddress ? (
+  `      {!hasAddress ? (
         <div className="fade-in mt-4 flex items-start gap-3 rounded-xl bg-muted p-4 text-sm">
           <MapPin size={18} className="mt-0.5 shrink-0 text-primary" />
           <div>
@@ -128,7 +128,7 @@ edit(P, "      {outOfZone ? (\n",
 `, 'picker: empty message');
 
 // ---------- Add-address form text
-edit('components/AddAddressModal.tsx', "placeholder=\"e.g. Gulberg III, Lahore\"", "placeholder=\"Start typing your area\"", 'form: area hint');
+edit('components/AddAddressModal.tsx', "placeholder=\"e.g. Gulberg III, Lahore\"", "placeholder=\"Qila Didar Singh\"", 'form: area hint');
 edit('components/AddAddressModal.tsx', "placeholder=\"Home, Office, Ammi's house…\"", "placeholder=\"Home, Office…\"", 'form: name hint');
 
 // ---------- Page description

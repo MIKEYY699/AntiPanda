@@ -118,7 +118,7 @@ class OrderSummaryCard extends StatelessWidget {
                   const Icon(
                     Icons.info_outline_rounded,
                     size: 16,
-                    color: Color(0xFF8A6410),
+                    color: AppColors.warning,
                   ),
                   const SizedBox(width: 7),
                   Expanded(
@@ -128,7 +128,7 @@ class OrderSummaryCard extends StatelessWidget {
                         fontSize: 10.5,
                         height: 1.4,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF8A6410),
+                        color: AppColors.warning,
                       ),
                     ),
                   ),

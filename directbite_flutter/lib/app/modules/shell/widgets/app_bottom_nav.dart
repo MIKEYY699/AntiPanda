@@ -23,7 +23,7 @@ class AppBottomNav extends StatelessWidget {
       child: Center(
         heightFactor: 1,
         child: SizedBox(
-          width: 340,
+          width: 390,
           child: DecoratedBox(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(24),
@@ -86,6 +86,13 @@ class AppBottomNav extends StatelessWidget {
                         label: 'Orders',
                         selected: currentIndex == 3,
                         onTap: () => onTap(3),
+                      ),
+                      _NavItem(
+                        icon: Icons.person_outline_rounded,
+                        activeIcon: Icons.person_rounded,
+                        label: 'Account',
+                        selected: currentIndex == 4,
+                        onTap: () => onTap(4),
                       ),
                     ],
                   ),

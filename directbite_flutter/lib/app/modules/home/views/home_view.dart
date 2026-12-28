@@ -9,12 +9,59 @@ import '../../../shared/widgets/app_top_bar.dart';
 import '../controllers/home_controller.dart';
 import '../widgets/category_strip.dart';
 import '../widgets/deals_section.dart';
+import '../widgets/filter_bar.dart';
 import '../widgets/home_header.dart';
+import '../widgets/home_hero_carousel.dart';
 import '../widgets/home_skeleton.dart';
+import '../widgets/popular_dishes.dart';
+import '../widgets/recent_favorites.dart';
 import '../widgets/restaurant_collection.dart';
 
-class HomeView extends StatelessWidget {
+class HomeView extends StatefulWidget {
   const HomeView({super.key});
+
+  @override
+  State<HomeView> createState() => _HomeViewState();
+}
+
+class _HomeViewState extends State<HomeView> {
+  final DraggableScrollableController _sheetController =
+      DraggableScrollableController();
+  final ValueNotifier<double> _heroVisibility = ValueNotifier<double>(1);
+  double _minSheet = 0.72;
+
+  @override
+  void initState() {
+    super.initState();
+    _sheetController.addListener(_handleSheetExtent);
+  }
+
+  @override
+  void dispose() {
+    _sheetController.removeListener(_handleSheetExtent);
+    _sheetController.dispose();
+    _heroVisibility.dispose();
+    super.dispose();
+  }
+
+  double _progressFromExtent(double extent) {
+    final span = (1.0 - _minSheet).clamp(0.01, 1.0);
+    return ((extent - _minSheet) / span).clamp(0.0, 1.0).toDouble();
+  }
+
+  void _setHeroVisibility(double progress) {
+    final next = (1 - Curves.ease.transform(progress))
+        .clamp(0.0, 1.0)
+        .toDouble();
+    if ((next - _heroVisibility.value).abs() < 0.01) return;
+    _heroVisibility.value = next;
+  }
+
+  void _handleSheetExtent() {
+    if (!_sheetController.isAttached) return;
+    final progress = _progressFromExtent(_sheetController.size);
+    _setHeroVisibility(progress);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -57,79 +104,215 @@ class HomeView extends StatelessWidget {
             );
           }
 
-          return Column(
+          return Stack(
             children: [
-              const _HomeTop(),
-              Expanded(
-                child: Align(
-                  alignment: Alignment.topCenter,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 1180),
-                    child: RefreshIndicator(
-                      onRefresh: controller.reload,
-                      color: AppColors.primary,
-                      backgroundColor: AppColors.card,
-                      child: CustomScrollView(
-                        key: const PageStorageKey<String>('home-scroll'),
-                        physics: const BouncingScrollPhysics(
-                          parent: AlwaysScrollableScrollPhysics(),
-                        ),
-                        slivers: [
-                          SliverToBoxAdapter(
-                            child: HomeHeader(controller: controller),
-                          ),
-                          const SliverToBoxAdapter(
-                            child: SizedBox(height: 20),
-                          ),
-                          SliverToBoxAdapter(
-                            child: DealsSection(controller: controller),
-                          ),
-                          const SliverToBoxAdapter(
-                            child: SizedBox(height: 22),
-                          ),
-                          SliverToBoxAdapter(
-                            child: CategoryStrip(controller: controller),
-                          ),
-                          const SliverToBoxAdapter(
-                            child: SizedBox(height: 18),
-                          ),
-                          SliverToBoxAdapter(
-                            child: Padding(
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 16),
-                              child: SectionHeader(
-                                title: 'All restaurants',
-                                subtitle: 'Top picks near you',
-                                actionLabel: 'See all',
-                                onAction: controller.goToBrowse,
-                              ),
-                            ),
-                          ),
-                          const SliverToBoxAdapter(
-                            child: SizedBox(height: 10),
-                          ),
-                          SliverPadding(
-                            padding:
-                                const EdgeInsets.symmetric(horizontal: 16),
-                            sliver: SliverToBoxAdapter(
-                              child: Obx(
-                                () => RestaurantCollection(
-                                  restaurants: controller.visibleRestaurants,
-                                  controller: controller,
-                                  heroPrefix: 'home',
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SliverToBoxAdapter(child: AppFooter()),
-                          const SliverToBoxAdapter(
-                            child: SizedBox(height: 24),
-                          ),
-                        ],
-                      ),
-                    ),
+              // Soft tint behind the app bar and hero.
+              Container(
+                height: 260,
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0xFFFBE7DF), AppColors.background],
                   ),
                 ),
+              ),
+              Column(
+                children: [
+                  const _HomeTop(),
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final bodyHeight = constraints.maxHeight;
+                        final desiredGap = (bodyHeight * 0.28)
+                            .clamp(190.0, 230.0)
+                            .toDouble();
+                        _minSheet = ((bodyHeight - desiredGap) / bodyHeight)
+                            .clamp(0.60, 0.82)
+                            .toDouble();
+                        final heroGap = bodyHeight * (1 - _minSheet);
+
+                        return Stack(
+                          children: [
+                            Positioned(
+                              top: 0,
+                              left: 0,
+                              right: 0,
+                              height: heroGap,
+                              child: ValueListenableBuilder<double>(
+                                valueListenable: _heroVisibility,
+                                builder: (context, visibility, _) {
+                                  return HomeHeroCarousel(
+                                    visibility: visibility,
+                                    bannerHeight: (heroGap - 18)
+                                        .clamp(150.0, 220.0)
+                                        .toDouble(),
+                                  );
+                                },
+                              ),
+                            ),
+                            Positioned.fill(
+                              child: DraggableScrollableSheet(
+                                controller: _sheetController,
+                                initialChildSize: _minSheet,
+                                minChildSize: _minSheet,
+                                maxChildSize: 1.0,
+                                snap: false,
+                                builder: (context, scrollController) {
+                                  return Container(
+                                    decoration: const BoxDecoration(
+                                      color: AppColors.background,
+                                      borderRadius: BorderRadius.vertical(
+                                        top: Radius.circular(26),
+                                      ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Color(0x12000000),
+                                          blurRadius: 18,
+                                          offset: Offset(0, -4),
+                                        ),
+                                      ],
+                                    ),
+                                    child: ClipRRect(
+                                      borderRadius: const BorderRadius.vertical(
+                                        top: Radius.circular(26),
+                                      ),
+                                      child: RefreshIndicator(
+                                        onRefresh: controller.reload,
+                                        color: AppColors.primary,
+                                        backgroundColor: AppColors.card,
+                                        child: CustomScrollView(
+                                          controller: scrollController,
+                                          key: const PageStorageKey<String>(
+                                            'home-scroll',
+                                          ),
+                                          physics: const BouncingScrollPhysics(
+                                            parent:
+                                                AlwaysScrollableScrollPhysics(),
+                                          ),
+                                          slivers: [
+                                            SliverToBoxAdapter(
+                                              child: Center(
+                                                child: Container(
+                                                  margin: const EdgeInsets.only(
+                                                    top: 10,
+                                                    bottom: 2,
+                                                  ),
+                                                  width: 42,
+                                                  height: 5,
+                                                  decoration: BoxDecoration(
+                                                    color: AppColors.border,
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          999,
+                                                        ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                            SliverToBoxAdapter(
+                                              child: HomeHeader(
+                                                controller: controller,
+                                              ),
+                                            ),
+                                            const SliverToBoxAdapter(
+                                              child: SizedBox(height: 20),
+                                            ),
+                                            SliverToBoxAdapter(
+                                              child: DealsSection(
+                                                controller: controller,
+                                              ),
+                                            ),
+                                            const SliverToBoxAdapter(
+                                              child: SizedBox(height: 22),
+                                            ),
+                                            SliverToBoxAdapter(
+                                              child: CategoryStrip(
+                                                controller: controller,
+                                              ),
+                                            ),
+                                            const SliverToBoxAdapter(
+                                              child: SizedBox(height: 18),
+                                            ),
+                                            SliverToBoxAdapter(
+                                              child: FilterBar(
+                                                controller: controller,
+                                              ),
+                                            ),
+                                            SliverToBoxAdapter(
+                                              child: Padding(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 16,
+                                                    ),
+                                                child: SectionHeader(
+                                                  title: 'All restaurants',
+                                                  subtitle:
+                                                      controller
+                                                          .hasActiveFilters
+                                                      ? 'Filtered by your selection'
+                                                      : 'Top picks near you',
+                                                  actionLabel: 'See all',
+                                                  onAction:
+                                                      controller.goToBrowse,
+                                                ),
+                                              ),
+                                            ),
+                                            const SliverToBoxAdapter(
+                                              child: SizedBox(height: 10),
+                                            ),
+                                            SliverPadding(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 16,
+                                                  ),
+                                              sliver: SliverToBoxAdapter(
+                                                child: Obx(
+                                                  () => RestaurantCollection(
+                                                    restaurants: controller
+                                                        .visibleRestaurants,
+                                                    controller: controller,
+                                                    heroPrefix: 'home',
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                            const SliverToBoxAdapter(
+                                              child: SizedBox(height: 26),
+                                            ),
+                                            SliverToBoxAdapter(
+                                              child: PopularDishes(
+                                                controller: controller,
+                                              ),
+                                            ),
+                                            const SliverToBoxAdapter(
+                                              child: SizedBox(height: 26),
+                                            ),
+                                            SliverToBoxAdapter(
+                                              child: RecentFavorites(
+                                                controller: controller,
+                                              ),
+                                            ),
+                                            const SliverToBoxAdapter(
+                                              child: AppFooter(),
+                                            ),
+                                            const SliverToBoxAdapter(
+                                              child: SizedBox(height: 24),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                ],
               ),
             ],
           );

@@ -154,6 +154,33 @@ class OrderService extends GetxService {
     _persist();
   }
 
+  void markCancelled(OrderRecord order) {
+    final index = orders.indexWhere(
+      (item) => item.reference == order.reference,
+    );
+    if (index < 0) return;
+    orders[index] = orders[index].copyWith(status: 'cancelled');
+    _persist();
+  }
+
+  Future<void> cancelRemoteOrder(String orderId) async {
+    try {
+      await Supabase.instance.client.rpc(
+        'cancel_customer_order',
+        params: {'p_order_id': orderId},
+      );
+    } on PostgrestException catch (error) {
+      if (error.code == 'PGRST202' ||
+          (error.code == '42703' && error.message.contains('customer_id'))) {
+        throw StateError(
+          'Order cancellation is not fully configured on the server yet. '
+          'Run the latest customer_order_cancellation_migration.sql in the Supabase SQL Editor, then try again.',
+        );
+      }
+      rethrow;
+    }
+  }
+
   /// Saves the rating in the database first, then remembers it on this phone.
   Future<bool> submitReview(
     OrderRecord order, {

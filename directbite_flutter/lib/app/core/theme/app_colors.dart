@@ -26,8 +26,8 @@ class AppColors {
   static const success = Color(0xFF2F7D4F);
   static const successSoft = Color(0xFFE3F2E8);
 
-  static const warning = Color(0xFFE0A526);
-  static const warningSoft = Color(0xFFFDF3D8);
+  static const warning = Color(0xFFA86400);
+  static const warningSoft = Color(0xFFFBF1E0);
 
   static const destructive = Color(0xFFB3261E);
   static const destructiveSoft = Color(0xFFFBE5E3);

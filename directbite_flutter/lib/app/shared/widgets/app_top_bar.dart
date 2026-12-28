@@ -5,11 +5,10 @@ import '../../core/theme/app_colors.dart';
 import '../../core/utils/app_sheets.dart';
 import '../../core/widgets/count_badge.dart';
 import '../../core/widgets/icon_action_button.dart';
-import '../../routes/app_routes.dart';
 import '../../services/app_state_service.dart';
 import '../../services/notification_service.dart';
-import '../../services/order_service.dart';
 import '../sheets/address_sheet.dart';
+import '../sheets/favorites_sheet.dart';
 import '../sheets/notifications_sheet.dart';
 
 class AppTopBar extends StatelessWidget {
@@ -20,7 +19,7 @@ class AppTopBar extends StatelessWidget {
     this.showBrand = true,
     this.showAddress = false,
     this.showNotifications = true,
-    this.showOrders = true,
+    this.showFavorites = true,
     this.onBack,
     this.trailing,
     this.padding = const EdgeInsets.fromLTRB(16, 10, 16, 6),
@@ -31,7 +30,7 @@ class AppTopBar extends StatelessWidget {
   final bool showBrand;
   final bool showAddress;
   final bool showNotifications;
-  final bool showOrders;
+  final bool showFavorites;
   final VoidCallback? onBack;
   final Widget? trailing;
   final EdgeInsetsGeometry padding;
@@ -83,42 +82,23 @@ class AppTopBar extends StatelessWidget {
               else if (!showAddress)
                 const Spacer(),
               if (trailing != null) ...[const SizedBox(width: 6), trailing!],
-              if (showOrders) ...[
+              if (showFavorites) ...[
                 const SizedBox(width: 4),
                 Obx(() {
-                  final orderService = Get.find<OrderService>();
-                  final count = orderService.orders.length;
-                  final pendingReview = orderService.hasPendingReview;
+                  final count = Get.find<AppStateService>().favorites.length;
                   return Stack(
                     clipBehavior: Clip.none,
                     children: [
                       IconActionButton(
-                        icon: Icons.receipt_long_outlined,
-                        onTap: () => Get.toNamed(AppRoutes.orders),
-                        tooltip: 'My orders',
+                        icon: Icons.favorite_border_rounded,
+                        onTap: () => AppSheets.show(const FavoritesSheet()),
+                        tooltip: 'Favourites',
                       ),
                       if (count > 0)
                         Positioned(
                           top: -2,
                           right: -2,
                           child: CountBadge(count),
-                        ),
-                      if (pendingReview)
-                        Positioned(
-                          bottom: -1,
-                          right: -1,
-                          child: Container(
-                            width: 9,
-                            height: 9,
-                            decoration: BoxDecoration(
-                              color: AppColors.warning,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: AppColors.card,
-                                width: 1.5,
-                              ),
-                            ),
-                          ),
                         ),
                     ],
                   );
@@ -160,6 +140,7 @@ class _Brand extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final appState = Get.find<AppStateService>();
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -184,37 +165,72 @@ class _Brand extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        const Flexible(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'DirectBite',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 15,
-                  height: 1.1,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.5,
-                  color: AppColors.foreground,
-                ),
+        Flexible(
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: () => AppSheets.show(const AddressSheet()),
+              borderRadius: BorderRadius.circular(8),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Obx(() {
+                  final address = appState.selectedAddress;
+                  final label = address == null
+                      ? 'Set your location'
+                      : '${address.label} • ${address.line}';
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'DirectBite',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 15,
+                          height: 1.1,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.5,
+                          color: AppColors.foreground,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.location_on_rounded,
+                            size: 12,
+                            color: AppColors.primary,
+                          ),
+                          const SizedBox(width: 3),
+                          Flexible(
+                            child: Text(
+                              label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 9.5,
+                                height: 1.2,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.1,
+                                color: AppColors.mutedForeground,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 2),
+                          const Icon(
+                            Icons.keyboard_arrow_down_rounded,
+                            size: 14,
+                            color: AppColors.mutedForeground,
+                          ),
+                        ],
+                      ),
+                    ],
+                  );
+                }),
               ),
-              SizedBox(height: 2),
-              Text(
-                'Food delivery',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 9,
-                  height: 1.1,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.2,
-                  color: AppColors.mutedForeground,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ],

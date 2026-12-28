@@ -1,11 +1,12 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { ChevronDown, ClipboardList, RefreshCw, Star } from 'lucide-react';
+import { ChevronDown, ClipboardList, RefreshCw, Star, XCircle } from 'lucide-react';
 import EmptyState from '@/components/ui/EmptyState';
 import { useCatalog } from '@/components/CatalogContext';
 import { supabase } from '@/lib/supabase';
 import { formatPKR } from '@/lib/mockData';
+import { cancelOrder as cancelRemoteOrder } from '@/lib/orders';
 
 interface OrderLine {
   id: string;
@@ -27,7 +28,6 @@ interface OrderRow {
   rating?: number | null;
   reviewComment?: string | null;
 }
-
 
 const STATUS_LABEL: Record<string, string> = {
   placed: 'Waiting for restaurant',
@@ -59,7 +59,12 @@ const STATUS_PROGRESS: Record<string, number> = {
 function formatDate(value: string): string {
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleString('en-PK', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  return d.toLocaleString('en-PK', {
+    day: 'numeric',
+    month: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
 }
 
 export default function MyOrders() {
@@ -69,6 +74,8 @@ export default function MyOrders() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [submittingReview, setSubmittingReview] = useState<string | null>(null);
   const [reviewError, setReviewError] = useState<string | null>(null);
+  const [cancellingOrderId, setCancellingOrderId] = useState<string | null>(null);
+  const [cancelError, setCancelError] = useState<{ orderId: string; message: string } | null>(null);
 
   const load = useCallback(async () => {
     // Only look at orders if this browser already has a guest session (it gets one when ordering).
@@ -79,7 +86,9 @@ export default function MyOrders() {
     }
     const { data, error: loadError } = await supabase
       .from('orders')
-      .select('id, reference, restaurant_id, status, total, payment_method, delivery_address, placed_at, order_items(id, name, quantity, line_total)')
+      .select(
+        'id, reference, restaurant_id, status, total, payment_method, delivery_address, placed_at, order_items(id, name, quantity, line_total)'
+      )
       .order('placed_at', { ascending: false })
       .limit(50);
     if (loadError) {
@@ -101,11 +110,13 @@ export default function MyOrders() {
             { rating: Number(review.rating), comment: review.comment as string | null },
           ])
         );
-        setOrders(rows.map((row) => ({
-          ...row,
-          rating: reviewByOrder.get(row.id)?.rating,
-          reviewComment: reviewByOrder.get(row.id)?.comment,
-        })));
+        setOrders(
+          rows.map((row) => ({
+            ...row,
+            rating: reviewByOrder.get(row.id)?.rating,
+            reviewComment: reviewByOrder.get(row.id)?.comment,
+          }))
+        );
         return;
       }
     } catch {
@@ -141,13 +152,44 @@ export default function MyOrders() {
         p_comment: null,
       });
       if (reviewError) throw reviewError;
-      setOrders((current) =>
-        current?.map((row) => row.id === order.id ? { ...row, rating } : row) ?? current
+      setOrders(
+        (current) =>
+          current?.map((row) => (row.id === order.id ? { ...row, rating } : row)) ?? current
       );
     } catch (error) {
       setReviewError(error instanceof Error ? error.message : 'Could not save the review.');
     } finally {
       setSubmittingReview(null);
+    }
+  };
+
+  const cancelOrder = async (order: OrderRow) => {
+    if (!window.confirm(`Cancel your order from ${restaurantName(order.restaurant_id)}?`)) return;
+    setCancellingOrderId(order.id);
+    setCancelError(null);
+    try {
+      await cancelRemoteOrder(order.id);
+      setOrders(
+        (current) =>
+          current?.map((row) => (row.id === order.id ? { ...row, status: 'cancelled' } : row)) ??
+          current
+      );
+    } catch (error) {
+      setCancelError({
+        orderId: order.id,
+        message: error instanceof Error ? error.message : 'Could not cancel the order.',
+      });
+      try {
+        await load();
+      } catch (refreshError) {
+        setError(
+          refreshError instanceof Error
+            ? `Could not refresh order status: ${refreshError.message}`
+            : 'Could not refresh order status.'
+        );
+      }
+    } finally {
+      setCancellingOrderId(null);
     }
   };
 
@@ -172,7 +214,9 @@ export default function MyOrders() {
       )}
 
       {orders === null && !error && (
-        <p className="py-10 text-center text-sm font-semibold text-muted-foreground">Loading your orders…</p>
+        <p className="py-10 text-center text-sm font-semibold text-muted-foreground">
+          Loading your orders…
+        </p>
       )}
 
       {orders !== null && orders.length === 0 && !error && (
@@ -199,7 +243,9 @@ export default function MyOrders() {
                 aria-expanded={open}
               >
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-extrabold">{restaurantName(o.restaurant_id)}</p>
+                  <p className="truncate text-sm font-extrabold">
+                    {restaurantName(o.restaurant_id)}
+                  </p>
                   <p className="text-xs text-muted-foreground">
                     {o.reference} · {formatDate(o.placed_at)}
                   </p>
@@ -229,6 +275,29 @@ export default function MyOrders() {
                 </div>
               )}
 
+              {o.status === 'placed' && (
+                <div className="mx-4 mb-4">
+                  <button
+                    type="button"
+                    disabled={cancellingOrderId !== null}
+                    onClick={() => cancelOrder(o)}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-destructive/40 px-3.5 py-2 text-xs font-bold text-destructive transition-colors hover:bg-destructive/10 disabled:cursor-wait disabled:opacity-60"
+                  >
+                    {cancellingOrderId === o.id ? (
+                      <RefreshCw size={13} className="animate-spin" />
+                    ) : (
+                      <XCircle size={14} />
+                    )}
+                    Cancel order
+                  </button>
+                  {cancelError?.orderId === o.id && (
+                    <p className="mt-2 text-xs font-semibold text-destructive" role="alert">
+                      {cancelError.message}
+                    </p>
+                  )}
+                </div>
+              )}
+
               {open && (
                 <div className="space-y-3 border-t border-border bg-muted/40 p-4 text-sm">
                   <ul className="space-y-1.5">
@@ -242,7 +311,8 @@ export default function MyOrders() {
                     ))}
                   </ul>
                   <p className="text-xs text-muted-foreground">
-                    <span className="font-bold text-foreground">Delivering to:</span> {o.delivery_address}
+                    <span className="font-bold text-foreground">Delivering to:</span>{' '}
+                    {o.delivery_address}
                   </p>
                   <p className="text-xs text-muted-foreground">
                     <span className="font-bold text-foreground">Payment:</span> {o.payment_method}
@@ -256,7 +326,9 @@ export default function MyOrders() {
                             <Star
                               key={rating}
                               size={15}
-                              className={rating <= o.rating! ? 'fill-warning text-warning' : 'text-border'}
+                              className={
+                                rating <= o.rating! ? 'fill-warning text-warning' : 'text-border'
+                              }
                             />
                           ))}
                         </div>

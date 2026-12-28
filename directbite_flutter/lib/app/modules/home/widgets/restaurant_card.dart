@@ -159,7 +159,7 @@ class RestaurantCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _titleRow(context, showFavorite: true),
+                  _titleRow(context),
                   const SizedBox(height: 3),
                   Text(
                     restaurant.cuisinesText,

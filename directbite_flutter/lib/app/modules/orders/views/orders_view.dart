@@ -9,6 +9,7 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../data/models/order.dart';
+import '../../../routes/app_routes.dart';
 import '../../../shared/widgets/app_top_bar.dart';
 import '../../shell/controllers/shell_controller.dart';
 import '../controllers/orders_controller.dart';
@@ -36,7 +37,7 @@ class OrdersView extends StatelessWidget {
                   showBrand: false,
                   showAddress: false,
                   showNotifications: false,
-                  onBack: Get.back,
+                  onBack: _handleBack,
                   trailing: Obx(() {
                     return Row(
                       mainAxisSize: MainAxisSize.min,
@@ -83,11 +84,13 @@ class OrdersView extends StatelessWidget {
                           message: 'Orders linked to this device appear here and update as the restaurant changes their status.',
                           actionLabel: 'Browse restaurants',
                           onAction: () {
-                            Get.back();
                             if (Get.isRegistered<ShellController>()) {
                               Get.find<ShellController>().changeTab(
                                 ShellController.browseTab,
                               );
+                            }
+                            if (Get.currentRoute == AppRoutes.orders) {
+                              Get.back();
                             }
                           },
                         ),
@@ -105,7 +108,14 @@ class OrdersView extends StatelessWidget {
                     return Center(
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 860),
-                        child: _OrderCard(order: order, controller: controller),
+                        child: _OrderCard(
+                          key: ValueKey(order.serverOrderId ?? order.reference),
+                          order: order,
+                          controller: controller,
+                          initiallyExpanded:
+                              order.serverOrderId ==
+                              controller.focusedOrderId.value,
+                        ),
                       ),
                     );
                   },
@@ -116,6 +126,16 @@ class OrdersView extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  void _handleBack() {
+    if (Get.currentRoute == AppRoutes.orders) {
+      Get.back();
+    } else if (Get.isRegistered<ShellController>()) {
+      Get.find<ShellController>().goHome();
+    } else {
+      Get.back();
+    }
   }
 
   void _confirmClear(OrdersController controller) {
@@ -130,16 +150,36 @@ class OrdersView extends StatelessWidget {
 }
 
 class _OrderCard extends StatefulWidget {
-  const _OrderCard({required this.order, required this.controller});
+  const _OrderCard({
+    super.key,
+    required this.order,
+    required this.controller,
+    this.initiallyExpanded = false,
+  });
   final OrderRecord order;
   final OrdersController controller;
+  final bool initiallyExpanded;
 
   @override
   State<_OrderCard> createState() => _OrderCardState();
 }
 
 class _OrderCardState extends State<_OrderCard> {
-  bool _expanded = false;
+  late bool _expanded;
+
+  @override
+  void initState() {
+    super.initState();
+    _expanded = widget.initiallyExpanded;
+  }
+
+  @override
+  void didUpdateWidget(covariant _OrderCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initiallyExpanded && !oldWidget.initiallyExpanded) {
+      _expanded = true;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -324,9 +364,49 @@ class _OrderCardState extends State<_OrderCard> {
             const SizedBox(height: 10),
             _ReviewThanks(rating: order.rating!),
           ],
+          if (order.status == 'placed' &&
+              order.serverOrderId?.isNotEmpty == true) ...[
+            const SizedBox(height: 8),
+            _cancelOrderButton(order, controller),
+          ],
         ],
       ),
     );
+  }
+
+  Widget _cancelOrderButton(OrderRecord order, OrdersController controller) {
+    final orderId = order.serverOrderId!;
+    return Obx(() {
+      final isCancelling = controller.cancellingOrderId.value == orderId;
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          onPressed: controller.cancellingOrderId.value != null
+              ? null
+              : () => AppDialogs.confirm(
+                  title: 'Cancel this order?',
+                  message: 'You can cancel only while the restaurant is still reviewing it.',
+                  confirmLabel: 'Cancel order',
+                  buttonColor: AppColors.destructive,
+                  onConfirm: () => controller.cancelOrder(order),
+                ),
+          style: TextButton.styleFrom(
+            foregroundColor: AppColors.destructive,
+            padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 4),
+            minimumSize: Size.zero,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          icon: isCancelling
+              ? const SizedBox(
+                  width: 15,
+                  height: 15,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.cancel_outlined, size: 16),
+          label: const Text('Cancel order'),
+        ),
+      );
+    });
   }
 
   Widget _pill(IconData icon, String label) {
@@ -396,7 +476,7 @@ class _StatusProgress extends StatelessWidget {
           borderRadius: BorderRadius.circular(10),
         ),
         child: const Text(
-          'Cancelled by the restaurant',
+          'This order is cancelled.',
           style: TextStyle(
             fontSize: 10,
             fontWeight: FontWeight.w800,
@@ -488,6 +568,23 @@ class _ReviewPrompt extends StatefulWidget {
 
 class _ReviewPromptState extends State<_ReviewPrompt> {
   int _selected = 0;
+  bool _submitting = false;
+
+  Future<void> _submit() async {
+    if (_selected == 0 || _submitting) return;
+    setState(() => _submitting = true);
+    final saved = await widget.controller.submitReview(
+      widget.order,
+      rating: _selected,
+    );
+    if (!mounted) return;
+    setState(() => _submitting = false);
+    AppFeedback.success(
+      saved
+          ? 'Thanks for your feedback!'
+          : 'Could not save your rating. Please try again.',
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -558,17 +655,7 @@ class _ReviewPromptState extends State<_ReviewPrompt> {
                 ),
               const Spacer(),
               FilledButton(
-                onPressed: _selected == 0
-                    ? null
-                    : () {
-                        widget.controller
-                            .submitReview(widget.order, rating: _selected)
-                            .then((saved) {
-                              AppFeedback.success(
-                                saved ? 'Thanks for your feedback!' : 'Could not save your rating. Please try again.',
-                              );
-                            });
-                      },
+                onPressed: _selected == 0 || _submitting ? null : _submit,
                 style: FilledButton.styleFrom(
                   minimumSize: const Size(0, 36),
                   padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -577,7 +664,16 @@ class _ReviewPromptState extends State<_ReviewPrompt> {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                child: const Text('Submit'),
+                child: _submitting
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Text('Submit'),
               ),
             ],
           ),

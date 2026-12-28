@@ -22,7 +22,7 @@ class StatusPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final (background, foreground) = switch (tone) {
       StatusTone.success => (AppColors.successSoft, AppColors.success),
-      StatusTone.warning => (AppColors.warningSoft, const Color(0xFF8A6410)),
+      StatusTone.warning => (AppColors.warningSoft, AppColors.warning),
       StatusTone.danger => (AppColors.destructiveSoft, AppColors.destructive),
       StatusTone.primary => (AppColors.primarySoft, AppColors.primary),
       StatusTone.accent => (AppColors.accentSoft, AppColors.accent),

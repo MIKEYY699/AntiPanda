@@ -169,7 +169,7 @@ class _AddAddressSheetState extends State<AddAddressSheet> {
                       onChanged: (value) => _area = value,
                       onFieldSubmitted: (_) => onFieldSubmitted(),
                       decoration: const InputDecoration(
-                        hintText: 'Start typing your area',
+                        hintText: 'Qila Didar Singh',
                         prefixIcon: Icon(Icons.map_rounded, size: 20),
                       ),
                       validator: (value) {

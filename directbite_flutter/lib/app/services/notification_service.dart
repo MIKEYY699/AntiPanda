@@ -1,7 +1,12 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:get/get.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../core/utils/app_feedback.dart';
+import '../modules/orders/controllers/orders_controller.dart';
+import '../routes/app_routes.dart';
 
 /// Keeps the customer's notifications up to date.
 class NotificationService extends GetxService {
@@ -12,6 +17,62 @@ class NotificationService extends GetxService {
   String? _userId;
 
   int get unread => items.where((n) => n['is_read'] != true).length;
+
+  static String? orderIdFrom(Map<String, dynamic> payload) {
+    String? readId(dynamic value) {
+      if (value is String && value.isNotEmpty) return value;
+      return null;
+    }
+
+    String? fromMap(Map<dynamic, dynamic> value) {
+      final directId = readId(value['order_id'] ?? value['orderId']);
+      if (directId != null) return directId;
+
+      for (final key in ['data', 'payload', 'metadata']) {
+        final nested = value[key];
+        if (nested is Map) {
+          final id = fromMap(nested);
+          if (id != null) return id;
+        } else if (nested is String) {
+          try {
+            final decoded = jsonDecode(nested);
+            if (decoded is Map) {
+              final id = fromMap(decoded);
+              if (id != null) return id;
+            }
+          } on FormatException {
+            // This field may be ordinary text instead of encoded metadata.
+          }
+        }
+      }
+      return null;
+    }
+
+    return fromMap(payload);
+  }
+
+  Future<void> openOrderNotification(Map<String, dynamic> payload) async {
+    final orderId = orderIdFrom(payload);
+    if (orderId == null) {
+      AppFeedback.error('This notification is not linked to an order.');
+      return;
+    }
+    if (!Get.isRegistered<OrdersController>()) {
+      AppFeedback.error('Could not open the order. Please try again.');
+      return;
+    }
+
+    final orders = Get.find<OrdersController>();
+    if (!await orders.focusOrder(orderId)) {
+      AppFeedback.error(
+        'Could not find the order linked to this notification.',
+      );
+      return;
+    }
+    if (Get.currentRoute != AppRoutes.orders) {
+      Get.toNamed(AppRoutes.orders);
+    }
+  }
 
   @override
   void onInit() {

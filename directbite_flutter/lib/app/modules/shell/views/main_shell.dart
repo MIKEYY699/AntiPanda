@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../account/views/account_view.dart';
 import '../../cart/views/cart_view.dart';
 import '../../home/views/browse_view.dart';
 import '../../home/views/home_view.dart';
@@ -62,6 +63,7 @@ class _MainShellState extends State<MainShell> {
           _KeepAlivePage(child: BrowseView()),
           _KeepAlivePage(child: CartView()),
           _KeepAlivePage(child: OrdersView()),
+          _KeepAlivePage(child: AccountView()),
         ],
       ),
       bottomNavigationBar: Obx(

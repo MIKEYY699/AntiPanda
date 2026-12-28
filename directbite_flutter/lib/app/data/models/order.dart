@@ -75,7 +75,7 @@ class OrderRecord {
   final int? etaMax;
   final String? couponCode;
   final String
-  status; // placed | confirmed | preparing | on_the_way | delivered
+  status; // placed | confirmed | preparing | on_the_way | delivered | cancelled
 
   static const List<String> statusFlow = <String>[
     'placed',

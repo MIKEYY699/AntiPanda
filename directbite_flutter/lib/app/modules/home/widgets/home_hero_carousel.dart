@@ -1,11 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:get_storage/get_storage.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/app_colors.dart';
 
 /// Animated promotional hero card row shown between the app bar and the sheet.
 ///
+/// The cards come from the `home_banners` table, edited in the admin panel.
 /// The carousel advances on its own. Visibility is driven by the parent so the
 /// hero can fade/lift away as the sheet expands.
 class HomeHeroCarousel extends StatefulWidget {
@@ -28,24 +31,80 @@ class _HomeHeroCarouselState extends State<HomeHeroCarousel> {
   static const _slideDuration = Duration(milliseconds: 520);
 
   final PageController _pageController = PageController(viewportFraction: 0.91);
+  static const _cacheKey = 'directbite.home_banners.v1';
+
   Timer? _timer;
   int _current = 0;
+  List<_Promo> _promos = const [_welcome];
+  RealtimeChannel? _channel;
+  AppLifecycleListener? _lifecycle;
 
   @override
   void initState() {
     super.initState();
     _timer = Timer.periodic(_interval, (_) => _nextPage());
+    // Show the last saved cards at once, then fetch the newest ones.
+    final saved = GetStorage().read(_cacheKey);
+    if (saved is List) _promos = _fromRows(saved);
+    _load();
+    _listenForChanges();
+    _lifecycle = AppLifecycleListener(onResume: _load);
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _lifecycle?.dispose();
+    final channel = _channel;
+    if (channel != null) Supabase.instance.client.removeChannel(channel);
     _pageController.dispose();
     super.dispose();
   }
 
+  Future<void> _load() async {
+    try {
+      final rows = await Supabase.instance.client
+          .from('home_banners')
+          .select()
+          .order('sort_order', ascending: true)
+          .order('created_at', ascending: true);
+      GetStorage().write(_cacheKey, rows);
+      if (!mounted) return;
+      setState(() {
+        _promos = _fromRows(rows);
+        if (_current >= _promos.length) _current = _promos.length - 1;
+      });
+    } catch (e) {
+      debugPrint('Could not load home cards: $e');
+    }
+  }
+
+  void _listenForChanges() {
+    try {
+      _channel = Supabase.instance.client
+          .channel('home-banners-live')
+          .onPostgresChanges(
+            event: PostgresChangeEvent.all,
+            schema: 'public',
+            table: 'home_banners',
+            callback: (_) => _load(),
+          )
+          .subscribe();
+    } catch (_) {
+      // Supabase is not configured: keep the welcome card.
+    }
+  }
+
+  List<_Promo> _fromRows(List<dynamic> rows) {
+    final cards = <_Promo>[
+      for (final row in rows)
+        if (row is Map && row['is_active'] == true) _Promo.fromRow(row),
+    ];
+    return cards.isEmpty ? const [_welcome] : cards;
+  }
+
   void _nextPage() {
-    if (!mounted || !_pageController.hasClients) return;
+    if (!mounted || !_pageController.hasClients || _promos.length < 2) return;
     final next = (_current + 1) % _promos.length;
     _pageController.animateToPage(
       next,
@@ -91,35 +150,16 @@ class _HomeHeroCarouselState extends State<HomeHeroCarousel> {
     );
   }
 
-  static const _promos = <_Promo>[
-    _Promo(
-      tag: 'FIRST ORDER',
-      title: 'Free delivery\non your first order',
-      subtitle: 'Use code DBFIRST at checkout',
-      icon: Icons.delivery_dining_rounded,
-      start: AppColors.primary,
-      end: Color(0xFFE26A32),
-      glow: Color(0xFFFFD9C6),
-    ),
-    _Promo(
-      tag: 'LIMITED TIME',
-      title: '20% off\nselected kitchens',
-      subtitle: 'Discover deals from local favourites',
-      icon: Icons.local_offer_rounded,
-      start: AppColors.accent,
-      end: Color(0xFF56744F),
-      glow: Color(0xFFD8E8D2),
-    ),
-    _Promo(
-      tag: 'QUICK BITES',
-      title: 'Ready in\n25 minutes',
-      subtitle: 'Fast picks when hunger hits',
-      icon: Icons.bolt_rounded,
-      start: AppColors.foreground,
-      end: Color(0xFF5A4136),
-      glow: Color(0xFFFBE7DF),
-    ),
-  ];
+  /// Shown before the first load, or when the admin has hidden every card.
+  static const _welcome = _Promo(
+    tag: 'DIRECTBITE',
+    title: 'Order from\nlocal kitchens',
+    subtitle: 'Fresh food, straight from the restaurant',
+    icon: Icons.restaurant_rounded,
+    start: AppColors.primary,
+    end: Color(0xFFE26A32),
+    glow: Color(0xFFFFD9C6),
+  );
 }
 
 class _Promo {
@@ -131,7 +171,39 @@ class _Promo {
     required this.start,
     required this.end,
     required this.glow,
+    this.imageUrl,
   });
+
+  factory _Promo.fromRow(Map<dynamic, dynamic> row) {
+    // These names must match the ones in the admin panel.
+    const icons = <String, IconData>{
+      'delivery': Icons.delivery_dining_rounded,
+      'offer': Icons.local_offer_rounded,
+      'bolt': Icons.bolt_rounded,
+      'food': Icons.restaurant_rounded,
+      'gift': Icons.card_giftcard_rounded,
+      'star': Icons.star_rounded,
+    };
+    const themes = <String, List<Color>>{
+      'orange': [AppColors.primary, Color(0xFFE26A32), Color(0xFFFFD9C6)],
+      'green': [AppColors.accent, Color(0xFF56744F), Color(0xFFD8E8D2)],
+      'brown': [AppColors.foreground, Color(0xFF5A4136), Color(0xFFFBE7DF)],
+      'red': [Color(0xFF9F1D20), Color(0xFFD0453B), Color(0xFFFFD6D3)],
+      'blue': [Color(0xFF1F3F73), Color(0xFF3B68A8), Color(0xFFD6E4FA)],
+    };
+    final colors = themes[row['theme']] ?? themes['orange']!;
+    final image = row['image_url']?.toString().trim() ?? '';
+    return _Promo(
+      tag: row['tag']?.toString() ?? '',
+      title: row['title']?.toString() ?? '',
+      subtitle: row['subtitle']?.toString() ?? '',
+      icon: icons[row['icon']] ?? Icons.delivery_dining_rounded,
+      start: colors[0],
+      end: colors[1],
+      glow: colors[2],
+      imageUrl: image.isEmpty ? null : image,
+    );
+  }
 
   final String tag;
   final String title;
@@ -140,6 +212,7 @@ class _Promo {
   final Color start;
   final Color end;
   final Color glow;
+  final String? imageUrl;
 }
 
 class _HeroBannerCard extends StatelessWidget {
@@ -163,6 +236,17 @@ class _HeroBannerCard extends StatelessWidget {
           ),
           child: Stack(
             children: [
+              if (promo.imageUrl != null)
+                Positioned.fill(
+                  child: Image.network(
+                    promo.imageUrl!,
+                    fit: BoxFit.cover,
+                    color: Colors.black.withValues(alpha: 0.45),
+                    colorBlendMode: BlendMode.darken,
+                    // A broken link simply leaves the coloured background.
+                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  ),
+                ),
               Positioned(
                 right: -26,
                 top: -34,
@@ -189,10 +273,17 @@ class _HeroBannerCard extends StatelessWidget {
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(18, 16, 76, 40),
-                child: Column(
+                child: LayoutBuilder(
+                  builder: (context, box) => FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: SizedBox(
+                      width: box.maxWidth,
+                      child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
+                    if (promo.tag.isNotEmpty)
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 8,
@@ -239,6 +330,9 @@ class _HeroBannerCard extends StatelessWidget {
                       ),
                     ),
                   ],
+                      ),
+                    ),
+                  ),
                 ),
               ),
               Positioned(

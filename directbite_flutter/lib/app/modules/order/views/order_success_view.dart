@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/app_dialogs.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/empty_state.dart';
@@ -79,6 +80,7 @@ class OrderSuccessView extends StatelessWidget {
     OrderRecord order,
   ) {
     final placed = DateFormat('EEE, d MMM · h:mm a').format(order.placedAt);
+    final cancelled = controller.status.value == 'cancelled';
 
     return Align(
       alignment: Alignment.topCenter,
@@ -89,7 +91,7 @@ class OrderSuccessView extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _hero(context, order, placed),
+              _hero(context, order, placed, cancelled),
               const SizedBox(height: 14),
               _statusCard(controller, order),
               const SizedBox(height: 14),
@@ -135,7 +137,12 @@ class OrderSuccessView extends StatelessWidget {
     );
   }
 
-  Widget _hero(BuildContext context, OrderRecord order, String placed) {
+  Widget _hero(
+    BuildContext context,
+    OrderRecord order,
+    String placed,
+    bool cancelled,
+  ) {
     return AppCard(
       padding: EdgeInsets.zero,
       child: Column(
@@ -157,18 +164,24 @@ class OrderSuccessView extends StatelessWidget {
                   width: 74,
                   height: 74,
                   decoration: BoxDecoration(
-                    color: AppColors.success,
+                    color: cancelled
+                        ? AppColors.destructive
+                        : AppColors.success,
                     shape: BoxShape.circle,
                     boxShadow: [
                       BoxShadow(
-                        color: AppColors.success.withValues(alpha: 0.28),
+                        color:
+                            (cancelled
+                                    ? AppColors.destructive
+                                    : AppColors.success)
+                                .withValues(alpha: 0.28),
                         blurRadius: 24,
                         offset: const Offset(0, 10),
                       ),
                     ],
                   ),
-                  child: const Icon(
-                    Icons.check_rounded,
+                  child: Icon(
+                    cancelled ? Icons.close_rounded : Icons.check_rounded,
                     color: Colors.white,
                     size: 38,
                   ),
@@ -184,26 +197,32 @@ class OrderSuccessView extends StatelessWidget {
                     borderRadius: BorderRadius.circular(999),
                     border: Border.all(color: AppColors.border),
                   ),
-                  child: const Text(
-                    'ORDER CONFIRMED',
+                  child: Text(
+                    cancelled ? 'ORDER CANCELLED' : 'ORDER CONFIRMED',
                     style: TextStyle(
                       fontSize: 9.5,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 1.1,
-                      color: AppColors.success,
+                      color: cancelled
+                          ? AppColors.destructive
+                          : AppColors.success,
                     ),
                   ),
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  'Your order is placed!',
+                  cancelled
+                      ? 'Your order is cancelled.'
+                      : 'Your order is placed!',
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.headlineMedium
                       ?.copyWith(fontSize: 26, fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Sent to ${order.restaurantName}. Keep this receipt for reference.',
+                  cancelled
+                      ? 'The order to ${order.restaurantName} has been cancelled.'
+                      : 'Sent to ${order.restaurantName}. Keep this receipt for reference.',
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: 12.5,
@@ -272,7 +291,7 @@ class OrderSuccessView extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
-                  '${order.restaurantName} cancelled this order.',
+                  'This order is cancelled.',
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
@@ -341,6 +360,34 @@ class OrderSuccessView extends StatelessWidget {
                 color: AppColors.mutedForeground,
               ),
             ),
+            if (status == 'placed' && controller.trackingAvailable) ...[
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: controller.cancelling.value
+                    ? null
+                    : () => AppDialogs.confirm(
+                        title: 'Cancel this order?',
+                        message: 'You can cancel only while the restaurant is still reviewing it.',
+                        confirmLabel: 'Cancel order',
+                        buttonColor: AppColors.destructive,
+                        onConfirm: controller.cancelOrder,
+                      ),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.destructive,
+                  side: BorderSide(
+                    color: AppColors.destructive.withValues(alpha: 0.4),
+                  ),
+                ),
+                icon: controller.cancelling.value
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.cancel_outlined),
+                label: const Text('Cancel order'),
+              ),
+            ],
           ],
         ),
       );

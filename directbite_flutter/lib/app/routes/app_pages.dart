@@ -1,6 +1,8 @@
 import 'package:get/get.dart';
 
 import '../bindings/main_binding.dart';
+import '../modules/auth/bindings/auth_binding.dart';
+import '../modules/auth/views/auth_view.dart';
 import '../modules/menu/bindings/menu_binding.dart';
 import '../modules/menu/views/menu_view.dart';
 import '../modules/order/bindings/order_binding.dart';
@@ -41,6 +43,13 @@ class AppPages {
       binding: OrdersBinding(),
       transition: Transition.cupertino,
       transitionDuration: const Duration(milliseconds: 280),
+    ),
+    GetPage(
+      name: AppRoutes.auth,
+      page: () => const AuthView(),
+      binding: AuthBinding(),
+      transition: Transition.cupertino,
+      transitionDuration: const Duration(milliseconds: 300),
     ),
   ];
 }

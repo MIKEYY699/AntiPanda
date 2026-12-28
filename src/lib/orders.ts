@@ -49,6 +49,21 @@ export function newOrderReference(): string {
   return `DB-${10_000_000 + (bytes[0] % 90_000_000)}`;
 }
 
+export async function cancelOrder(orderId: string): Promise<void> {
+  const { error } = await supabase.rpc('cancel_customer_order', {
+    p_order_id: orderId,
+  });
+  if (
+    error?.code === 'PGRST202' ||
+    (error?.code === '42703' && error.message.includes('customer_id'))
+  ) {
+    throw new Error(
+      'Order cancellation is not fully configured on the server yet. Run the latest customer_order_cancellation_migration.sql in the Supabase SQL Editor, then try again.'
+    );
+  }
+  if (error) throw new Error(error.message);
+}
+
 async function findOrderId(reference: string): Promise<string | null> {
   const { data, error } = await supabase
     .from('orders')

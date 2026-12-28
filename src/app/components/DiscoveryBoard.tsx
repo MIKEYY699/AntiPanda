@@ -5,8 +5,17 @@ import { SearchX } from 'lucide-react';
 import { useCatalog } from '@/components/CatalogContext';
 import { useAppState } from '@/components/AppStateContext';
 import CategoryChips from '@/app/components/CategoryChips';
+import RestaurantFilters, { FilterState } from '@/app/components/RestaurantFilters';
 import RestaurantCard from '@/app/components/RestaurantCard';
 import EmptyState from '@/components/ui/EmptyState';
+
+const defaultFilters: FilterState = {
+  openNow: false,
+  hasOffer: false,
+  minRating: 0,
+  maxTier: 3,
+  sort: 'recommended',
+};
 
 // Maps a home-page category chip to the cuisine label used by the restaurants.
 const categoryCuisine: Record<string, string> = {
@@ -24,6 +33,7 @@ export default function DiscoveryBoard() {
   const { selectedAddress, isFavorite, toggleFavorite, searchQuery, setSearchQuery } = useAppState();
   const { categories, restaurants, getMenu } = useCatalog();
   const [activeCategory, setActiveCategory] = useState('all');
+  const [filters, setFilters] = useState<FilterState>(defaultFilters);
 
   // Real counts computed from the restaurant list instead of hard-coded numbers.
   const categoriesWithCounts = useMemo(
@@ -65,14 +75,22 @@ export default function DiscoveryBoard() {
     let list = restaurants.filter((r) => {
       if (cuisine && !r.cuisines.some((c) => c.toLowerCase() === cuisine.toLowerCase())) return false;
       if (query && !(searchIndex.get(r.id) ?? '').includes(query)) return false;
+      if (filters.openNow && r.status === 'closed') return false;
+      if (filters.hasOffer && !r.offer) return false;
+      if (r.rating < filters.minRating) return false;
+      if (r.priceTier > filters.maxTier) return false;
       return true;
     });
+    if (filters.sort === 'rating') list = [...list].sort((a, b) => b.rating - a.rating);
+    if (filters.sort === 'eta') list = [...list].sort((a, b) => a.etaMin - b.etaMin);
+    if (filters.sort === 'fee') list = [...list].sort((a, b) => a.deliveryFee - b.deliveryFee);
     return list;
-  }, [activeCategory, query, searchIndex, restaurants]);
+  }, [activeCategory, filters, query, searchIndex, restaurants]);
 
   const acceptingCount = visible.filter((r) => r.status !== 'closed').length;
 
   const clearAll = () => {
+    setFilters(defaultFilters);
     setActiveCategory('all');
     setSearchQuery('');
   };
@@ -84,6 +102,8 @@ export default function DiscoveryBoard() {
         activeId={activeCategory}
         onSelect={setActiveCategory}
       />
+
+      <RestaurantFilters filters={filters} onChange={setFilters} onReset={() => setFilters(defaultFilters)} />
 
       <div className="flex items-end justify-between">
         <div>
@@ -100,13 +120,13 @@ export default function DiscoveryBoard() {
       {visible.length === 0 ? (
         <EmptyState
           icon={<SearchX size={26} />}
-          title="No restaurants found"
+          title="No restaurants match these filters"
           description={
             query
               ? 'No restaurant or dish matches that search yet. Try a dish name, a cuisine or a restaurant name.'
-              : 'Try switching cuisine — some restaurants only deliver to certain areas.'
+              : 'Try removing a filter or switching cuisine — some restaurants only deliver to certain areas.'
           }
-          actionLabel={query ? 'Clear search' : 'Clear category'}
+          actionLabel={query ? 'Clear search' : 'Clear all filters'}
           onAction={clearAll}
         />
       ) : (

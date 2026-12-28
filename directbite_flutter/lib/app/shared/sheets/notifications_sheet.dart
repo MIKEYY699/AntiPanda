@@ -46,31 +46,41 @@ class _NotificationsSheetState extends State<NotificationsSheet> {
           itemBuilder: (context, index) {
             final n = items[index];
             final time = DateTime.parse(n['created_at'] as String).toLocal();
-            return Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: AppColors.card,
+            return Material(
+              color: AppColors.card,
+              borderRadius: BorderRadius.circular(18),
+              child: InkWell(
+                onTap: () async {
+                  Get.back();
+                  await _service.openOrderNotification(n);
+                },
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    n['title'] as String,
-                    style: const TextStyle(fontWeight: FontWeight.w800),
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: AppColors.border),
                   ),
-                  const SizedBox(height: 4),
-                  Text(n['message'] as String),
-                  const SizedBox(height: 4),
-                  Text(
-                    DateFormat('d MMM, h:mm a').format(time),
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: AppColors.mutedForeground,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        n['title'] as String,
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(n['message'] as String),
+                      const SizedBox(height: 4),
+                      Text(
+                        DateFormat('d MMM, h:mm a').format(time),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: AppColors.mutedForeground,
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             );
           },

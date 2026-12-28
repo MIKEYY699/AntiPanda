@@ -206,7 +206,7 @@ class _CouponBoxState extends State<CouponBox> {
                         minimumSize: const Size(0, 48),
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(13),
+                          borderRadius: BorderRadius.circular(14),
                         ),
                       ),
                       child: const Text('Apply'),

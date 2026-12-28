@@ -2,10 +2,20 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { CheckCircle2, Clock, ChefHat, Bike, Home, MapPin, CreditCard, XCircle } from 'lucide-react';
+import {
+  CheckCircle2,
+  Clock,
+  ChefHat,
+  Bike,
+  Home,
+  MapPin,
+  CreditCard,
+  RefreshCw,
+  XCircle,
+} from 'lucide-react';
 import { formatPKR } from '@/lib/mockData';
 import { supabase } from '@/lib/supabase';
-
+import { cancelOrder as cancelRemoteOrder } from '@/lib/orders';
 
 interface OrderPlacedProps {
   orderId: string;
@@ -19,8 +29,18 @@ interface OrderPlacedProps {
 }
 
 const steps = [
-  { id: 'step-sent', label: 'Order sent', hint: 'Your order reached the restaurant', icon: CheckCircle2 },
-  { id: 'step-confirmed', label: 'Restaurant accepts', hint: 'Waiting for the restaurant to accept', icon: Clock },
+  {
+    id: 'step-sent',
+    label: 'Order sent',
+    hint: 'Your order reached the restaurant',
+    icon: CheckCircle2,
+  },
+  {
+    id: 'step-confirmed',
+    label: 'Restaurant accepts',
+    hint: 'Waiting for the restaurant to accept',
+    icon: Clock,
+  },
   { id: 'step-preparing', label: 'Preparing', hint: 'Your food is being made', icon: ChefHat },
   { id: 'step-delivery', label: 'Out for delivery', hint: 'On its way to you', icon: Bike },
   { id: 'step-delivered', label: 'Delivered', hint: 'Enjoy your meal', icon: Home },
@@ -35,14 +55,29 @@ const STATUS_STEP: Record<string, number> = {
   delivered: 5, // every step done
 };
 
-export default function OrderPlaced({ orderId, reference, total, paymentLabel, address, restaurantName, etaMin, etaMax }: OrderPlacedProps) {
+export default function OrderPlaced({
+  orderId,
+  reference,
+  total,
+  paymentLabel,
+  address,
+  restaurantName,
+  etaMin,
+  etaMax,
+}: OrderPlacedProps) {
   const [status, setStatus] = useState('placed');
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
 
   // Live status: the restaurant changes the status in the owner app and it shows up here.
   useEffect(() => {
     let alive = true;
     const load = async () => {
-      const { data } = await supabase.from('orders').select('status').eq('id', orderId).maybeSingle();
+      const { data } = await supabase
+        .from('orders')
+        .select('status')
+        .eq('id', orderId)
+        .maybeSingle();
       if (alive && data?.status) setStatus(data.status);
     };
     load();
@@ -71,15 +106,32 @@ export default function OrderPlaced({ orderId, reference, total, paymentLabel, a
   const cancelled = status === 'cancelled';
   const currentIndex = cancelled ? -1 : (STATUS_STEP[status] ?? 1);
 
+  const cancelOrder = async () => {
+    if (!window.confirm(`Cancel your order from ${restaurantName}?`)) return;
+    setCancelling(true);
+    setCancelError(null);
+    try {
+      await cancelRemoteOrder(orderId);
+      setStatus('cancelled');
+    } catch (error) {
+      setCancelError(error instanceof Error ? error.message : 'Could not cancel the order.');
+    } finally {
+      setCancelling(false);
+    }
+  };
+
   return (
     <div className="mx-auto max-w-3xl space-y-6 py-4">
       <div className="slide-up rounded-3xl bg-accent p-8 text-center text-accent-foreground">
         <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-background text-accent">
           <CheckCircle2 size={34} />
         </span>
-        <h1 className="mt-4 text-2xl font-extrabold md:text-3xl">{cancelled ? `Order cancelled by ${restaurantName}` : `Order sent to ${restaurantName}`}</h1>
+        <h1 className="mt-4 text-2xl font-extrabold md:text-3xl">
+          {cancelled ? 'Order cancelled' : `Order sent to ${restaurantName}`}
+        </h1>
         <p className="mt-2 text-sm opacity-90">
-          Reference <span className="font-extrabold tracking-wide tabular">{reference}</span> · Estimated{' '}
+          Reference <span className="font-extrabold tracking-wide tabular">{reference}</span> ·
+          Estimated{' '}
           <span className="font-bold tabular">
             {etaMin}–{etaMax} min
           </span>{' '}
@@ -90,9 +142,7 @@ export default function OrderPlaced({ orderId, reference, total, paymentLabel, a
       {cancelled && (
         <div className="fade-in flex items-center gap-3 rounded-2xl border border-destructive bg-destructive/10 p-4 text-sm">
           <XCircle size={20} className="shrink-0" />
-          <p>
-            <span className="font-bold">{restaurantName}</span> cancelled this order. Please call the restaurant or place a new order.
-          </p>
+          <p>This order is cancelled. Please contact the restaurant if you need help.</p>
         </div>
       )}
 
@@ -124,17 +174,47 @@ export default function OrderPlaced({ orderId, reference, total, paymentLabel, a
                   <Icon size={18} />
                 </span>
                 <div className="pt-1.5">
-                  <p className={`text-sm font-bold ${!done && !active ? 'text-muted-foreground' : ''}`}>{step.label}</p>
-                  <p className="text-xs text-muted-foreground">{active ? 'In progress · ' : ''}{step.hint}</p>
+                  <p
+                    className={`text-sm font-bold ${!done && !active ? 'text-muted-foreground' : ''}`}
+                  >
+                    {step.label}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {active ? 'In progress · ' : ''}
+                    {step.hint}
+                  </p>
                 </div>
               </li>
             );
           })}
         </ol>
         <p className="mt-5 rounded-xl bg-secondary px-4 py-3 text-xs text-secondary-foreground">
-          This page updates by itself when {restaurantName} changes your order status. DirectBite does not operate its
-          own riders or show GPS tracking — {restaurantName} arranges delivery directly.
+          This page updates by itself when {restaurantName} changes your order status. DirectBite
+          does not operate its own riders or show GPS tracking — {restaurantName} arranges delivery
+          directly.
         </p>
+        {status === 'placed' && (
+          <div className="mt-4">
+            <button
+              type="button"
+              onClick={cancelOrder}
+              disabled={cancelling}
+              className="inline-flex items-center gap-2 rounded-full border border-destructive/40 px-4 py-2 text-sm font-bold text-destructive transition-colors hover:bg-destructive/10 disabled:cursor-wait disabled:opacity-60"
+            >
+              {cancelling ? (
+                <RefreshCw size={15} className="animate-spin" />
+              ) : (
+                <XCircle size={16} />
+              )}
+              Cancel order
+            </button>
+            {cancelError && (
+              <p className="mt-2 text-xs font-semibold text-destructive" role="alert">
+                {cancelError}
+              </p>
+            )}
+          </div>
+        )}
       </section>
 
       <section aria-label="Order details" className="grid grid-cols-1 gap-4 sm:grid-cols-3">

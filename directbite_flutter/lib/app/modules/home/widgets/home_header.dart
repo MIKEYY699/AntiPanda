@@ -40,48 +40,6 @@ class HomeHeader extends StatelessWidget {
               color: AppColors.foreground,
             ),
           ),
-          const SizedBox(height: 10),
-          Obx(() {
-            final address = controller.address;
-            return InkWell(
-              onTap: controller.openAddressSheet,
-              borderRadius: BorderRadius.circular(10),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.location_on_rounded,
-                      size: 15,
-                      color: AppColors.primary,
-                    ),
-                    const SizedBox(width: 5),
-                    Expanded(
-                      child: Text(
-                        address == null
-                            ? 'Add a delivery address'
-                            : '${address.label} · ${address.shortArea}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          height: 1.3,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.foreground,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    const Icon(
-                      Icons.keyboard_arrow_down_rounded,
-                      size: 18,
-                      color: AppColors.mutedForeground,
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }),
           const SizedBox(height: 14),
           AppSearchField(
             controller: controller.searchController,

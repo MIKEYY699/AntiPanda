@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 
 import '../data/repositories/demo_repository.dart';
 import '../services/app_state_service.dart';
+import '../services/auth_service.dart';
 import '../services/cart_service.dart';
 import '../services/notification_service.dart';
 import '../services/order_service.dart';
@@ -17,5 +18,6 @@ class InitialBinding extends Bindings {
     Get.put(CartService(), permanent: true);
     Get.put(OrderService(), permanent: true);
     Get.put(NotificationService(), permanent: true);
+    Get.put(AuthService(), permanent: true);
   }
 }

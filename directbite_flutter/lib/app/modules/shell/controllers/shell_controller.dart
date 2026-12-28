@@ -7,9 +7,10 @@ class ShellController extends GetxController {
   static const browseTab = 1;
   static const cartTab = 2;
   static const ordersTab = 3;
+  static const accountTab = 4;
 
   void changeTab(int index) {
-    if (index < 0 || index > 3) return;
+    if (index < 0 || index > 4) return;
     if (currentIndex.value == index) return;
     currentIndex.value = index;
   }
@@ -20,3 +21,4 @@ class ShellController extends GetxController {
 
   void goToCart() => changeTab(cartTab);
 }
+
