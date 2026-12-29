@@ -17,39 +17,93 @@ class OrdersController extends GetxController {
   final RxBool loading = false.obs;
   final RxnString error = RxnString();
   final RxnString cancellingOrderId = RxnString();
+
+  /// The order a notification asked for, until the Orders page opens it.
   final RxnString focusedOrderId = RxnString();
-  Timer? _pollTimer;
+
+  /// Live updates do the work. This only catches one that got lost, and only
+  /// runs while there is an order to wait for.
+  static const _backupCheck = Duration(minutes: 1);
+  Timer? _backupTimer;
   RealtimeChannel? _ordersChannel;
-  StreamSubscription<dynamic>? _authSubscription;
+  StreamSubscription<AuthState>? _authSubscription;
+  final List<Worker> _workers = [];
+  String? _userId;
+  bool _refreshAgain = false;
+
+  /// Ratings this customer has given, by order ID. Null until they are loaded.
+  Map<String, int>? _ratings;
 
   @override
   void onInit() {
     super.onInit();
-    refreshRemote();
-    _subscribe();
+    _workers
+      ..add(ever(remoteOrders, (_) => _updateBackupCheck()))
+      ..add(
+        ever(_orders.orders, (_) {
+          _updateBackupCheck();
+          // An order was just placed on this phone.
+          final known = remoteOrders.map((order) => order.reference).toSet();
+          if (_orders.orders.any(
+            (order) => needsWatching(order) && !known.contains(order.reference),
+          )) {
+            refreshRemote();
+          }
+        }),
+      );
     try {
-      _authSubscription = Supabase.instance.client.auth.onAuthStateChange
-          .listen((_) {
-            if (Supabase.instance.client.auth.currentSession != null &&
-                _ordersChannel == null &&
-                _pollTimer == null) {
-              _subscribe();
-            }
-          });
-    } catch (_) {}
+      final auth = Supabase.instance.client.auth;
+      _authSubscription = auth.onAuthStateChange.listen(
+        (state) => _useAccount(state.session?.user.id),
+        onError: (_) {},
+      );
+      _useAccount(auth.currentUser?.id);
+    } catch (_) {
+      // Supabase is not configured.
+    }
   }
 
   @override
   void onClose() {
-    _pollTimer?.cancel();
-    _authSubscription?.cancel();
-    final channel = _ordersChannel;
-    if (channel != null) {
-      try {
-        Supabase.instance.client.removeChannel(channel);
-      } catch (_) {}
+    for (final worker in _workers) {
+      worker.dispose();
     }
+    _authSubscription?.cancel();
+    _backupTimer?.cancel();
+    _unsubscribe();
     super.onClose();
+  }
+
+  /// Runs once per customer; a renewed login keeps the same one.
+  void _useAccount(String? userId) {
+    if (userId == _userId) return;
+    _userId = userId;
+    _ratings = null;
+    _unsubscribe();
+    remoteOrders.clear();
+    if (userId == null) return;
+    _subscribe();
+    refreshRemote();
+  }
+
+  /// An order that can still change. One that nobody finished stops counting
+  /// after a day, so the app does not keep asking about it forever.
+  static bool needsWatching(OrderRecord order, {DateTime? now}) =>
+      order.isActive &&
+      (order.serverOrderId ?? '').isNotEmpty &&
+      (now ?? DateTime.now()).difference(order.placedAt) <
+          const Duration(days: 1);
+
+  void _updateBackupCheck() {
+    if (_userId == null || !orders.any(needsWatching)) {
+      _backupTimer?.cancel();
+      _backupTimer = null;
+      return;
+    }
+    _backupTimer ??= Timer.periodic(_backupCheck, (_) {
+      _updateBackupCheck();
+      if (_backupTimer != null) refreshRemote();
+    });
   }
 
   List<OrderRecord> get orders {
@@ -60,23 +114,18 @@ class OrdersController extends GetxController {
     for (final order in remoteOrders) {
       byReference[order.reference] = order;
     }
-    final combined = byReference.values.toList();
-    final focusedId = focusedOrderId.value;
-    combined.sort((a, b) {
-      final aFocused = a.serverOrderId == focusedId;
-      final bFocused = b.serverOrderId == focusedId;
-      if (aFocused != bFocused) return aFocused ? -1 : 1;
-      return b.placedAt.compareTo(a.placedAt);
-    });
-    return combined;
+    return byReference.values.toList()
+      ..sort((a, b) => b.placedAt.compareTo(a.placedAt));
   }
 
   bool get hasPendingReview => _orders.hasPendingReview;
 
   Future<bool> focusOrder(String orderId) async {
-    focusedOrderId.value = orderId;
     for (final order in orders) {
-      if (order.serverOrderId == orderId) return true;
+      if (order.serverOrderId == orderId) {
+        focusedOrderId.value = orderId;
+        return true;
+      }
     }
 
     try {
@@ -100,6 +149,7 @@ class OrdersController extends GetxController {
         remoteOrders.add(order);
       }
       remoteOrders.sort((a, b) => b.placedAt.compareTo(a.placedAt));
+      focusedOrderId.value = orderId;
       return true;
     } catch (error) {
       this.error.value = error.toString();
@@ -107,54 +157,67 @@ class OrdersController extends GetxController {
     }
   }
 
-  Future<void> refreshRemote() async {
-    if (loading.value) return;
+  /// Loads this customer's orders. [ratings] also loads their ratings again;
+  /// those only change when the customer gives one.
+  Future<void> refreshRemote({bool ratings = false}) async {
+    if (ratings) _ratings = null;
+    if (loading.value) {
+      _refreshAgain = true;
+      return;
+    }
     loading.value = true;
     error.value = null;
     try {
-      final client = Supabase.instance.client;
-      final session = client.auth.currentSession;
-      if (session == null) {
-        remoteOrders.clear();
-        return;
-      }
-      if (_ordersChannel == null && _pollTimer == null) {
-        _subscribe();
-      }
-
-      final rows = await client
-          .from('orders')
-          .select(_orderSelect)
-          .order('placed_at', ascending: false)
-          .limit(50);
-
-      // Ratings this customer has already given
-      final ratings = <String, int>{};
-      try {
-        final reviews = await client
-            .from('order_reviews')
-            .select('order_id, rating');
-        for (final review in reviews) {
-          ratings[review['order_id'].toString()] = (review['rating'] as num)
-              .toInt();
-        }
-      } catch (_) {}
-
-      final repository = Get.find<DemoRepository>();
-      remoteOrders.assignAll(
-        (rows as List<dynamic>).map(
-          (row) => _orderFromData(
-            Map<String, dynamic>.from(row as Map),
-            repository,
-            ratings: ratings,
-          ),
-        ),
-      );
+      do {
+        _refreshAgain = false;
+        await _loadOrders();
+      } while (_refreshAgain);
     } catch (error) {
       this.error.value = error.toString();
     } finally {
       loading.value = false;
     }
+  }
+
+  Future<void> _loadOrders() async {
+    final client = Supabase.instance.client;
+    final userId = client.auth.currentUser?.id;
+    if (userId == null) {
+      remoteOrders.clear();
+      return;
+    }
+
+    final rows = await client
+        .from('orders')
+        .select(_orderSelect)
+        .order('placed_at', ascending: false)
+        .limit(50);
+
+    var ratings = _ratings;
+    if (ratings == null) {
+      try {
+        final reviews = await client
+            .from('order_reviews')
+            .select('order_id, rating');
+        ratings = {
+          for (final review in reviews)
+            review['order_id'].toString(): (review['rating'] as num).toInt(),
+        };
+        if (userId == client.auth.currentUser?.id) _ratings = ratings;
+      } catch (_) {
+        // The next refresh tries again.
+      }
+    }
+
+    // Someone else signed in while this was loading.
+    if (userId != client.auth.currentUser?.id) return;
+
+    final repository = Get.find<DemoRepository>();
+    remoteOrders.assignAll(
+      rows.map(
+        (row) => _orderFromData(row, repository, ratings: ratings ?? const {}),
+      ),
+    );
   }
 
   OrderRecord _orderFromData(
@@ -207,10 +270,9 @@ class OrdersController extends GetxController {
   }
 
   void _subscribe() {
+    var connectedBefore = false;
     try {
-      final client = Supabase.instance.client;
-      if (client.auth.currentSession == null) return;
-      _ordersChannel = client
+      _ordersChannel = Supabase.instance.client
           .channel('flutter-my-orders')
           .onPostgresChanges(
             event: PostgresChangeEvent.update,
@@ -218,11 +280,21 @@ class OrdersController extends GetxController {
             table: 'orders',
             callback: (_) => refreshRemote(),
           )
-          .subscribe();
-      _pollTimer = Timer.periodic(
-        const Duration(seconds: 15),
-        (_) => refreshRemote(),
-      );
+          .subscribe((status, _) {
+            if (status != RealtimeSubscribeStatus.subscribed) return;
+            // Back after a pause, for example in the background: catch up.
+            if (connectedBefore) refreshRemote();
+            connectedBefore = true;
+          });
+    } catch (_) {}
+  }
+
+  void _unsubscribe() {
+    final channel = _ordersChannel;
+    _ordersChannel = null;
+    if (channel == null) return;
+    try {
+      Supabase.instance.client.removeChannel(channel);
     } catch (_) {}
   }
 
@@ -269,7 +341,7 @@ class OrdersController extends GetxController {
       rating: rating,
       comment: comment,
     );
-    if (saved) await refreshRemote();
+    if (saved) await refreshRemote(ratings: true);
     return saved;
   }
 

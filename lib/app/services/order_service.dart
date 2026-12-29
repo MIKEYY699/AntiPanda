@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/utils/extensions.dart';
@@ -59,6 +60,7 @@ class OrderService extends GetxService {
     required String customerPhone,
     required String paymentMethod,
     required String deliveryAddress,
+    required LatLng place,
     required String? couponCode,
     required int subtotal,
     required int discount,
@@ -74,25 +76,22 @@ class OrderService extends GetxService {
     }
 
     try {
-      final response = await client.rpc(
-        'place_order',
-        params: {
-          'p_restaurant_id': restaurantId,
-          'p_reference': reference,
-          'p_customer_name': customerName,
-          'p_customer_phone': customerPhone,
-          'p_payment_method': paymentMethod,
-          'p_delivery_address': deliveryAddress,
-          'p_coupon_code': couponCode ?? '',
-          'p_subtotal': subtotal,
-          'p_discount': discount,
-          'p_delivery_fee': deliveryFee,
-          'p_tax': tax,
-          'p_service_fee': serviceFee,
-          'p_total': total,
-          'p_items': items,
-        },
-      );
+      final response = await _placeInArea(client, place, {
+        'p_restaurant_id': restaurantId,
+        'p_reference': reference,
+        'p_customer_name': customerName,
+        'p_customer_phone': customerPhone,
+        'p_payment_method': paymentMethod,
+        'p_delivery_address': deliveryAddress,
+        'p_coupon_code': couponCode ?? '',
+        'p_subtotal': subtotal,
+        'p_discount': discount,
+        'p_delivery_fee': deliveryFee,
+        'p_tax': tax,
+        'p_service_fee': serviceFee,
+        'p_total': total,
+        'p_items': items,
+      });
 
       final orderId = orderIdFrom(response);
       if (orderId == null) {
@@ -125,6 +124,24 @@ class OrderService extends GetxService {
         OrderSubmissionUnconfirmedException(reference, cause: error),
         stackTrace,
       );
+    }
+  }
+
+  /// The database refuses an order whose place is outside the town.
+  Future<dynamic> _placeInArea(
+    SupabaseClient client,
+    LatLng place,
+    Map<String, dynamic> params,
+  ) async {
+    try {
+      return await client.rpc(
+        'place_order_in_area',
+        params: {'p_lat': place.latitude, 'p_lng': place.longitude, ...params},
+      );
+    } on PostgrestException catch (error) {
+      if (error.code != 'PGRST202') rethrow;
+      // database/service_area.sql has not been run yet.
+      return client.rpc('place_order', params: params);
     }
   }
 

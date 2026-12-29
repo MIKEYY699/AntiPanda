@@ -113,8 +113,7 @@ class MenuController extends GetxController {
     final query = activeQuery.toLowerCase();
     final items = allItems.where((item) {
       if (category != 'all' && item.categoryId != category) return false;
-      if (vegetarianOnly.value &&
-          !item.isVegetarian) {
+      if (vegetarianOnly.value && !item.isVegetarian) {
         return false;
       }
       if (query.isNotEmpty &&
@@ -239,13 +238,7 @@ class MenuController extends GetxController {
     switch (outcome) {
       case CartAddOutcome.added:
       case CartAddOutcome.merged:
-        AppFeedback.addedToCart(
-          itemName: outcome == CartAddOutcome.merged
-              ? '${item.name} (quantity updated)'
-              : item.name,
-          cartCount: cart.itemCount,
-          onViewCart: goToCart,
-        );
+        AppFeedback.addedToCart(item.name);
         break;
       case CartAddOutcome.limitReached:
         AppFeedback.info(
@@ -260,17 +253,13 @@ class MenuController extends GetxController {
               'Replace them with items from ${venue.name}?',
           cancelLabel: 'Keep current cart',
           confirmLabel: 'Replace cart',
-          buttonColor: AppColors.primary,
+          buttonColor: AppColors.primaryFill,
           onConfirm: () {
             cart.startNewCart(venue, line);
             if (Get.isRegistered<CheckoutController>()) {
               Get.find<CheckoutController>().removeCoupon();
             }
-            AppFeedback.addedToCart(
-              itemName: item.name,
-              cartCount: cart.itemCount,
-              onViewCart: goToCart,
-            );
+            AppFeedback.addedToCart(item.name);
           },
         );
         break;
@@ -282,5 +271,6 @@ class MenuController extends GetxController {
     Get.find<ShellController>().changeTab(ShellController.cartTab);
   }
 
-  void goBack() => Get.back();
+  /// Not Get.back(): while a message is showing, that only closes the message.
+  void goBack() => Get.key.currentState?.maybePop();
 }

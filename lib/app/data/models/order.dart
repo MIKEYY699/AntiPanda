@@ -102,6 +102,11 @@ class OrderRecord {
   final bool reviewDismissed;
 
   bool get isDelivered => status == 'delivered';
+  bool get isActive => !isDelivered && status != 'cancelled';
+
+  /// Only until the restaurant accepts it.
+  bool get canCancel =>
+      status == 'placed' && (serverOrderId?.isNotEmpty ?? false);
   bool get hasReview => rating != null;
   bool get needsReviewPrompt => isDelivered && !hasReview && !reviewDismissed;
 

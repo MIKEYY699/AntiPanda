@@ -11,11 +11,6 @@ class ChoicePill extends StatelessWidget {
     this.selected = false,
     this.onTap,
     this.padding = const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-    this.selectedColor = AppColors.primary,
-    this.unselectedColor = AppColors.card,
-    this.selectedForeground = Colors.white,
-    this.unselectedForeground = AppColors.foreground,
-    this.borderColor = AppColors.border,
   });
 
   final String label;
@@ -24,15 +19,10 @@ class ChoicePill extends StatelessWidget {
   final bool selected;
   final VoidCallback? onTap;
   final EdgeInsetsGeometry padding;
-  final Color selectedColor;
-  final Color unselectedColor;
-  final Color selectedForeground;
-  final Color unselectedForeground;
-  final Color borderColor;
 
   @override
   Widget build(BuildContext context) {
-    final foreground = selected ? selectedForeground : unselectedForeground;
+    final foreground = selected ? Colors.white : AppColors.foreground;
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -43,18 +33,18 @@ class ChoicePill extends StatelessWidget {
           curve: Curves.easeOut,
           padding: padding,
           decoration: BoxDecoration(
-            color: selected ? selectedColor : unselectedColor,
+            color: selected ? AppColors.primaryFill : AppColors.card,
             borderRadius: BorderRadius.circular(999),
             border: Border.all(
-              color: selected ? selectedColor : borderColor,
+              color: selected ? AppColors.primaryFill : AppColors.border,
               width: 1.1,
             ),
             boxShadow: selected
-                ? const [
+                ? [
                     BoxShadow(
                       color: AppColors.shadow,
                       blurRadius: 12,
-                      offset: Offset(0, 4),
+                      offset: const Offset(0, 4),
                     ),
                   ]
                 : null,

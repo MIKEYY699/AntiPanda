@@ -37,7 +37,7 @@ class AppSearchField extends StatelessWidget {
           onSubmitted: (_) => onSubmitted?.call(),
           textInputAction: TextInputAction.search,
           textCapitalization: TextCapitalization.none,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 14.5,
             fontWeight: FontWeight.w600,
             color: AppColors.foreground,
@@ -45,7 +45,7 @@ class AppSearchField extends StatelessWidget {
           decoration: InputDecoration(
             hintText: hint,
             fillColor: AppColors.card,
-            prefixIcon: const Icon(
+            prefixIcon: Icon(
               Icons.search_rounded,
               size: 22,
               color: AppColors.mutedForeground,
@@ -59,7 +59,7 @@ class AppSearchField extends StatelessWidget {
                       onChanged('');
                       onClear?.call();
                     },
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.close_rounded,
                       size: 19,
                       color: AppColors.mutedForeground,
@@ -67,14 +67,11 @@ class AppSearchField extends StatelessWidget {
                   ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: AppColors.border, width: 1.1),
+              borderSide: BorderSide(color: AppColors.border, width: 1.1),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(
-                color: AppColors.primary,
-                width: 1.5,
-              ),
+              borderSide: BorderSide(color: AppColors.primary, width: 1.5),
             ),
           ),
         );

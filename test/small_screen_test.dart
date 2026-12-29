@@ -1,11 +1,20 @@
+import 'package:latlong2/latlong.dart';
+
 import 'dart:io';
 
 import 'package:directbite/app/data/models/cart_models.dart';
+import 'package:directbite/app/data/models/order.dart';
 import 'package:directbite/app/data/repositories/demo_repository.dart';
+import 'package:directbite/app/modules/cart/controllers/checkout_controller.dart';
+import 'package:directbite/app/modules/cart/widgets/payment_sheet.dart';
+import 'package:directbite/app/modules/cart/widgets/promo_sheet.dart';
+import 'package:directbite/app/modules/orders/widgets/order_details_sheet.dart';
 import 'package:directbite/app/modules/shell/controllers/shell_controller.dart';
 import 'package:directbite/app/routes/app_routes.dart';
 import 'package:directbite/app/services/app_state_service.dart';
 import 'package:directbite/app/services/cart_service.dart';
+import 'package:directbite/app/services/order_service.dart';
+import 'package:directbite/app/shared/sheets/contact_sheet.dart';
 import 'package:directbite/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -103,9 +112,40 @@ void main() {
       Get.find<AppStateService>().addAddress(
         label: 'Home',
         line: 'House 12, Street 4',
-        area: venue.zones.first,
+        area: 'Qila Didar Singh',
+        place: const LatLng(32.135, 74.012),
         note: 'Green gate',
       );
+
+      for (final status in ['preparing', 'delivered', 'cancelled']) {
+        Get.find<OrderService>().save(
+          OrderRecord(
+            reference: 'DB-$status',
+            placedAt: DateTime(2026, 12, 12, 20, 45),
+            restaurantName: 'The Very Long Named Karahi and Grill House',
+            restaurantSlug: venue.slug,
+            items: const [
+              OrderItemRecord(
+                name: 'Family karahi with extra naan',
+                quantity: 2,
+                total: 12500,
+                summary: 'Large · Extra spicy',
+              ),
+            ],
+            subtotal: 12500,
+            discount: 300,
+            delivery: 160,
+            tax: 1952,
+            serviceFee: 35,
+            total: 14347,
+            payment: 'Cash on delivery',
+            addressLabel: 'Home',
+            addressLine: 'House 12, Street 4, Gulberg III',
+            couponCode: 'SMASH300',
+            status: status,
+          ),
+        );
+      }
 
       final shell = Get.find<ShellController>();
       await look('home');
@@ -117,6 +157,22 @@ void main() {
       ]) {
         shell.changeTab(index);
         await look(name);
+      }
+      final checkout = Get.find<CheckoutController>();
+      for (final (name, sheet) in [
+        ('contact', const ContactSheet()),
+        ('payment', PaymentSheet(controller: checkout)),
+        ('promo', PromoSheet(controller: checkout)),
+        ('order details', const OrderDetailsSheet(reference: 'DB-delivered')),
+      ]) {
+        Get.bottomSheet<void>(sheet, isScrollControlled: true);
+        screen = name;
+        for (var i = 0; i < 4; i++) {
+          await tester.pump(const Duration(milliseconds: 200));
+        }
+        expect(find.byType(sheet.runtimeType), findsOneWidget);
+        Get.back<void>();
+        await tester.pump(const Duration(seconds: 1));
       }
       Get.toNamed(AppRoutes.menu, arguments: venue.slug);
       await look('menu');

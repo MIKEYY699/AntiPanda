@@ -25,13 +25,13 @@ class MenuCartSidebar extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.shopping_bag_outlined,
                   size: 19,
                   color: AppColors.primary,
                 ),
                 const SizedBox(width: 8),
-                const Expanded(
+                Expanded(
                   child: Text(
                     'Your cart',
                     style: TextStyle(
@@ -43,7 +43,7 @@ class MenuCartSidebar extends StatelessWidget {
                 ),
                 Text(
                   '${cart.itemCount} items',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     color: AppColors.mutedForeground,
@@ -60,16 +60,16 @@ class MenuCartSidebar extends StatelessWidget {
                   color: AppColors.muted,
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: const Column(
+                child: Column(
                   children: [
-                    Text(
+                    const Text(
                       'Your cart is empty',
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-                    SizedBox(height: 4),
+                    const SizedBox(height: 4),
                     Text(
                       'Add a dish to see your order summary here.',
                       textAlign: TextAlign.center,
@@ -85,7 +85,7 @@ class MenuCartSidebar extends StatelessWidget {
               if (restaurant != null) ...[
                 Text(
                   'From ${restaurant.name}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     color: AppColors.mutedForeground,
@@ -106,7 +106,7 @@ class MenuCartSidebar extends StatelessWidget {
                       children: [
                         Text(
                           '${line.quantity}×',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w800,
                             color: AppColors.primary,
@@ -131,7 +131,7 @@ class MenuCartSidebar extends StatelessWidget {
                                   line.modifiersText,
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 11,
                                     color: AppColors.mutedForeground,
                                   ),
@@ -170,7 +170,7 @@ class MenuCartSidebar extends StatelessWidget {
                 const SizedBox(height: 12),
                 Text(
                   'Add ${money(restaurant.minOrder - cart.subtotal)} to reach the minimum order',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     color: AppColors.destructive,

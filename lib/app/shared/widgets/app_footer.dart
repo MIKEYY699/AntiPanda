@@ -20,7 +20,7 @@ class AppFooter extends StatelessWidget {
                 width: 30,
                 height: 30,
                 decoration: BoxDecoration(
-                  color: AppColors.primary,
+                  color: AppColors.primaryFill,
                   borderRadius: BorderRadius.circular(9),
                 ),
                 child: const Icon(

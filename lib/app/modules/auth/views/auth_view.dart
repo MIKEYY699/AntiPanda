@@ -40,7 +40,7 @@ class AuthView extends GetView<AuthController> {
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.info_outline_rounded,
                               color: AppColors.warning,
                             ),
@@ -140,13 +140,13 @@ class AuthView extends GetView<AuthController> {
           width: 52,
           height: 52,
           decoration: BoxDecoration(
-            color: AppColors.primary,
+            color: AppColors.primaryFill,
             borderRadius: BorderRadius.circular(16),
-            boxShadow: const [
+            boxShadow: [
               BoxShadow(
                 color: AppColors.shadow,
                 blurRadius: 14,
-                offset: Offset(0, 6),
+                offset: const Offset(0, 6),
               ),
             ],
           ),
@@ -372,7 +372,7 @@ class AuthView extends GetView<AuthController> {
   Widget _label(String text) {
     return Text(
       text,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 12.5,
         fontWeight: FontWeight.w700,
         color: AppColors.foreground,
@@ -424,11 +424,11 @@ class _AuthTabs extends StatelessWidget {
             color: selected ? AppColors.card : Colors.transparent,
             borderRadius: BorderRadius.circular(10),
             boxShadow: selected
-                ? const [
+                ? [
                     BoxShadow(
                       color: AppColors.shadow,
                       blurRadius: 8,
-                      offset: Offset(0, 2),
+                      offset: const Offset(0, 2),
                     ),
                   ]
                 : null,

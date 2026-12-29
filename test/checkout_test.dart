@@ -1,3 +1,5 @@
+import 'package:latlong2/latlong.dart';
+
 import 'dart:io';
 
 import 'package:directbite/app/data/models/cart_models.dart';
@@ -112,7 +114,12 @@ void main() {
         quantity: 1,
       ),
     );
-    state.addAddress(label: 'Home', line: 'Street 1', area: 'Gulberg');
+    state.addAddress(
+      label: 'Home',
+      line: 'Street 1',
+      area: 'Qila Didar Singh',
+      place: const LatLng(32.135, 74.012),
+    );
     state.updateContact(name: 'Someone', phone: '03001234567');
     checkout = Get.put(CheckoutController());
     await tester.pump();
@@ -125,6 +132,31 @@ void main() {
   }
 
   tearDown(() => Get.reset());
+
+  testWidgets('an address must be on the map, inside the town', (tester) async {
+    await open(tester);
+    final state = Get.find<AppStateService>();
+    void moveTo(LatLng? place) {
+      state.removeAddress(state.selectedAddress!.id);
+      state.addAddress(label: 'Home', line: 'A 1', area: 'A', place: place);
+    }
+
+    moveTo(null); // saved by an older version of the app
+    expect(checkout.blocker!.fix, CheckoutFix.markAddress);
+    expect(checkout.blockerMessage, 'Mark this address on the map.');
+    moveTo(const LatLng(32.1877, 74.1945)); // Gujranwala
+    expect(checkout.blockerMessage, contains('outside Qila Didar Singh'));
+    moveTo(const LatLng(32.1535, 74.0145)); // 2.2 km north
+    expect(checkout.blockerMessage, isNull);
+    moveTo(const LatLng(32.1625, 74.0145)); // 3.2 km north
+    expect(checkout.blockerMessage, contains('outside'));
+
+    // The place is still there after a restart.
+    moveTo(const LatLng(32.135, 74.012));
+    final reopened = AppStateService()..onInit();
+    expect(reopened.selectedAddress!.place, const LatLng(32.135, 74.012));
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+  });
 
   testWidgets('places the order when nothing changed', (tester) async {
     await open(tester);

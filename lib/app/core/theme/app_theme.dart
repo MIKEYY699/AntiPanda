@@ -5,26 +5,44 @@ import 'app_colors.dart';
 class AppTheme {
   AppTheme._();
 
-  static ThemeData get light {
-    const scheme = ColorScheme.light(
-      primary: AppColors.primary,
-      onPrimary: Colors.white,
-      secondary: AppColors.accent,
-      onSecondary: Colors.white,
-      surface: AppColors.card,
-      onSurface: AppColors.foreground,
-      error: AppColors.destructive,
-      onError: Colors.white,
-    );
+  /// Buttons need it by name, or they use the phone's own font.
+  static const _font = 'PlusJakartaSans';
+
+  /// Uses the light or dark colours, whichever [AppColors] has now.
+  static ThemeData get current {
+    final dark = AppColors.isDark;
+    // Built directly, not with copyWith: that would fix the colours left out
+    // here to plain black or white.
+    final scheme = dark
+        ? ColorScheme.dark(
+            primary: AppColors.primary,
+            onPrimary: AppColors.background,
+            secondary: AppColors.accent,
+            onSecondary: AppColors.background,
+            surface: AppColors.card,
+            onSurface: AppColors.foreground,
+            error: AppColors.destructive,
+            onError: AppColors.background,
+          )
+        : ColorScheme.light(
+            primary: AppColors.primary,
+            onPrimary: Colors.white,
+            secondary: AppColors.accent,
+            onSecondary: Colors.white,
+            surface: AppColors.card,
+            onSurface: AppColors.foreground,
+            error: AppColors.destructive,
+            onError: Colors.white,
+          );
 
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.light,
+      brightness: scheme.brightness,
       colorScheme: scheme,
       scaffoldBackgroundColor: AppColors.background,
-      fontFamily: 'PlusJakartaSans',
+      fontFamily: _font,
       textTheme: _textTheme,
-      appBarTheme: const AppBarTheme(
+      appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
         foregroundColor: AppColors.foreground,
         elevation: 0,
@@ -32,8 +50,8 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         centerTitle: false,
       ),
-      iconTheme: const IconThemeData(color: AppColors.foreground),
-      dividerTheme: const DividerThemeData(
+      iconTheme: IconThemeData(color: AppColors.foreground),
+      dividerTheme: DividerThemeData(
         color: AppColors.border,
         thickness: 1,
         space: 1,
@@ -42,7 +60,7 @@ class AppTheme {
         filled: true,
         fillColor: AppColors.card,
         isDense: true,
-        hintStyle: const TextStyle(
+        hintStyle: TextStyle(
           color: AppColors.mutedForeground,
           fontSize: 14,
           fontWeight: FontWeight.w500,
@@ -66,24 +84,23 @@ class AppTheme {
           elevation: const WidgetStatePropertyAll(0),
           textStyle: const WidgetStatePropertyAll(
             TextStyle(
+              fontFamily: _font,
               fontSize: 14,
               fontWeight: FontWeight.w800,
               letterSpacing: 0.1,
             ),
           ),
           shape: WidgetStatePropertyAll(
-            RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           ),
           backgroundColor: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.disabled)) {
               return AppColors.secondary;
             }
             if (states.contains(WidgetState.pressed)) {
-              return AppColors.primaryDark;
+              return AppColors.primaryPressed;
             }
-            return AppColors.primary;
+            return AppColors.primaryFill;
           }),
           foregroundColor: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.disabled)) {
@@ -93,7 +110,7 @@ class AppTheme {
           }),
           overlayColor: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.pressed)) {
-              return AppColors.primaryDark;
+              return AppColors.primaryPressed;
             }
             return null;
           }),
@@ -101,11 +118,15 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.foreground,
+          backgroundColor: AppColors.inverse,
           foregroundColor: Colors.white,
           elevation: 0,
           minimumSize: const Size(0, 48),
-          textStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+          textStyle: const TextStyle(
+            fontFamily: _font,
+            fontWeight: FontWeight.w800,
+            fontSize: 14,
+          ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
@@ -115,8 +136,12 @@ class AppTheme {
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.foreground,
           minimumSize: const Size(0, 48),
-          side: const BorderSide(color: AppColors.border, width: 1.2),
-          textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+          side: BorderSide(color: AppColors.border, width: 1.2),
+          textStyle: const TextStyle(
+            fontFamily: _font,
+            fontWeight: FontWeight.w700,
+            fontSize: 14,
+          ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
@@ -125,7 +150,11 @@ class AppTheme {
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: AppColors.primary,
-          textStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+          textStyle: const TextStyle(
+            fontFamily: _font,
+            fontWeight: FontWeight.w800,
+            fontSize: 13,
+          ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
           ),
@@ -134,8 +163,8 @@ class AppTheme {
       chipTheme: ChipThemeData(
         backgroundColor: AppColors.card,
         selectedColor: AppColors.primarySoft,
-        side: const BorderSide(color: AppColors.border),
-        labelStyle: const TextStyle(
+        side: BorderSide(color: AppColors.border),
+        labelStyle: TextStyle(
           fontWeight: FontWeight.w700,
           fontSize: 13,
           color: AppColors.foreground,
@@ -148,12 +177,12 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         modalBackgroundColor: Colors.transparent,
       ),
-      snackBarTheme: const SnackBarThemeData(
+      snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: AppColors.foreground,
-        contentTextStyle: TextStyle(color: Colors.white),
+        backgroundColor: AppColors.inverse,
+        contentTextStyle: const TextStyle(color: Colors.white),
       ),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(
+      progressIndicatorTheme: ProgressIndicatorThemeData(
         color: AppColors.primary,
       ),
     );

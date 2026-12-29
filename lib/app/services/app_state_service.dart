@@ -1,6 +1,9 @@
 import 'package:get/get.dart';
 
 import '../core/utils/extensions.dart';
+
+import 'package:latlong2/latlong.dart';
+
 import '../data/models/address.dart';
 import 'storage_service.dart';
 
@@ -93,6 +96,7 @@ class AppStateService extends GetxService {
     required String label,
     required String line,
     required String area,
+    LatLng? place,
     String note = '',
   }) {
     final address = AddressModel(
@@ -101,6 +105,7 @@ class AppStateService extends GetxService {
       line: line.trim(),
       area: area.trim(),
       note: note.trim(),
+      place: place,
     );
     addresses.add(address);
     selectedAddressId.value = address.id;
@@ -114,6 +119,7 @@ class AppStateService extends GetxService {
     required String label,
     required String line,
     required String area,
+    LatLng? place,
     String note = '',
   }) {
     final index = addresses.indexWhere((address) => address.id == id);
@@ -125,6 +131,7 @@ class AppStateService extends GetxService {
       line: line.trim(),
       area: area.trim(),
       note: note.trim(),
+      place: place,
     );
     addresses[index] = updated;
     _persistAddresses();
@@ -180,9 +187,13 @@ class AppStateService extends GetxService {
     }
   }
 
+  static bool isValidName(String name) => name.trim().length >= 2;
+
+  static bool isValidPhone(String phone) =>
+      phone.replaceAll(RegExp(r'\D'), '').length >= 10;
+
   bool get hasValidContact =>
-      customerName.value.trim().length >= 2 &&
-      customerPhone.value.replaceAll(RegExp(r'\D'), '').length >= 10;
+      isValidName(customerName.value) && isValidPhone(customerPhone.value);
 
   void setSearchQuery(String query) {
     searchQuery.value = query;

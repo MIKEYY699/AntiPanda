@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -27,6 +28,13 @@ class DemoRepository extends GetxService {
   final RxList<Coupon> coupons = <Coupon>[].obs;
 
   final Map<String, RestaurantMenu> _menus = {};
+
+  /// The last rows of each table, so one change does not reload all of them.
+  final Map<String, List<Map<String, dynamic>>> _rows = {};
+
+  /// IDs of rows that changed since the last refresh, by table.
+  final Map<String, Set<String>> _changed = {};
+  Future<void> _refreshing = Future.value();
   RealtimeChannel? _catalogChannel;
   Timer? _catalogRefreshTimer;
   Timer? _retryTimer;
@@ -162,40 +170,140 @@ class DemoRepository extends GetxService {
 
   Future<void> _loadSupabase() async {
     final client = Supabase.instance.client;
+    final tables = _tableOrder.keys.toList();
     final results = await Future.wait([
-      client.from('categories').select('*').order('sort_order'),
-      client
-          .from('restaurants')
-          .select('*')
-          .order('priority', ascending: false)
-          .order('created_at')
-          .order('sort_order'),
-      client.from('menu_categories').select('*').order('sort_order'),
-      client.from('menu_items').select('*').order('sort_order'),
-      client
-          .from('offers')
-          .select('*')
-          .order('priority', ascending: false)
-          .order('sort_order'),
-      client
-          .from('popular_dishes')
-          .select('*, restaurants(name, slug)')
-          .order('sort_order'),
-      client.from('coupons').select('*'),
-      client.from('payment_methods').select('*').order('sort_order'),
-    ]).timeout(const Duration(seconds: 20));
+      for (final table in tables) _query(client, table),
+    ]).timeout(_timeout);
+    for (final (index, table) in tables.indexed) {
+      _rows[table] = results[index];
+    }
+    await _showRows();
+  }
 
-    final categoryRows = results[0] as List<dynamic>;
-    final restaurantRows = results[1] as List<dynamic>;
-    final menuCategoryRows = results[2] as List<dynamic>;
-    final menuItemRows = results[3] as List<dynamic>;
-    final offerRows = results[4] as List<dynamic>;
-    final couponRows = results[6] as List<dynamic>;
-    final paymentRows = results[7] as List<dynamic>;
+  static const _timeout = Duration(seconds: 20);
+
+  /// Every table the menu needs, and the order to show its rows in.
+  static const _tableOrder = <String, List<({String column, bool ascending})>>{
+    'categories': [(column: 'sort_order', ascending: true)],
+    'restaurants': [
+      (column: 'priority', ascending: false),
+      (column: 'created_at', ascending: true),
+      (column: 'sort_order', ascending: true),
+    ],
+    'menu_categories': [(column: 'sort_order', ascending: true)],
+    'menu_items': [(column: 'sort_order', ascending: true)],
+    'offers': [
+      (column: 'priority', ascending: false),
+      (column: 'sort_order', ascending: true),
+    ],
+    'coupons': [],
+    'payment_methods': [(column: 'sort_order', ascending: true)],
+  };
+
+  /// All rows of [table], or only those with one of the [ids].
+  Future<List<Map<String, dynamic>>> _query(
+    SupabaseClient client,
+    String table, {
+    Set<String>? ids,
+  }) {
+    final rows = client.from(table).select();
+    PostgrestTransformBuilder<List<Map<String, dynamic>>> query = ids == null
+        ? rows
+        : rows.inFilter('id', ids.toList());
+    for (final order in _tableOrder[table]!) {
+      query = query.order(order.column, ascending: order.ascending);
+    }
+    return query;
+  }
+
+  /// Loads only what changed. Restaurants always come along: the app hears
+  /// nothing when one is paused, and it is one small request.
+  Future<void> _refreshChanged() async {
+    await _loading;
+    final changed = {..._changed};
+    _changed.clear();
+    if (changed.isEmpty) return;
+    try {
+      final client = Supabase.instance.client;
+      // Very long lists of IDs do not fit in one request.
+      final byId = {
+        for (final entry in changed.entries)
+          if (entry.key != 'restaurants' && entry.value.length <= 50)
+            entry.key: entry.value,
+      };
+      final tables = {
+        'restaurants',
+        ...changed.keys,
+        // A deal and its code are saved together, but codes send no updates.
+        if (changed.containsKey('offers')) 'coupons',
+      }.toList();
+      final results = await Future.wait([
+        for (final table in tables) _query(client, table, ids: byId[table]),
+      ]).timeout(_timeout);
+      for (final (index, table) in tables.indexed) {
+        final ids = byId[table];
+        _rows[table] = ids == null
+            ? results[index]
+            : mergeRows(table, _rows[table] ?? const [], ids, results[index]);
+      }
+      await _showRows();
+    } catch (_) {
+      await load(force: true); // also shows the problem and tries again
+    }
+  }
+
+  /// [current] with the rows in [ids] replaced by [fresh]. An ID that is not
+  /// in [fresh] was deleted or hidden, so it goes away.
+  @visibleForTesting
+  static List<Map<String, dynamic>> mergeRows(
+    String table,
+    List<Map<String, dynamic>> current,
+    Set<String> ids,
+    List<Map<String, dynamic>> fresh,
+  ) {
+    final byId = {for (final row in fresh) row['id'].toString(): row};
+    final result = <Map<String, dynamic>>[];
+    for (final row in current) {
+      final id = row['id'].toString();
+      final updated = ids.contains(id) ? byId.remove(id) : row;
+      if (updated != null) result.add(updated);
+    }
+    result.addAll(byId.values);
+    // Keeps rows with the same position in the order they already had.
+    mergeSort(result, compare: (a, b) => _compareRows(table, a, b));
+    return result;
+  }
+
+  static int _compareRows(
+    String table,
+    Map<String, dynamic> a,
+    Map<String, dynamic> b,
+  ) {
+    for (final order in _tableOrder[table]!) {
+      final x = a[order.column] as Comparable<dynamic>?;
+      final y = b[order.column] as Comparable<dynamic>?;
+      // The database puts empty values last, or first when descending.
+      final result = x == null || y == null
+          ? (x == null ? 1 : 0) - (y == null ? 1 : 0)
+          : x.compareTo(y);
+      if (result != 0) return order.ascending ? result : -result;
+    }
+    return 0;
+  }
+
+  Future<void> _showRows() async {
+    List<Map<String, dynamic>> rows(String table) => _rows[table] ?? const [];
+    final categoryRows = rows('categories');
+    final restaurantRows = rows('restaurants');
+    final menuCategoryRows = rows('menu_categories');
+    final menuItemRows = rows('menu_items');
+    final offerRows = rows('offers');
+    final couponRows = rows('coupons');
+    final paymentRows = rows('payment_methods');
 
     categories.assignAll(
       categoryRows.map((row) {
-        final data = Map<String, dynamic>.from(row as Map);
+        final data = row;
         final id = data['id'] as String;
         return FoodCategory(
           id: id,
@@ -208,9 +316,7 @@ class DemoRepository extends GetxService {
     );
 
     restaurants.assignAll(
-      restaurantRows.map(
-        (row) => _restaurantFromSupabase(Map<String, dynamic>.from(row as Map)),
-      ),
+      restaurantRows.map((row) => _restaurantFromSupabase(row)),
     );
     categories.assignAll(withMissingCuisines(categories, restaurants));
 
@@ -225,7 +331,7 @@ class DemoRepository extends GetxService {
     }
 
     for (final row in menuCategoryRows) {
-      final data = Map<String, dynamic>.from(row as Map);
+      final data = row;
       final restaurantId = data['restaurant_id'] as String?;
       if (restaurantId == null) continue;
       final current = menus[restaurantId];
@@ -245,7 +351,7 @@ class DemoRepository extends GetxService {
     }
 
     for (final row in menuItemRows) {
-      final data = Map<String, dynamic>.from(row as Map);
+      final data = row;
       final restaurantId = data['restaurant_id'] as String?;
       if (restaurantId == null) continue;
       final current = menus[restaurantId];
@@ -259,7 +365,7 @@ class DemoRepository extends GetxService {
     }
 
     for (final row in offerRows) {
-      final data = Map<String, dynamic>.from(row as Map);
+      final data = row;
       final restaurantId = data['restaurant_id'] as String?;
       if (restaurantId == null) continue;
       final current = menus[restaurantId];
@@ -301,15 +407,11 @@ class DemoRepository extends GetxService {
     }
     popularDishes.assignAll(popular.take(12));
 
-    offers.assignAll(
-      offerRows.map(
-        (row) => _offerFromSupabase(Map<String, dynamic>.from(row as Map)),
-      ),
-    );
+    offers.assignAll(offerRows.map((row) => _offerFromSupabase(row)));
 
     coupons.assignAll(
-      couponRows.where((row) => (row as Map)['active'] != false).map((row) {
-        final data = Map<String, dynamic>.from(row as Map);
+      couponRows.where((row) => row['active'] != false).map((row) {
+        final data = row;
         return Coupon(
           code: data['code'] as String,
           kind: data['kind'] as String? ?? 'fixed',
@@ -324,7 +426,7 @@ class DemoRepository extends GetxService {
 
     paymentMethods.assignAll(
       paymentRows.map((row) {
-        final data = Map<String, dynamic>.from(row as Map);
+        final data = row;
         return PaymentMethod(
           id: data['id'] as String,
           type: data['type'] as String? ?? 'cod',
@@ -465,16 +567,26 @@ class DemoRepository extends GetxService {
           event: PostgresChangeEvent.all,
           schema: 'public',
           table: table,
-          callback: (_) {
+          callback: (payload) {
+            final id = payload.newRecord['id'] ?? payload.oldRecord['id'];
+            if (id == null) return;
+            _changed.putIfAbsent(table, () => {}).add(id.toString());
             _catalogRefreshTimer?.cancel();
             _catalogRefreshTimer = Timer(
               const Duration(milliseconds: 800),
-              () => load(force: true),
+              // One at a time, so an older answer never replaces a newer one.
+              () => _refreshing = _refreshing.then((_) => _refreshChanged()),
             );
           },
         );
       }
-      _catalogChannel = channel.subscribe();
+      var connectedBefore = false;
+      _catalogChannel = channel.subscribe((status, _) {
+        if (status != RealtimeSubscribeStatus.subscribed) return;
+        // Back after a pause, for example in the background: catch up.
+        if (connectedBefore) load(force: true);
+        connectedBefore = true;
+      });
     } catch (_) {
       _catalogChannel = null;
     }

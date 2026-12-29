@@ -5,6 +5,8 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_image.dart';
 import '../../../data/models/menu_models.dart';
 import '../controllers/menu_controller.dart';
+import '../../../core/widgets/motion.dart';
+import '../../../core/widgets/app_card.dart';
 
 /// Single menu row: item details on the left, image and add action on the right.
 class MenuItemTile extends StatelessWidget {
@@ -22,216 +24,230 @@ class MenuItemTile extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 10),
       child: Opacity(
         opacity: item.isOut ? 0.62 : 1,
-        child: Material(
-          color: AppColors.card,
-          borderRadius: BorderRadius.circular(18),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: item.isOut ? null : () => controller.openItem(context, item),
-            child: Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Flexible(
-                              child: Text(
-                                item.name,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  height: 1.25,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: -0.2,
-                                  color: AppColors.foreground,
+        child: CardShadow(
+          radius: 18,
+          child: Material(
+            color: AppColors.card,
+            borderRadius: BorderRadius.circular(18),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: item.isOut
+                  ? null
+                  : () => controller.openItem(context, item),
+              child: Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  item.name,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    height: 1.25,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -0.2,
+                                    color: AppColors.foreground,
+                                  ),
                                 ),
                               ),
-                            ),
-                            if (item.popular) ...[
-                              const SizedBox(width: 6),
-                              const _PopularPill(),
+                              if (item.popular) ...[
+                                const SizedBox(width: 6),
+                                const _PopularPill(),
+                              ],
                             ],
-                          ],
-                        ),
-                        if (item.description.trim().isNotEmpty) ...[
-                          const SizedBox(height: 4),
-                          Text(
-                            item.description,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 11.5,
-                              height: 1.42,
-                              fontWeight: FontWeight.w500,
-                              color: AppColors.mutedForeground,
-                            ),
                           ),
-                        ],
-                        if (_hasTags) ...[const SizedBox(height: 7), _tagRow()],
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
+                          if (item.description.trim().isNotEmpty) ...[
+                            const SizedBox(height: 4),
                             Text(
-                              money(item.effectivePrice),
-                              style: const TextStyle(
-                                fontSize: 14,
-                                height: 1.1,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.primary,
+                              item.description,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                height: 1.42,
+                                fontWeight: FontWeight.w500,
+                                color: AppColors.mutedForeground,
                               ),
                             ),
-                            if (item.hasPromo) ...[
-                              const SizedBox(width: 6),
+                          ],
+                          if (_hasTags) ...[
+                            const SizedBox(height: 7),
+                            _tagRow(),
+                          ],
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
                               Text(
-                                money(item.price),
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  height: 1.2,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.mutedForeground,
-                                  decoration: TextDecoration.lineThrough,
-                                ),
-                              ),
-                            ],
-                            const Spacer(),
-                            if (item.stockLabel != null)
-                              Text(
-                                item.stockLabel!,
+                                money(item.effectivePrice),
                                 style: TextStyle(
-                                  fontSize: 11,
+                                  fontSize: 14,
                                   height: 1.1,
                                   fontWeight: FontWeight.w800,
-                                  color: item.isOut
-                                      ? AppColors.mutedForeground
-                                      : AppColors.destructive,
+                                  color: AppColors.primary,
                                 ),
                               ),
-                          ],
-                        ),
-                      ],
+                              if (item.hasPromo) ...[
+                                const SizedBox(width: 6),
+                                Text(
+                                  money(item.price),
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    height: 1.2,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.mutedForeground,
+                                    decoration: TextDecoration.lineThrough,
+                                  ),
+                                ),
+                              ],
+                              const Spacer(),
+                              if (item.stockLabel != null)
+                                Text(
+                                  item.stockLabel!,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    height: 1.1,
+                                    fontWeight: FontWeight.w800,
+                                    color: item.isOut
+                                        ? AppColors.mutedForeground
+                                        : AppColors.destructive,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  SizedBox(
-                    width: 100,
-                    child: Column(
-                      children: [
-                        Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            AppImage(
-                              url: item.image,
-                              alt: item.alt,
-                              width: 100,
-                              height: 96,
-                              borderRadius: BorderRadius.circular(14),
-                              fallbackIcon: Icons.restaurant_menu_rounded,
-                            ),
-                            if (quantity > 0)
+                    const SizedBox(width: 12),
+                    SizedBox(
+                      width: 100,
+                      child: Column(
+                        children: [
+                          Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              AppImage(
+                                url: item.image,
+                                alt: item.alt,
+                                width: 100,
+                                height: 96,
+                                borderRadius: BorderRadius.circular(14),
+                                fallbackIcon: Icons.restaurant_menu_rounded,
+                              ),
                               Positioned(
                                 top: 6,
                                 left: 6,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 7,
-                                    vertical: 4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.foreground.withValues(
-                                      alpha: 0.92,
-                                    ),
-                                    borderRadius: BorderRadius.circular(999),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Icon(
-                                        Icons.shopping_bag_rounded,
-                                        size: 9,
-                                        color: Colors.white,
-                                      ),
-                                      const SizedBox(width: 3),
-                                      Text(
-                                        '$quantity',
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 11,
-                                          height: 1.1,
-                                          fontWeight: FontWeight.w800,
+                                child: Pop(
+                                  child: quantity == 0
+                                      ? const SizedBox.shrink()
+                                      : Container(
+                                          key: const ValueKey('count'),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 7,
+                                            vertical: 4,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: AppColors.inverse.withValues(
+                                              alpha: 0.92,
+                                            ),
+                                            borderRadius: BorderRadius.circular(
+                                              999,
+                                            ),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              const Icon(
+                                                Icons.shopping_bag_rounded,
+                                                size: 9,
+                                                color: Colors.white,
+                                              ),
+                                              const SizedBox(width: 3),
+                                              LiveText(
+                                                '$quantity',
+                                                style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 11,
+                                                  height: 1.1,
+                                                  fontWeight: FontWeight.w800,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
                                         ),
-                                      ),
-                                    ],
-                                  ),
                                 ),
                               ),
-                          ],
-                        ),
-                        const SizedBox(height: 7),
-                        SizedBox(
-                          width: double.infinity,
-                          height: 30,
-                          child: Material(
-                            color: item.isOut || closed
-                                ? AppColors.muted
-                                : AppColors.primary,
-                            borderRadius: BorderRadius.circular(9),
-                            clipBehavior: Clip.antiAlias,
-                            child: InkWell(
-                              onTap: item.isOut
-                                  ? null
-                                  : () => controller.openItem(context, item),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    closed
-                                        ? Icons.lock_clock_rounded
-                                        : item.hasModifiers
-                                        ? Icons.tune_rounded
-                                        : Icons.add_rounded,
-                                    size: 13,
-                                    color: item.isOut || closed
-                                        ? AppColors.mutedForeground
-                                        : Colors.white,
-                                  ),
-                                  const SizedBox(width: 3),
-                                  Text(
-                                    item.isOut
-                                        ? 'Sold out'
-                                        : closed
-                                        ? 'Closed'
-                                        : item.hasModifiers
-                                        ? 'Choose'
-                                        : 'Add',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      height: 1.1,
-                                      fontWeight: FontWeight.w800,
+                            ],
+                          ),
+                          const SizedBox(height: 7),
+                          SizedBox(
+                            width: double.infinity,
+                            height: 30,
+                            child: Material(
+                              color: item.isOut || closed
+                                  ? AppColors.muted
+                                  : AppColors.primaryFill,
+                              borderRadius: BorderRadius.circular(9),
+                              clipBehavior: Clip.antiAlias,
+                              child: InkWell(
+                                onTap: item.isOut
+                                    ? null
+                                    : () => controller.openItem(context, item),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      closed
+                                          ? Icons.lock_clock_rounded
+                                          : item.hasModifiers
+                                          ? Icons.tune_rounded
+                                          : Icons.add_rounded,
+                                      size: 13,
                                       color: item.isOut || closed
                                           ? AppColors.mutedForeground
                                           : Colors.white,
                                     ),
-                                  ),
-                                ],
+                                    const SizedBox(width: 3),
+                                    Text(
+                                      item.isOut
+                                          ? 'Sold out'
+                                          : closed
+                                          ? 'Closed'
+                                          : item.hasModifiers
+                                          ? 'Choose'
+                                          : 'Add',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        height: 1.1,
+                                        fontWeight: FontWeight.w800,
+                                        color: item.isOut || closed
+                                            ? AppColors.mutedForeground
+                                            : Colors.white,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -256,7 +272,7 @@ class MenuItemTile extends StatelessWidget {
           _MetaTag(
             icon: Icons.local_fire_department_rounded,
             label: item.spiceLabel!,
-            color: const Color(0xFF8A6410),
+            color: AppColors.warningText,
             background: AppColors.warningSoft,
           ),
         if (item.serves != null)
@@ -295,13 +311,13 @@ class _PopularPill extends StatelessWidget {
         color: AppColors.warningSoft,
         borderRadius: BorderRadius.circular(999),
       ),
-      child: const Text(
+      child: Text(
         'Popular',
         style: TextStyle(
           fontSize: 11,
           height: 1.1,
           fontWeight: FontWeight.w800,
-          color: Color(0xFF8A6410),
+          color: AppColors.warningText,
         ),
       ),
     );

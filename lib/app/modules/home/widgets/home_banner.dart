@@ -137,7 +137,7 @@ class _HomeBannerState extends State<HomeBanner> {
     title: 'Order from\nlocal kitchens',
     subtitle: 'Fresh food, straight from the restaurant',
     icon: Icons.restaurant_rounded,
-    color: AppColors.primary,
+    theme: 'orange',
   );
 }
 
@@ -147,7 +147,7 @@ class _Promo {
     required this.title,
     required this.subtitle,
     required this.icon,
-    required this.color,
+    required this.theme,
     this.imageUrl,
   });
 
@@ -161,20 +161,13 @@ class _Promo {
       'gift': Icons.card_giftcard_rounded,
       'star': Icons.star_rounded,
     };
-    const themes = <String, Color>{
-      'orange': AppColors.primary,
-      'green': AppColors.accent,
-      'brown': AppColors.foreground,
-      'red': Color(0xFF9F1D20),
-      'blue': Color(0xFF1F3F73),
-    };
     final image = row['image_url']?.toString().trim() ?? '';
     return _Promo(
       tag: row['tag']?.toString() ?? '',
       title: row['title']?.toString() ?? '',
       subtitle: row['subtitle']?.toString() ?? '',
       icon: icons[row['icon']] ?? Icons.delivery_dining_rounded,
-      color: themes[row['theme']] ?? AppColors.primary,
+      theme: row['theme']?.toString() ?? '',
       imageUrl: image.isEmpty ? null : image,
     );
   }
@@ -183,8 +176,17 @@ class _Promo {
   final String title;
   final String subtitle;
   final IconData icon;
-  final Color color;
+  final String theme;
   final String? imageUrl;
+
+  /// White text goes on top. The names must match the ones in the admin panel.
+  Color get color => switch (theme) {
+    'green' => AppColors.accentFill,
+    'brown' => AppColors.inverse,
+    'red' => const Color(0xFF9F1D20),
+    'blue' => const Color(0xFF1F3F73),
+    _ => AppColors.primaryFill,
+  };
 }
 
 class _BannerCard extends StatelessWidget {

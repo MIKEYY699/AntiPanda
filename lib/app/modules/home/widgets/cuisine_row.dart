@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/theme/app_text.dart';
 import '../../../core/widgets/app_image.dart';
 import '../controllers/home_controller.dart';
 import 'home_section.dart';
@@ -43,7 +44,7 @@ class CuisineRow extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.center,
-                        style: HomeText.name.copyWith(fontSize: 12.5),
+                        style: AppText.name.copyWith(fontSize: 12.5),
                       ),
                     ],
                   ),

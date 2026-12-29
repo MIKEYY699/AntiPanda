@@ -39,6 +39,7 @@ void main() {
       }
     });
     await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(seconds: 1)); // the cards fade in
     return Get.find<HomeController>();
   }
 
@@ -81,6 +82,33 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('the address hides on scrolling down, search stays', (
+    tester,
+  ) async {
+    await open(tester);
+    tester.view.physicalSize = const Size(400, 800);
+    await settle(tester);
+    final list = find.byKey(const PageStorageKey<String>('home-scroll'));
+    double top(Finder finder) => tester.getTopLeft(finder.first).dy;
+    final address = find.text('Add your address').hitTestable();
+    final search = find.byType(HomeSearchButton);
+    expect(address, findsOneWidget);
+    final searchBefore = top(search);
+
+    await tester.drag(list, const Offset(0, -500));
+    await settle(tester);
+    expect(address, findsNothing);
+    expect(search.hitTestable(), findsOneWidget);
+    expect(top(search), lessThan(searchBefore));
+
+    // A short scroll up is enough, without going back to the top.
+    await tester.drag(list, const Offset(0, 60));
+    await settle(tester);
+    expect(address, findsOneWidget);
+    expect(top(search), searchBefore);
+    await close(tester);
+  });
+
   testWidgets('Browse filters never change Home', (tester) async {
     final home = await open(tester);
     final before = home.homeRestaurants.map((r) => r.id).toList();
@@ -93,6 +121,37 @@ void main() {
     await tester.tap(find.text('See all ${home.totalCount} restaurants'));
     await settle(tester);
     expect(home.visibleRestaurants, hasLength(home.totalCount));
+    await close(tester);
+  });
+
+  testWidgets('the heart on a Browse card saves without opening it', (
+    tester,
+  ) async {
+    final home = await open(tester);
+    home.browseAll();
+    await settle(tester);
+    final first = home.visibleRestaurants.first;
+    await tester.tap(find.byTooltip('Save to favourites').first);
+    await settle(tester);
+    expect(home.isFavorite(first), isTrue);
+    expect(Get.currentRoute, isNot(contains(first.slug)));
+    expect(tester.takeException(), isNull);
+    // Let the "saved" message leave the screen.
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    await close(tester);
+  });
+
+  testWidgets('Browse cards fit in columns with large text', (tester) async {
+    final home = await open(tester);
+    tester.view.physicalSize = const Size(1100, 2400);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    home.browseAll();
+    await settle(tester);
+    expect(find.byType(GridView), findsOneWidget);
+    expect(tester.takeException(), isNull);
     await close(tester);
   });
 }

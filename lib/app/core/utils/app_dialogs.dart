@@ -12,7 +12,7 @@ class AppDialogs {
     required String message,
     required String confirmLabel,
     String cancelLabel = 'Cancel',
-    Color buttonColor = AppColors.primary,
+    Color? buttonColor,
     VoidCallback? onConfirm,
   }) {
     return Get.defaultDialog<bool>(
@@ -21,13 +21,13 @@ class AppDialogs {
       textCancel: cancelLabel,
       textConfirm: confirmLabel,
       confirmTextColor: Colors.white,
-      buttonColor: buttonColor,
+      buttonColor: buttonColor ?? AppColors.primaryFill,
       radius: 18,
-      titleStyle: const TextStyle(
+      titleStyle: TextStyle(
         fontWeight: FontWeight.w800,
         color: AppColors.foreground,
       ),
-      middleTextStyle: const TextStyle(
+      middleTextStyle: TextStyle(
         color: AppColors.mutedForeground,
         height: 1.45,
       ),

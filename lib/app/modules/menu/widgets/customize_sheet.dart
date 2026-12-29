@@ -7,6 +7,7 @@ import '../../../core/widgets/app_sheet_scaffold.dart';
 import '../../../core/widgets/quantity_stepper.dart';
 import '../../../data/models/cart_models.dart';
 import '../../../data/models/menu_models.dart';
+import '../../../core/widgets/motion.dart';
 
 /// Bottom sheet used to pick required options and quantity for a menu item.
 class CustomizeSheet extends StatefulWidget {
@@ -146,7 +147,7 @@ class _CustomizeSheetState extends State<CustomizeSheet> {
               ),
               child: Text(
                 'Only ${widget.item.stockLeft} left today.',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
                   color: AppColors.foreground,
@@ -183,7 +184,7 @@ class _CustomizeSheetState extends State<CustomizeSheet> {
               children: [
                 Text(
                   item.name,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 17,
                     height: 1.22,
                     fontWeight: FontWeight.w800,
@@ -197,7 +198,7 @@ class _CustomizeSheetState extends State<CustomizeSheet> {
                     item.description,
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11.5,
                       height: 1.4,
                       fontWeight: FontWeight.w500,
@@ -210,7 +211,7 @@ class _CustomizeSheetState extends State<CustomizeSheet> {
                   children: [
                     Text(
                       money(item.effectivePrice),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
                         color: AppColors.primary,
@@ -220,7 +221,7 @@ class _CustomizeSheetState extends State<CustomizeSheet> {
                       const SizedBox(width: 6),
                       Text(
                         money(item.price),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                           color: AppColors.mutedForeground,
@@ -247,7 +248,7 @@ class _CustomizeSheetState extends State<CustomizeSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Row(
+        Row(
           children: [
             Expanded(
               child: Text(
@@ -293,7 +294,7 @@ class _CustomizeSheetState extends State<CustomizeSheet> {
   Widget _footer() {
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.card,
         border: Border(top: BorderSide(color: AppColors.border)),
       ),
@@ -303,7 +304,7 @@ class _CustomizeSheetState extends State<CustomizeSheet> {
           if (_error != null) ...[
             Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.error_outline_rounded,
                   size: 16,
                   color: AppColors.destructive,
@@ -312,7 +313,7 @@ class _CustomizeSheetState extends State<CustomizeSheet> {
                 Expanded(
                   child: Text(
                     _error!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
                       color: AppColors.destructive,
@@ -335,7 +336,7 @@ class _CustomizeSheetState extends State<CustomizeSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    const Text(
+                    Text(
                       'Total',
                       style: TextStyle(
                         fontSize: 11,
@@ -343,9 +344,9 @@ class _CustomizeSheetState extends State<CustomizeSheet> {
                         color: AppColors.mutedForeground,
                       ),
                     ),
-                    Text(
+                    LiveText(
                       money(_total),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 18,
                         height: 1.15,
                         fontWeight: FontWeight.w800,
@@ -372,7 +373,7 @@ class _CustomizeSheetState extends State<CustomizeSheet> {
                   ),
                   const SizedBox(width: 8),
                   Flexible(
-                    child: Text(
+                    child: LiveText(
                       _quantity == 1
                           ? 'Add to cart · ${money(_total)}'
                           : 'Add $_quantity to cart · ${money(_total)}',
@@ -404,7 +405,7 @@ class _GroupHeader extends StatelessWidget {
         Expanded(
           child: Text(
             group.label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13.5,
               fontWeight: FontWeight.w800,
               color: AppColors.foreground,
@@ -422,7 +423,7 @@ class _GroupHeader extends StatelessWidget {
                   color: AppColors.primarySoft,
                   borderRadius: BorderRadius.circular(999),
                 ),
-                child: const Text(
+                child: Text(
                   'Required',
                   style: TextStyle(
                     fontSize: 11,
@@ -433,7 +434,7 @@ class _GroupHeader extends StatelessWidget {
                 ),
               )
             else
-              const Text(
+              Text(
                 'Optional',
                 style: TextStyle(
                   fontSize: 11,
@@ -444,7 +445,7 @@ class _GroupHeader extends StatelessWidget {
             const SizedBox(height: 2),
             Text(
               group.multiple ? 'Choose any' : 'Choose one',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
                 color: AppColors.mutedForeground,
@@ -499,10 +500,15 @@ class _OptionTile extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Icon(
-                icon,
-                size: 19,
-                color: selected ? AppColors.primary : AppColors.mutedForeground,
+              Pop(
+                child: Icon(
+                  icon,
+                  key: ValueKey(selected),
+                  size: 19,
+                  color: selected
+                      ? AppColors.primary
+                      : AppColors.mutedForeground,
+                ),
               ),
               const SizedBox(width: 9),
               Expanded(
@@ -522,7 +528,7 @@ class _OptionTile extends StatelessWidget {
                   option.price > 0
                       ? '+ ${money(option.price)}'
                       : '- ${money(option.price.abs())}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w800,
                     color: AppColors.primary,

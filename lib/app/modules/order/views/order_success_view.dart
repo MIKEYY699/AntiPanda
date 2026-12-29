@@ -11,6 +11,7 @@ import '../../../core/widgets/summary_row.dart';
 import '../../../data/models/order.dart';
 import '../../../routes/app_routes.dart';
 import '../controllers/order_controller.dart';
+import '../../../core/widgets/motion.dart';
 
 class OrderSuccessView extends StatelessWidget {
   const OrderSuccessView({super.key});
@@ -34,7 +35,7 @@ class OrderSuccessView extends StatelessWidget {
             onPressed: controller.goHome,
             icon: const Icon(Icons.arrow_back_rounded),
           ),
-          title: const Text(
+          title: Text(
             'Order details',
             style: TextStyle(
               fontSize: 17,
@@ -90,7 +91,7 @@ class OrderSuccessView extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 760),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
+            children: revealAll([
               _hero(context, order, placed, cancelled),
               const SizedBox(height: 14),
               _statusCard(controller, order),
@@ -120,7 +121,7 @@ class OrderSuccessView extends StatelessWidget {
               const SizedBox(height: 14),
               _actions(controller, order),
               const SizedBox(height: 16),
-              const Text(
+              Text(
                 'The restaurant receives this order and updates its status in the owner app.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
@@ -130,7 +131,7 @@ class OrderSuccessView extends StatelessWidget {
                   color: AppColors.mutedForeground,
                 ),
               ),
-            ],
+            ]),
           ),
         ),
       ),
@@ -150,40 +151,52 @@ class OrderSuccessView extends StatelessWidget {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.fromLTRB(20, 28, 20, 22),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xFFEFF8F2), Color(0xFFFFF5EF)],
+                colors: [AppColors.confirmedStart, AppColors.confirmedEnd],
               ),
-              borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(20),
+              ),
             ),
             child: Column(
               children: [
-                Container(
-                  width: 74,
-                  height: 74,
-                  decoration: BoxDecoration(
-                    color: cancelled
-                        ? AppColors.destructive
-                        : AppColors.success,
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color:
-                            (cancelled
-                                    ? AppColors.destructive
-                                    : AppColors.success)
-                                .withValues(alpha: 0.28),
-                        blurRadius: 24,
-                        offset: const Offset(0, 10),
-                      ),
-                    ],
+                TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0.4, end: 1),
+                  duration: Motion.of(
+                    context,
+                    const Duration(milliseconds: 900),
                   ),
-                  child: Icon(
-                    cancelled ? Icons.close_rounded : Icons.check_rounded,
-                    color: Colors.white,
-                    size: 38,
+                  curve: Curves.elasticOut,
+                  builder: (_, scale, child) =>
+                      Transform.scale(scale: scale, child: child),
+                  child: Container(
+                    width: 74,
+                    height: 74,
+                    decoration: BoxDecoration(
+                      color: cancelled
+                          ? AppColors.destructiveFill
+                          : AppColors.successFill,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color:
+                              (cancelled
+                                      ? AppColors.destructive
+                                      : AppColors.success)
+                                  .withValues(alpha: 0.28),
+                          blurRadius: 24,
+                          offset: const Offset(0, 10),
+                        ),
+                      ],
+                    ),
+                    child: Icon(
+                      cancelled ? Icons.close_rounded : Icons.check_rounded,
+                      color: Colors.white,
+                      size: 38,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -193,7 +206,7 @@ class OrderSuccessView extends StatelessWidget {
                     vertical: 5,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.8),
+                    color: AppColors.card.withValues(alpha: 0.8),
                     borderRadius: BorderRadius.circular(999),
                     border: Border.all(color: AppColors.border),
                   ),
@@ -224,7 +237,7 @@ class OrderSuccessView extends StatelessWidget {
                       ? 'The order to ${order.restaurantName} has been cancelled.'
                       : 'Sent to ${order.restaurantName}. Keep this receipt for reference.',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12.5,
                     height: 1.5,
                     fontWeight: FontWeight.w500,
@@ -292,7 +305,7 @@ class OrderSuccessView extends StatelessWidget {
                 ),
                 child: Text(
                   'This order is cancelled.',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
                     color: AppColors.destructive,
@@ -304,14 +317,16 @@ class OrderSuccessView extends StatelessWidget {
             for (var i = 0; i < steps.length; i++) ...[
               Row(
                 children: [
-                  Container(
+                  AnimatedContainer(
+                    duration: Motion.slow,
+                    curve: Motion.curve,
                     width: 34,
                     height: 34,
                     decoration: BoxDecoration(
                       color: i < current
-                          ? AppColors.success
+                          ? AppColors.successFill
                           : i == current
-                          ? AppColors.primary
+                          ? AppColors.primaryFill
                           : AppColors.muted,
                       shape: BoxShape.circle,
                     ),
@@ -341,7 +356,9 @@ class OrderSuccessView extends StatelessWidget {
                 ],
               ),
               if (i != steps.length - 1)
-                Container(
+                AnimatedContainer(
+                  duration: Motion.slow,
+                  curve: Motion.curve,
                   width: 2,
                   height: 14,
                   margin: const EdgeInsets.only(left: 16),
@@ -353,7 +370,7 @@ class OrderSuccessView extends StatelessWidget {
               controller.trackingAvailable
                   ? 'This page updates live when the restaurant changes the order status.'
                   : 'Live tracking is unavailable for this order.',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
                 height: 1.4,
                 fontWeight: FontWeight.w600,
@@ -369,7 +386,7 @@ class OrderSuccessView extends StatelessWidget {
                         title: 'Cancel this order?',
                         message: 'You can cancel only while the restaurant is still reviewing it.',
                         confirmLabel: 'Cancel order',
-                        buttonColor: AppColors.destructive,
+                        buttonColor: AppColors.destructiveFill,
                         onConfirm: controller.cancelOrder,
                       ),
                 style: OutlinedButton.styleFrom(
@@ -457,7 +474,7 @@ class OrderSuccessView extends StatelessWidget {
           ),
           child: Text(
             '${item.quantity}x',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w800,
               color: AppColors.foreground,
@@ -471,7 +488,7 @@ class OrderSuccessView extends StatelessWidget {
             children: [
               Text(
                 item.name,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12.5,
                   height: 1.3,
                   fontWeight: FontWeight.w800,
@@ -482,7 +499,7 @@ class OrderSuccessView extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   item.summary,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     height: 1.4,
                     fontWeight: FontWeight.w500,
@@ -496,7 +513,7 @@ class OrderSuccessView extends StatelessWidget {
         const SizedBox(width: 10),
         Text(
           money(item.total),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w800,
             color: AppColors.foreground,
@@ -530,7 +547,7 @@ class OrderSuccessView extends StatelessWidget {
           ),
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Total',
                   style: TextStyle(
@@ -542,7 +559,7 @@ class OrderSuccessView extends StatelessWidget {
               ),
               Text(
                 money(order.total),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 20,
                   height: 1.1,
                   letterSpacing: -0.4,
@@ -607,7 +624,7 @@ class OrderSuccessView extends StatelessWidget {
         const SizedBox(width: 7),
         Text(
           title,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w800,
             color: AppColors.foreground,
@@ -627,7 +644,7 @@ class OrderSuccessView extends StatelessWidget {
             width: 86,
             child: Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
                 height: 1.4,
                 fontWeight: FontWeight.w700,
@@ -639,7 +656,7 @@ class OrderSuccessView extends StatelessWidget {
           Expanded(
             child: Text(
               value,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 height: 1.45,
                 fontWeight: FontWeight.w700,
@@ -676,7 +693,7 @@ class _MetaPill extends StatelessWidget {
         children: [
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
               color: AppColors.mutedForeground,

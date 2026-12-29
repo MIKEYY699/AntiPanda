@@ -17,6 +17,7 @@ import '../widgets/menu_browser.dart';
 import '../widgets/menu_cart_bar.dart';
 import '../widgets/menu_cart_sidebar.dart';
 import '../widgets/restaurant_info_card.dart';
+import '../../../core/widgets/motion.dart';
 
 class MenuView extends StatelessWidget {
   const MenuView({super.key});
@@ -60,7 +61,11 @@ class MenuView extends StatelessWidget {
                             ),
                             child: Padding(
                               padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                              child: RestaurantInfoCard(restaurant: restaurant),
+                              child: Reveal(
+                                child: RestaurantInfoCard(
+                                  restaurant: restaurant,
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -73,7 +78,10 @@ class MenuView extends StatelessWidget {
                               constraints: const BoxConstraints(
                                 maxWidth: _maxWidth,
                               ),
-                              child: _OffersStrip(offers: controller.offers),
+                              child: Reveal(
+                                index: 1,
+                                child: _OffersStrip(offers: controller.offers),
+                              ),
                             ),
                           ),
                         ),
@@ -85,7 +93,10 @@ class MenuView extends StatelessWidget {
                             constraints: const BoxConstraints(
                               maxWidth: _maxWidth,
                             ),
-                            child: MenuBrowser(controller: controller),
+                            child: Reveal(
+                              index: 2,
+                              child: MenuBrowser(controller: controller),
+                            ),
                           ),
                         ),
                       ),
@@ -133,8 +144,6 @@ class MenuView extends StatelessWidget {
         children: [
           AppTopBar(
             title: 'Menu',
-            showBrand: false,
-            showAddress: false,
             showNotifications: false,
             onBack: controller.goBack,
           ),
@@ -151,8 +160,6 @@ class MenuView extends StatelessWidget {
         children: [
           AppTopBar(
             title: 'Menu',
-            showBrand: false,
-            showAddress: false,
             showNotifications: false,
             onBack: controller.goBack,
           ),
@@ -277,12 +284,12 @@ class MenuView extends StatelessWidget {
                       vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.94),
+                      color: AppColors.card.withValues(alpha: 0.94),
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(
                       restaurant.priceLevel,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
                         height: 1.1,
                         fontWeight: FontWeight.w800,
@@ -310,8 +317,8 @@ class _OffersStrip extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Text(
             'Offers from this restaurant',
             style: TextStyle(
@@ -350,7 +357,7 @@ class _OffersStrip extends StatelessWidget {
                           width: 34,
                           height: 34,
                           decoration: BoxDecoration(
-                            color: AppColors.primary,
+                            color: AppColors.primaryFill,
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: const Icon(
@@ -367,12 +374,12 @@ class _OffersStrip extends StatelessWidget {
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: AppColors.card,
                               borderRadius: BorderRadius.circular(999),
                             ),
                             child: Text(
                               offer.expiresIn,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w800,
                                 color: AppColors.mutedForeground,
@@ -386,7 +393,7 @@ class _OffersStrip extends StatelessWidget {
                       offer.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w800,
                         color: AppColors.foreground,
@@ -397,7 +404,7 @@ class _OffersStrip extends StatelessWidget {
                       offer.description,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
                         height: 1.35,
                         fontWeight: FontWeight.w600,
@@ -424,7 +431,7 @@ class _OffersStrip extends StatelessWidget {
                         style: OutlinedButton.styleFrom(
                           minimumSize: const Size(0, 32),
                           padding: const EdgeInsets.symmetric(horizontal: 10),
-                          side: const BorderSide(color: AppColors.primary),
+                          side: BorderSide(color: AppColors.primary),
                         ),
                       ),
                   ],
@@ -443,14 +450,14 @@ class _RoundAction extends StatelessWidget {
     required this.icon,
     required this.tooltip,
     required this.onTap,
-    this.iconColor = AppColors.foreground,
+    this.iconColor,
     this.badge = 0,
   });
 
   final IconData icon;
   final String tooltip;
   final VoidCallback onTap;
-  final Color iconColor;
+  final Color? iconColor;
   final int badge;
 
   @override
@@ -466,14 +473,14 @@ class _RoundAction extends StatelessWidget {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.95),
+              color: AppColors.card.withValues(alpha: 0.95),
               shape: BoxShape.circle,
               border: Border.all(color: AppColors.border),
-              boxShadow: const [
+              boxShadow: [
                 BoxShadow(
                   color: AppColors.shadow,
                   blurRadius: 10,
-                  offset: Offset(0, 4),
+                  offset: const Offset(0, 4),
                 ),
               ],
             ),
@@ -481,13 +488,23 @@ class _RoundAction extends StatelessWidget {
               alignment: Alignment.center,
               clipBehavior: Clip.none,
               children: [
-                Icon(icon, size: 19, color: iconColor),
-                if (badge > 0)
-                  Positioned(
-                    top: -3,
-                    right: -3,
-                    child: CountBadge(badge, minSize: 16),
+                Pop(
+                  child: Icon(
+                    icon,
+                    key: ValueKey(icon),
+                    size: 19,
+                    color: iconColor ?? AppColors.foreground,
                   ),
+                ),
+                Positioned(
+                  top: -3,
+                  right: -3,
+                  child: Pop(
+                    child: badge == 0
+                        ? const SizedBox.shrink()
+                        : CountBadge(badge, minSize: 16),
+                  ),
+                ),
               ],
             ),
           ),

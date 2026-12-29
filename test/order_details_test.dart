@@ -1,3 +1,7 @@
+import 'package:directbite/app/core/widgets/map_picker.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
+
 import 'dart:io';
 
 import 'package:directbite/app/data/models/address.dart';
@@ -140,31 +144,68 @@ void main() {
     expect(cart.lines, hasLength(2));
   });
 
-  testWidgets('only areas with delivery can be saved', (tester) async {
+  testWidgets('an address outside the town cannot be saved', (tester) async {
     await storage(tester);
     Get.put<DemoRepository>(_FakeRepository());
     final state = Get.put(AppStateService());
+    MapPicker.showStreets = false;
     tester.view.physicalSize = const Size(1200, 2600);
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       const GetMaterialApp(home: Scaffold(body: AddAddressSheet())),
     );
     await tester.pump();
-    final fields = find.byType(TextFormField);
-    await tester.enterText(fields.at(0), 'Street 1');
-    await tester.enterText(fields.at(1), 'Gulbarg');
+    await tester.enterText(find.byType(TextFormField).at(0), 'Street 1');
     await tester.tap(find.text('Save address'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('No restaurant delivers there'), findsOneWidget);
+    expect(find.text('Mark the place on the map.'), findsOneWidget);
     expect(state.addresses, isEmpty);
 
-    await tester.enterText(fields.at(1), 'gulb');
+    await tester.tap(find.text('Mark on the map'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Gulberg III'));
+    bool canUse() =>
+        tester
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, 'Use this place'),
+            )
+            .onPressed !=
+        null;
+    // Not the middle of the town just because the map opens there.
+    expect(canUse(), isFalse);
+
+    // Someone in Gujranwala, then without permission, then at home.
+    MapPicker.locate = () async => const LatLng(32.1877, 74.1945);
+    await tester.tap(find.text('Use my location'));
     await tester.pumpAndSettle();
+    expect(find.textContaining('You are outside'), findsOneWidget);
+    expect(canUse(), isFalse);
+    MapPicker.locate = () async => throw const LocationProblem('Not allowed');
+    await tester.tap(find.text('Use my location'));
+    await tester.pumpAndSettle();
+    expect(find.text('Not allowed'), findsOneWidget);
+
+    await tester.drag(find.byType(FlutterMap), const Offset(-100, 0));
+    await tester.pumpAndSettle();
+    expect(canUse(), isTrue);
+    for (var i = 0; i < 6; i++) {
+      await tester.drag(find.byType(FlutterMap), const Offset(-380, 0));
+      await tester.pumpAndSettle();
+    }
+    expect(find.textContaining('This is outside'), findsOneWidget);
+    expect(canUse(), isFalse);
+
+    MapPicker.locate = () async => const LatLng(32.135, 74.012);
+    await tester.tap(find.text('Use my location'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Use this place'));
+    await tester.pumpAndSettle();
+    expect(find.text('Marked on the map'), findsOneWidget);
     await tester.tap(find.text('Save address'));
     await tester.pump();
-    expect(state.addresses.single.area, 'Gulberg III');
+    final saved = state.addresses.single;
+    expect(saved.fullLine, 'Street 1, Qila Didar Singh');
+    expect(saved.place!.latitude, closeTo(32.135, 0.0001));
+    expect(saved.place!.longitude, closeTo(74.012, 0.0001));
     await tester.pumpAndSettle(const Duration(seconds: 5));
   });
 }

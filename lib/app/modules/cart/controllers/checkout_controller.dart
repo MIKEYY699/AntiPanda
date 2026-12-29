@@ -11,9 +11,22 @@ import '../../../data/repositories/demo_repository.dart';
 import '../../../services/app_state_service.dart';
 import '../../../services/cart_service.dart';
 import '../../../services/order_service.dart';
+import '../../../services/service_area.dart';
+import '../../../shared/sheets/add_address_sheet.dart';
 import '../../../shared/sheets/address_sheet.dart';
+import '../../../shared/sheets/contact_sheet.dart';
 import '../../../routes/app_routes.dart';
 import '../../shell/controllers/shell_controller.dart';
+
+/// What the customer can do about a [CheckoutBlocker].
+enum CheckoutFix { none, addAddress, markAddress, contact, moreItems }
+
+class CheckoutBlocker {
+  const CheckoutBlocker(this.message, [this.fix = CheckoutFix.none]);
+
+  final String message;
+  final CheckoutFix fix;
+}
 
 class CheckoutController extends GetxController {
   static const taxRate = 0.16;
@@ -33,6 +46,7 @@ class CheckoutController extends GetxController {
   @override
   void onReady() {
     super.onReady();
+    ServiceArea.load();
     _selectDefaultPayment();
     ever(repo.ready, (isReady) {
       if (isReady == true && paymentId.value == null) {
@@ -95,24 +109,30 @@ class CheckoutController extends GetxController {
     return value < 0 ? 0 : value;
   }
 
-  bool get outOfZone {
-    final venue = cart.restaurant.value;
+  /// Why the address cannot be delivered to, if so.
+  String? get addressProblem {
     final drop = address;
-    if (venue == null || drop == null) return false;
-    final area = drop.area.trim().toLowerCase();
-    return !venue.zones.any(
-      (zone) => area.startsWith(zone.trim().toLowerCase()),
-    );
+    if (drop == null) return null;
+    final area = ServiceArea.current.value;
+    final place = drop.place;
+    if (place == null) return 'Mark this address on the map.';
+    if (area.contains(place)) return null;
+    return 'This address is outside ${area.name}.';
   }
 
   bool get paymentAvailable => selectedPayment?.available ?? false;
 
-  String? get blockerMessage {
-    if (!hasItems) return 'Your cart is empty.';
+  String? get blockerMessage => blocker?.message;
+
+  /// The first thing that stops the order, and what would fix it.
+  CheckoutBlocker? get blocker {
+    if (!hasItems) return const CheckoutBlocker('Your cart is empty.');
     final liveVenue = repo.byId(cart.restaurant.value?.id);
     if (repo.ready.value) {
       if (liveVenue == null) {
-        return '${cart.restaurant.value?.name ?? 'This restaurant'} is not taking orders right now.';
+        return CheckoutBlocker(
+          '${cart.restaurant.value?.name ?? 'This restaurant'} is not taking orders right now.',
+        );
       }
       final menuItems = repo.menuFor(liveVenue.id).items;
       for (final line in cart.lines) {
@@ -120,35 +140,56 @@ class CheckoutController extends GetxController {
           (item) => item.id == line.itemId,
         );
         final problem = line.problemWith(item);
-        if (problem != null) return '$problem Remove it to continue.';
+        if (problem != null) {
+          return CheckoutBlocker('$problem Remove it to continue.');
+        }
         final left = line.stockLimit;
         if (left != null && cart.quantityForItem(line.itemId) > left) {
-          return 'Only $left of ${line.name} left. Lower the quantity to continue.';
+          return CheckoutBlocker(
+            'Only $left of ${line.name} left. Lower the quantity to continue.',
+          );
         }
       }
     }
     if (liveVenue != null && !liveVenue.isOpen) {
       final opens = liveVenue.opensAt?.trim();
-      return opens == null || opens.isEmpty
-          ? '${liveVenue.name} is closed right now. Try again when it reopens.'
-          : '${liveVenue.name} is closed right now and opens at $opens.';
+      return CheckoutBlocker(
+        opens == null || opens.isEmpty
+            ? '${liveVenue.name} is closed right now. Try again when it reopens.'
+            : '${liveVenue.name} is closed right now and opens at $opens.',
+      );
     }
-    if (address == null) return 'Add a delivery address first.';
+    if (address == null) {
+      return const CheckoutBlocker(
+        'Add a delivery address first.',
+        CheckoutFix.addAddress,
+      );
+    }
+    final problem = addressProblem;
+    if (problem != null) {
+      return CheckoutBlocker(problem, CheckoutFix.markAddress);
+    }
     if (!appState.hasValidContact) {
-      return 'Enter a valid name and phone number for the restaurant.';
+      return const CheckoutBlocker(
+        'Enter a valid name and phone number for the restaurant.',
+        CheckoutFix.contact,
+      );
     }
     if (belowMinimum) {
-      return 'Add ${money(amountToMinimum)} more to reach the '
-          '${money(cart.minOrder)} minimum for ${cart.restaurant.value?.name ?? 'this store'}.';
+      return CheckoutBlocker(
+        'Add ${money(amountToMinimum)} more to reach the '
+        '${money(cart.minOrder)} minimum for ${cart.restaurant.value?.name ?? 'this store'}.',
+        CheckoutFix.moreItems,
+      );
     }
-    if (outOfZone) {
-      return '${cart.restaurant.value?.name ?? 'This restaurant'} does not '
-          'deliver to ${address!.shortArea}. Change the address or pick another restaurant.';
+    if (selectedPayment == null) {
+      return const CheckoutBlocker('Choose a payment method.');
     }
-    if (selectedPayment == null) return 'Choose a payment method.';
     if (!paymentAvailable) {
-      return selectedPayment!.unavailableReason ??
-          'This payment method is not available right now.';
+      return CheckoutBlocker(
+        selectedPayment!.unavailableReason ??
+            'This payment method is not available right now.',
+      );
     }
     return null;
   }
@@ -186,6 +227,7 @@ class CheckoutController extends GetxController {
     paymentId.value = id;
   }
 
+  /// Uses [code] on this order, or returns why it cannot be used.
   String? applyCoupon(String code) {
     final normalized = code.trim();
     if (normalized.isEmpty) return 'Enter a promo code.';
@@ -200,7 +242,6 @@ class CheckoutController extends GetxController {
       return 'Add ${money(missing)} more to use ${coupon.code}.';
     }
     appliedCoupon.value = coupon;
-    AppFeedback.success('${coupon.code} applied. ${coupon.description}');
     return null;
   }
 
@@ -238,9 +279,15 @@ class CheckoutController extends GetxController {
 
   void openAddressSheet() => AppSheets.show(const AddressSheet());
 
+  void markAddress() => AppSheets.show(AddAddressSheet(address: address));
+
+  void openContactSheet() => AppSheets.show(const ContactSheet());
+
+  /// Back to the menu this order comes from.
   void openRestaurantMenu() {
-    // Take the user to the Browse (menu) section to add more items.
-    browseRestaurants();
+    final venue = cart.restaurant.value;
+    if (venue == null) return browseRestaurants();
+    Get.toNamed(AppRoutes.menuOf(venue.slug));
   }
 
   void browseRestaurants() {
@@ -303,6 +350,7 @@ class CheckoutController extends GetxController {
             customerPhone: appState.customerPhone.value.trim(),
             paymentMethod: payment.label,
             deliveryAddress: drop.lineForRestaurant,
+            place: drop.place!,
             couponCode: appliedCoupon.value?.code,
             subtotal: subtotal,
             discount: discount,

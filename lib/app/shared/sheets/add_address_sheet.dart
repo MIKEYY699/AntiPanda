@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/app_feedback.dart';
 import '../../core/widgets/address_icon.dart';
 import '../../core/widgets/app_sheet_scaffold.dart';
 import '../../core/widgets/choice_pill.dart';
-import '../../data/repositories/demo_repository.dart';
+import '../../core/widgets/map_picker.dart';
 import '../../data/models/address.dart';
 import '../../services/app_state_service.dart';
+import '../../services/service_area.dart';
 
 class AddAddressSheet extends StatefulWidget {
   const AddAddressSheet({super.key, this.address});
@@ -25,30 +27,9 @@ class _AddAddressSheetState extends State<AddAddressSheet> {
   final _noteController = TextEditingController();
 
   String _label = 'Home';
-  String _area = '';
+  LatLng? _place;
 
   static const _labels = ['Home', 'Work', 'Other'];
-
-  List<String> get _deliveryAreas =>
-      Get.find<DemoRepository>().restaurants
-          .expand((restaurant) => restaurant.zones)
-          .map((zone) => zone.trim())
-          .where((zone) => zone.isNotEmpty)
-          .toSet()
-          .toList()
-        ..sort();
-
-  String? _areaProblem(String? value) {
-    final text = value?.trim().toLowerCase() ?? '';
-    if (text.length < 3) return 'Add the delivery area.';
-    final areas = _deliveryAreas;
-    // Same rule as checkout. Without a menu yet, checkout does the check.
-    if (areas.isEmpty ||
-        areas.any((area) => text.startsWith(area.toLowerCase()))) {
-      return null;
-    }
-    return 'No restaurant delivers there yet. Pick an area from the list.';
-  }
 
   @override
   void dispose() {
@@ -63,7 +44,7 @@ class _AddAddressSheetState extends State<AddAddressSheet> {
     final address = widget.address;
     if (address != null) {
       _label = address.label;
-      _area = address.area;
+      _place = address.place;
       _lineController.text = address.line;
       _noteController.text = address.note;
     }
@@ -77,14 +58,16 @@ class _AddAddressSheetState extends State<AddAddressSheet> {
         ? appState.addAddress(
             label: _label,
             line: _lineController.text,
-            area: _area,
+            area: ServiceArea.current.value.name,
+            place: _place,
             note: _noteController.text,
           )
         : appState.updateAddress(
             id: widget.address!.id,
             label: _label,
             line: _lineController.text,
-            area: _area,
+            area: ServiceArea.current.value.name,
+            place: _place,
             note: _noteController.text,
           );
 
@@ -94,8 +77,6 @@ class _AddAddressSheetState extends State<AddAddressSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final deliveryAreas = _deliveryAreas;
-
     return AppSheetScaffold(
       title: widget.address == null
           ? 'Add a delivery address'
@@ -141,7 +122,7 @@ class _AddAddressSheetState extends State<AddAddressSheet> {
               controller: _lineController,
               textInputAction: TextInputAction.next,
               textCapitalization: TextCapitalization.words,
-              style: const TextStyle(color: AppColors.foreground),
+              style: TextStyle(color: AppColors.foreground),
               scrollPadding: const EdgeInsets.only(bottom: 140),
               decoration: const InputDecoration(
                 hintText: 'House / flat, street, building',
@@ -156,46 +137,12 @@ class _AddAddressSheetState extends State<AddAddressSheet> {
               },
             ),
             const SizedBox(height: 14),
-            const _FieldLabel('Area'),
+            const _FieldLabel('Place on the map'),
             const SizedBox(height: 8),
-            Autocomplete<String>(
-              optionsBuilder: (value) {
-                final query = value.text.trim().toLowerCase();
-                return deliveryAreas.where(
-                  (area) => area.toLowerCase().contains(query),
-                );
-              },
-              onSelected: (area) => _area = area,
-              fieldViewBuilder:
-                  (context, textController, focusNode, onFieldSubmitted) {
-                    if (textController.text.isEmpty && _area.isNotEmpty) {
-                      textController.text = _area;
-                      textController.selection = TextSelection.fromPosition(
-                        TextPosition(offset: textController.text.length),
-                      );
-                    }
-                    return TextFormField(
-                      controller: textController,
-                      focusNode: focusNode,
-                      textInputAction: TextInputAction.next,
-                      textCapitalization: TextCapitalization.words,
-                      style: const TextStyle(color: AppColors.foreground),
-                      scrollPadding: const EdgeInsets.only(bottom: 140),
-                      onChanged: (value) => _area = value,
-                      onFieldSubmitted: (_) => onFieldSubmitted(),
-                      decoration: const InputDecoration(
-                        hintText: 'Choose your area',
-                        prefixIcon: Icon(Icons.map_rounded, size: 20),
-                      ),
-                      validator: _areaProblem,
-                    );
-                  },
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Pick from the list, so restaurants know they can reach you.',
-              style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: AppColors.mutedForeground),
+            MapField(
+              title: 'Where should we deliver?',
+              place: _place,
+              onChanged: (place) => setState(() => _place = place),
             ),
             const SizedBox(height: 14),
             const _FieldLabel('Delivery note (optional)'),
@@ -204,7 +151,7 @@ class _AddAddressSheetState extends State<AddAddressSheet> {
               controller: _noteController,
               maxLines: 2,
               textCapitalization: TextCapitalization.sentences,
-              style: const TextStyle(color: AppColors.foreground),
+              style: TextStyle(color: AppColors.foreground),
               scrollPadding: const EdgeInsets.only(bottom: 140),
               decoration: const InputDecoration(
                 hintText: 'Gate colour, landmark, ring the bell…',
@@ -236,7 +183,7 @@ class _FieldLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 12,
         fontWeight: FontWeight.w800,
         color: AppColors.foreground,

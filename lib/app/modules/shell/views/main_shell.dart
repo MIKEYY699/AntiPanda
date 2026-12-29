@@ -10,6 +10,7 @@ import '../../orders/views/orders_view.dart';
 import '../../../services/cart_service.dart';
 import '../controllers/shell_controller.dart';
 import '../widgets/app_bottom_nav.dart';
+import '../../../core/widgets/motion.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -34,11 +35,8 @@ class _MainShellState extends State<MainShell> {
       if (!_pageController.hasClients) return;
       final currentPage = _pageController.page?.round() ?? 0;
       if (currentPage == index) return;
-      _pageController.animateToPage(
-        index,
-        duration: const Duration(milliseconds: 330),
-        curve: Curves.easeOutCubic,
-      );
+      // TabFade plays the change. Sliding would rush past the tabs between.
+      _pageController.jumpToPage(index);
     });
   }
 
@@ -56,17 +54,22 @@ class _MainShellState extends State<MainShell> {
     return Scaffold(
       backgroundColor: AppColors.background,
       extendBody: true,
-      body: PageView(
-        controller: _pageController,
-        physics: const NeverScrollableScrollPhysics(),
-        onPageChanged: _shell.changeTab,
-        children: const [
-          _KeepAlivePage(child: HomeView()),
-          _KeepAlivePage(child: BrowseView()),
-          _KeepAlivePage(child: CartView()),
-          _KeepAlivePage(child: OrdersView()),
-          _KeepAlivePage(child: AccountView()),
-        ],
+      body: Obx(
+        () => TabFade(
+          index: _shell.currentIndex.value,
+          child: PageView(
+            controller: _pageController,
+            physics: const NeverScrollableScrollPhysics(),
+            onPageChanged: _shell.changeTab,
+            children: const [
+              _KeepAlivePage(child: HomeView()),
+              _KeepAlivePage(child: BrowseView()),
+              _KeepAlivePage(child: CartView()),
+              _KeepAlivePage(child: OrdersView()),
+              _KeepAlivePage(child: AccountView()),
+            ],
+          ),
+        ),
       ),
       bottomNavigationBar: Obx(
         () => SafeArea(

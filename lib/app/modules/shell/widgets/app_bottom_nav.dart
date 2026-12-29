@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/motion.dart';
 
 class AppBottomNav extends StatelessWidget {
   const AppBottomNav({
@@ -27,16 +28,16 @@ class AppBottomNav extends StatelessWidget {
           child: DecoratedBox(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(24),
-              boxShadow: const [
+              boxShadow: [
                 BoxShadow(
-                  color: Color(0x242A1F1A),
+                  color: AppColors.navShadow,
                   blurRadius: 24,
-                  offset: Offset(0, 10),
+                  offset: const Offset(0, 10),
                 ),
                 BoxShadow(
-                  color: Color(0x122A1F1A),
+                  color: AppColors.navShadowSoft,
                   blurRadius: 8,
-                  offset: Offset(0, 3),
+                  offset: const Offset(0, 3),
                 ),
               ],
             ),
@@ -132,7 +133,7 @@ class _NavItem extends StatelessWidget {
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
+          duration: Motion.normal,
           curve: Curves.easeOutCubic,
           margin: const EdgeInsets.symmetric(horizontal: 2),
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
@@ -149,44 +150,54 @@ class _NavItem extends StatelessWidget {
                 children: [
                   AnimatedScale(
                     duration: const Duration(milliseconds: 200),
-                    curve: Curves.easeOutCubic,
-                    scale: selected ? 1.02 : 1,
-                    child: Icon(
-                      selected ? activeIcon : icon,
-                      size: 20,
-                      color: color,
-                    ),
-                  ),
-                  if (badgeCount > 0)
-                    Positioned(
-                      top: -5,
-                      right: -9,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 4,
-                          vertical: 1,
-                        ),
-                        constraints: const BoxConstraints(
-                          minWidth: 16,
-                          minHeight: 14,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.primary,
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(color: AppColors.card, width: 1.2),
-                        ),
-                        child: Text(
-                          badgeCount > 9 ? '9+' : '$badgeCount',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 10,
-                            height: 1.1,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
+                    curve: Curves.easeOutBack,
+                    scale: selected ? 1.12 : 1,
+                    child: FadeSwap(
+                      child: Icon(
+                        selected ? activeIcon : icon,
+                        key: ValueKey(selected),
+                        size: 20,
+                        color: color,
                       ),
                     ),
+                  ),
+                  Positioned(
+                    top: -5,
+                    right: -9,
+                    child: Pop(
+                      child: badgeCount == 0
+                          ? const SizedBox.shrink()
+                          : Container(
+                              key: ValueKey(badgeCount),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 1,
+                              ),
+                              constraints: const BoxConstraints(
+                                minWidth: 16,
+                                minHeight: 14,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.primaryFill,
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(
+                                  color: AppColors.card,
+                                  width: 1.2,
+                                ),
+                              ),
+                              child: Text(
+                                badgeCount > 9 ? '9+' : '$badgeCount',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                  height: 1.1,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                    ),
+                  ),
                 ],
               ),
               const SizedBox(height: 2),

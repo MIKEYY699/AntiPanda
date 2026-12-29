@@ -7,6 +7,7 @@ import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/verified_badge.dart';
 import '../../../data/models/restaurant.dart';
 import '../../../services/order_service.dart';
+import '../../../services/service_area.dart';
 
 /// Restaurant name, service stats and any closed/offer notice.
 class RestaurantInfoCard extends StatelessWidget {
@@ -30,7 +31,7 @@ class RestaurantInfoCard extends StatelessWidget {
                   children: [
                     Text(
                       restaurant.name,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 22,
                         height: 1.18,
                         fontWeight: FontWeight.w800,
@@ -41,7 +42,7 @@ class RestaurantInfoCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       restaurant.cuisinesText,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11.5,
                         height: 1.3,
                         fontWeight: FontWeight.w600,
@@ -126,7 +127,7 @@ class RestaurantInfoCard extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.local_offer_rounded,
                     size: 16,
                     color: AppColors.primary,
@@ -135,7 +136,7 @@ class RestaurantInfoCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       restaurant.offer!,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11.5,
                         height: 1.35,
                         fontWeight: FontWeight.w700,
@@ -147,70 +148,67 @@ class RestaurantInfoCard extends StatelessWidget {
               ),
             ),
           ],
-          if (restaurant.zones.isNotEmpty ||
-              restaurant.closesAt.trim().isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppColors.background,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (restaurant.zones.isNotEmpty)
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(
-                          Icons.location_on_outlined,
-                          size: 15,
-                          color: AppColors.primary,
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            'Delivers to: ${restaurant.zones.join(', ')}',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              height: 1.4,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.mutedForeground,
-                            ),
-                          ),
-                        ),
-                      ],
+          const SizedBox(height: 12),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.background,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.location_on_outlined,
+                      size: 15,
+                      color: AppColors.primary,
                     ),
-                  if (restaurant.closesAt.trim().isNotEmpty) ...[
-                    if (restaurant.zones.isNotEmpty) const SizedBox(height: 6),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.schedule_rounded,
-                          size: 14,
-                          color: AppColors.accent,
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'Delivers everywhere in '
+                        '${ServiceArea.current.value.name}',
+                        style: TextStyle(
+                          fontSize: 11,
+                          height: 1.4,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.mutedForeground,
                         ),
-                        const SizedBox(width: 6),
-                        Text(
-                          restaurant.isClosed
-                              ? 'Opens ${restaurant.opensAt ?? 'later'}'
-                              : 'Open until ${restaurant.closesAt}',
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.mutedForeground,
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ],
+                ),
+                if (restaurant.closesAt.trim().isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.schedule_rounded,
+                        size: 14,
+                        color: AppColors.accent,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        restaurant.isClosed
+                            ? 'Opens ${restaurant.opensAt ?? 'later'}'
+                            : 'Open until ${restaurant.closesAt}',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.mutedForeground,
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
-              ),
+              ],
             ),
-          ],
+          ),
         ],
       ),
     );
@@ -234,10 +232,10 @@ class _ClosedNotice extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
+          Icon(
             Icons.lock_clock_rounded,
             size: 17,
-            color: Color(0xFF8A6410),
+            color: AppColors.warningText,
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -246,15 +244,15 @@ class _ClosedNotice extends StatelessWidget {
               children: [
                 Text(
                   restaurant.statusLabel,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     height: 1.3,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFF8A6410),
+                    color: AppColors.warningText,
                   ),
                 ),
                 const SizedBox(height: 2),
-                const Text(
+                Text(
                   'You can browse the menu, but ordering reopens with the store.',
                   style: TextStyle(
                     fontSize: 11,
@@ -299,7 +297,7 @@ class _Stat extends StatelessWidget {
                   value,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11.5,
                     height: 1.2,
                     fontWeight: FontWeight.w800,
@@ -311,7 +309,7 @@ class _Stat extends StatelessWidget {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     height: 1.2,
                     fontWeight: FontWeight.w600,

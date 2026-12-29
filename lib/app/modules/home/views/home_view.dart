@@ -12,6 +12,7 @@ import '../widgets/home_dishes.dart';
 import '../widgets/home_restaurants.dart';
 import '../widgets/home_search_button.dart';
 import '../widgets/home_skeleton.dart';
+import '../../../core/widgets/motion.dart';
 
 /// The quickest way to start an order. Searching, filtering and the full list
 /// of restaurants belong to Browse, so nothing here repeats them.
@@ -29,32 +30,43 @@ class HomeView extends StatelessWidget {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 720),
-            child: Column(
-              children: [
-                const AppTopBar(showAddress: true),
-                Expanded(
-                  child: Obx(() {
-                    if (controller.isLoading) return const HomeSkeleton();
-                    final error = controller.loadError;
-                    if (error != null) {
-                      return Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(20),
-                          child: EmptyState(
-                            icon: Icons.cloud_off_rounded,
-                            title: 'The menu did not load',
-                            message: error,
-                            actionLabel: 'Try again',
-                            onAction: controller.reload,
-                          ),
-                        ),
-                      );
-                    }
-                    return _HomeContent(controller: controller);
-                  }),
+            child: Obx(() {
+              final error = controller.loadError;
+              if (!controller.isLoading && error == null) {
+                return FadeSwap(
+                  fill: true,
+                  child: RevealScope(
+                    key: const ValueKey('content'),
+                    child: _HomeContent(controller: controller),
+                  ),
+                );
+              }
+              return FadeSwap(
+                fill: true,
+                child: Column(
+                  key: ValueKey(error == null ? 'loading' : 'error'),
+                  children: [
+                    const AppTopBar(showAddress: true),
+                    Expanded(
+                      child: error == null
+                          ? const HomeSkeleton()
+                          : Center(
+                              child: Padding(
+                                padding: const EdgeInsets.all(20),
+                                child: EmptyState(
+                                  icon: Icons.cloud_off_rounded,
+                                  title: 'The menu did not load',
+                                  message: error,
+                                  actionLabel: 'Try again',
+                                  onAction: controller.reload,
+                                ),
+                              ),
+                            ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              );
+            }),
           ),
         ),
       ),
@@ -77,6 +89,16 @@ class _HomeContent extends StatelessWidget {
         key: const PageStorageKey<String>('home-scroll'),
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
+          // The address slides away to make room, and returns on scrolling up.
+          SliverAppBar(
+            floating: true,
+            snap: true,
+            primary: false, // the SafeArea above handles the status bar
+            automaticallyImplyLeading: false,
+            backgroundColor: AppColors.background,
+            toolbarHeight: AppTopBar.heightWithAddress(context),
+            flexibleSpace: const AppTopBar(showAddress: true),
+          ),
           // Search stays within reach while the rest scrolls.
           PinnedHeaderSliver(
             child: ColoredBox(
@@ -90,11 +112,23 @@ class _HomeContent extends StatelessWidget {
           SliverList.list(
             children: [
               const SizedBox(height: 10),
-              CuisineRow(controller: controller),
-              const HomeBanner(),
-              HomeDeals(controller: controller),
-              HomeDishes(controller: controller),
-              HomeRestaurants(controller: controller),
+              Reveal(
+                id: 0,
+                index: 0,
+                child: CuisineRow(controller: controller),
+              ),
+              Reveal(id: 1, index: 1, child: const HomeBanner()),
+              Reveal(id: 2, index: 2, child: HomeDeals(controller: controller)),
+              Reveal(
+                id: 3,
+                index: 3,
+                child: HomeDishes(controller: controller),
+              ),
+              Reveal(
+                id: 4,
+                index: 4,
+                child: HomeRestaurants(controller: controller),
+              ),
               // Room for the floating navigation bar.
               SizedBox(height: MediaQuery.paddingOf(context).bottom + 24),
             ],

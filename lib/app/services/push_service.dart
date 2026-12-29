@@ -29,14 +29,19 @@ class PushService {
       final initialMessage = await messaging.getInitialMessage();
       if (initialMessage != null) _openFromMessage(initialMessage);
 
+      (String, String)? saved; // user and token the server already has
       Future<void> save() async {
-        if (client.auth.currentUser == null) return;
+        final userId = client.auth.currentUser?.id;
+        if (userId == null) return;
+        final before = saved;
         try {
           final token = await messaging.getToken();
-          if (token == null) return;
+          if (token == null || saved == (userId, token)) return;
+          saved = (userId, token);
           await client.rpc('save_device_token', params: {'p_token': token});
           debugPrint('Phone registered for alerts');
         } catch (e) {
+          saved = before; // try again at the next chance
           debugPrint('Could not save token: $e');
         }
       }

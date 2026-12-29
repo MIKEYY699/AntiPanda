@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_sheet_scaffold.dart';
 import '../../services/notification_service.dart';
+import '../../core/widgets/app_card.dart';
 
 class NotificationsSheet extends StatefulWidget {
   const NotificationsSheet({super.key});
@@ -46,39 +47,42 @@ class _NotificationsSheetState extends State<NotificationsSheet> {
           itemBuilder: (context, index) {
             final n = items[index];
             final time = DateTime.parse(n['created_at'] as String).toLocal();
-            return Material(
-              color: AppColors.card,
-              borderRadius: BorderRadius.circular(18),
-              child: InkWell(
-                onTap: () async {
-                  Get.back();
-                  await _service.openOrderNotification(n);
-                },
+            return CardShadow(
+              radius: 18,
+              child: Material(
+                color: AppColors.card,
                 borderRadius: BorderRadius.circular(18),
-                child: Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: AppColors.border),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        n['title'] as String,
-                        style: const TextStyle(fontWeight: FontWeight.w800),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(n['message'] as String),
-                      const SizedBox(height: 4),
-                      Text(
-                        DateFormat('d MMM, h:mm a').format(time),
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: AppColors.mutedForeground,
+                child: InkWell(
+                  onTap: () async {
+                    Get.back();
+                    await _service.openOrderNotification(n);
+                  },
+                  borderRadius: BorderRadius.circular(18),
+                  child: Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          n['title'] as String,
+                          style: const TextStyle(fontWeight: FontWeight.w800),
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 4),
+                        Text(n['message'] as String),
+                        const SizedBox(height: 4),
+                        Text(
+                          DateFormat('d MMM, h:mm a').format(time),
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: AppColors.mutedForeground,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

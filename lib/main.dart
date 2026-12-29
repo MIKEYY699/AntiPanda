@@ -10,7 +10,9 @@ import 'app/bindings/initial_binding.dart';
 import 'app/core/theme/app_theme.dart';
 import 'app/routes/app_pages.dart';
 import 'app/routes/app_routes.dart';
+import 'app/services/appearance_service.dart';
 import 'app/services/push_service.dart';
+import 'app/services/storage_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -38,17 +40,32 @@ class DirectBiteApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GetMaterialApp(
-      title: 'DirectBite',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
-      initialBinding: InitialBinding(),
-      initialRoute: AppRoutes.home,
-      getPages: AppPages.routes,
-      defaultTransition: Transition.cupertino,
-      transitionDuration: const Duration(milliseconds: 320),
-      locale: const Locale('en', 'PK'),
-      fallbackLocale: const Locale('en', 'US'),
-    );
+    // Needed before the first frame, so earlier than the other services.
+    Get.put(StorageService(), permanent: true);
+    final appearance = Get.put(AppearanceService(), permanent: true);
+    return Obx(() {
+      final dark = appearance.isDark.value;
+      return GetMaterialApp(
+        title: 'DirectBite',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.current,
+        // Dark status bar icons on light pages, and the other way round.
+        builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+          value: SystemUiOverlayStyle(
+            statusBarColor: Colors.transparent,
+            statusBarBrightness: dark ? Brightness.dark : Brightness.light,
+            statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+          ),
+          child: child!,
+        ),
+        initialBinding: InitialBinding(),
+        initialRoute: AppRoutes.home,
+        getPages: AppPages.routes,
+        defaultTransition: Transition.cupertino,
+        transitionDuration: const Duration(milliseconds: 320),
+        locale: const Locale('en', 'PK'),
+        fallbackLocale: const Locale('en', 'US'),
+      );
+    });
   }
 }

@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_colors.dart';
-
 /// One titled block on Home. Every block uses this, so spacing, titles and
 /// links always match.
 class HomeSection extends StatelessWidget {
@@ -74,6 +72,7 @@ class HomeRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
+      clipBehavior: Clip.none, // keeps the shadows whole
       padding: EdgeInsets.symmetric(horizontal: edge),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -86,24 +85,4 @@ class HomeRow extends StatelessWidget {
       ),
     );
   }
-}
-
-/// The only two text styles used inside Home cards.
-class HomeText {
-  HomeText._();
-
-  static const name = TextStyle(
-    fontSize: 14.5,
-    height: 1.3,
-    fontWeight: FontWeight.w700,
-    letterSpacing: -0.1,
-    color: AppColors.foreground,
-  );
-
-  static const detail = TextStyle(
-    fontSize: 12.5,
-    height: 1.4,
-    fontWeight: FontWeight.w500,
-    color: AppColors.mutedForeground,
-  );
 }

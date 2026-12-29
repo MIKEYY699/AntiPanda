@@ -9,6 +9,7 @@ import '../../../core/widgets/empty_state.dart';
 import '../../../data/models/menu_models.dart';
 import '../controllers/menu_controller.dart';
 import 'menu_item_tile.dart';
+import '../../../core/widgets/motion.dart';
 
 /// Search, category pills and the grouped menu list.
 class MenuBrowser extends StatelessWidget {
@@ -87,48 +88,64 @@ class MenuBrowser extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          if (visible.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: EmptyState(
-                icon: Icons.search_off_rounded,
-                title: 'Nothing matches yet',
-                message: query.isNotEmpty
-                    ? 'No dishes match "$query" in this menu. Try another word or browse a category.'
-                    : 'This category has no available dishes right now.',
-                actionLabel: 'Clear filters',
-                onAction: () {
-                  controller.clearSearch();
-                  controller.selectCategory('all');
-                },
-              ),
-            )
-          else if (isFiltered) ...[
-            _ListHeading(
-              title: query.isNotEmpty
-                  ? 'Results for "$query"'
-                  : controller.selectedCategoryLabel,
-              count: visible.length,
+          // Another category fades in; typing in the search does not.
+          Reveal(
+            key: ValueKey(
+              '$selectedCategory-${controller.vegetarianOnly.value}',
             ),
-            for (final item in visible)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: MenuItemTile(item: item, controller: controller),
-              ),
-          ] else
-            for (final category in controller.categories)
-              if (controller.itemsForCategory(category.id).isNotEmpty) ...[
-                _ListHeading(
-                  title: category.label,
-                  count: controller.itemsForCategory(category.id).length,
-                ),
-                for (final item in _itemsFor(category.id))
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (visible.isEmpty)
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: MenuItemTile(item: item, controller: controller),
+                    child: EmptyState(
+                      icon: Icons.search_off_rounded,
+                      title: 'Nothing matches yet',
+                      message: query.isNotEmpty
+                          ? 'No dishes match "$query" in this menu. Try another word or browse a category.'
+                          : 'This category has no available dishes right now.',
+                      actionLabel: 'Clear filters',
+                      onAction: () {
+                        controller.clearSearch();
+                        controller.selectCategory('all');
+                      },
+                    ),
+                  )
+                else if (isFiltered) ...[
+                  _ListHeading(
+                    title: query.isNotEmpty
+                        ? 'Results for "$query"'
+                        : controller.selectedCategoryLabel,
+                    count: visible.length,
                   ),
-                const SizedBox(height: 6),
+                  for (final item in visible)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: MenuItemTile(item: item, controller: controller),
+                    ),
+                ] else
+                  for (final category in controller.categories)
+                    if (controller
+                        .itemsForCategory(category.id)
+                        .isNotEmpty) ...[
+                      _ListHeading(
+                        title: category.label,
+                        count: controller.itemsForCategory(category.id).length,
+                      ),
+                      for (final item in _itemsFor(category.id))
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: MenuItemTile(
+                            item: item,
+                            controller: controller,
+                          ),
+                        ),
+                      const SizedBox(height: 6),
+                    ],
               ],
+            ),
+          ),
           const SizedBox(height: 4),
         ],
       );
@@ -171,7 +188,7 @@ class _ListHeading extends StatelessWidget {
               title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 15,
                 height: 1.2,
                 fontWeight: FontWeight.w800,
@@ -182,7 +199,7 @@ class _ListHeading extends StatelessWidget {
           ),
           Text(
             plural(count, 'item'),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
               color: AppColors.mutedForeground,
