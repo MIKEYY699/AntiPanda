@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -31,7 +31,20 @@ class FavoritesSheet extends StatelessWidget {
             .whereType<Restaurant>()
             .toList();
 
-        if (favorites.isEmpty) {
+        final recent = appState.recent
+            .where((id) => !appState.favorites.contains(id))
+            .map(repo.byId)
+            .whereType<Restaurant>()
+            .toList();
+        // A piece of text is a heading or note between the restaurants.
+        final rows = <Object>[
+          if (favorites.isEmpty)
+            'Tap the heart on a restaurant to save it here.',
+          ...favorites,
+          if (recent.isNotEmpty) ...['Recently viewed', ...recent],
+        ];
+
+        if (favorites.isEmpty && recent.isEmpty) {
           return const Padding(
             padding: EdgeInsets.fromLTRB(20, 8, 20, 28),
             child: EmptyState(
@@ -45,10 +58,24 @@ class FavoritesSheet extends StatelessWidget {
         return ListView.separated(
           shrinkWrap: true,
           padding: const EdgeInsets.fromLTRB(16, 2, 16, 24),
-          itemCount: favorites.length,
+          itemCount: rows.length,
           separatorBuilder: (context, index) => const SizedBox(height: 10),
           itemBuilder: (context, index) {
-            final restaurant = favorites[index];
+            final row = rows[index];
+            if (row is! Restaurant) {
+              final heading = row == 'Recently viewed';
+              return Padding(
+                padding: EdgeInsets.fromLTRB(4, heading ? 12 : 0, 4, 0),
+                child: Text(
+                  '$row',
+                  style: heading
+                      ? Theme.of(context).textTheme.titleMedium
+                      : Theme.of(context).textTheme.bodyMedium
+                            ?.copyWith(color: AppColors.mutedForeground),
+                ),
+              );
+            }
+            final restaurant = row;
             return Material(
               color: AppColors.card,
               borderRadius: BorderRadius.circular(18),

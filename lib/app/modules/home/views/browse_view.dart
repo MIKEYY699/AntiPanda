@@ -64,10 +64,7 @@ class BrowseView extends StatelessWidget {
                         SliverToBoxAdapter(child: _header(context, controller)),
                         const SliverToBoxAdapter(child: SizedBox(height: 18)),
                         SliverToBoxAdapter(
-                          child: CategoryStrip(
-                            controller: controller,
-                            showHeader: false,
-                          ),
+                          child: CategoryStrip(controller: controller),
                         ),
                         const SliverToBoxAdapter(child: SizedBox(height: 16)),
                         SliverToBoxAdapter(
@@ -140,6 +137,7 @@ class BrowseView extends StatelessWidget {
           const SizedBox(height: 14),
           AppSearchField(
             controller: controller.searchController,
+            focusNode: controller.searchFocus,
             hint: 'Search restaurants, dishes or deals',
             onChanged: controller.setSearch,
           ),

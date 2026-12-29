@@ -27,6 +27,7 @@ class HomeController extends GetxController {
   final maxTier = 3.obs;
   final sortBy = 'recommended'.obs;
   final searchController = TextEditingController();
+  final searchFocus = FocusNode();
 
   static const sortOptions = <String, String>{
     'recommended': 'Recommended',
@@ -44,26 +45,14 @@ class HomeController extends GetxController {
   @override
   void onClose() {
     searchController.dispose();
+    searchFocus.dispose();
     super.onClose();
   }
 
   // The error screen is only for when there is no menu to show at all.
   String? get loadError => repo.ready.value ? null : repo.error.value;
   bool get isLoading => !repo.ready.value && loadError == null;
-  int get acceptingCount =>
-      repo.restaurants.countWhere((restaurant) => restaurant.isOpen);
   int get totalCount => repo.restaurants.length;
-  int get liveOfferCount => repo.offerRestaurants.length;
-
-  int get averageEta {
-    final open = repo.restaurants
-        .where((restaurant) => restaurant.isOpen)
-        .toList(growable: false);
-    if (open.isEmpty) return 0;
-    final total = open.fold<int>(0, (sum, item) => sum + item.etaMin);
-    return (total / open.length).round();
-  }
-
   AddressModel? get address => appState.selectedAddress;
   String get query => appState.searchQuery.value.trim();
 
@@ -76,33 +65,51 @@ class HomeController extends GetxController {
       maxTier.value != 3 ||
       query.isNotEmpty;
 
-  List<FoodCategory> get categories => repo.categoriesWithCounts;
-
-  // The big banner shows the best real deal: the first restaurant that has an offer.
-  Restaurant? get heroRestaurant => dealRestaurants.firstOrNull;
-
-  Offer? get heroOffer {
-    final hero = heroRestaurant;
-    if (hero == null) return null;
-    final menuOffer = repo.menuFor(hero.id).offers.firstOrNull;
-    if (menuOffer != null) return menuOffer;
-    return Offer(
-      id: 'hero-${hero.id}',
-      title: hero.offer ?? '',
-      description: '',
-      expiresIn: '',
-      tone: 'primary',
-    );
+  /// "All" first, then the order set in the database.
+  List<FoodCategory> get categories {
+    final all = repo.categoriesWithCounts;
+    return [
+      ...all.where((category) => category.id == 'all'),
+      ...all.where((category) => category.id != 'all'),
+    ];
   }
 
-  List<Restaurant> get dealRestaurants {
-    final list = repo.offerRestaurants.toList();
-    list.sort((a, b) {
-      if (a.isOpen != b.isOpen) return a.isOpen ? -1 : 1;
-      if (a.priority != b.priority) return b.priority.compareTo(a.priority);
-      return b.rating.compareTo(a.rating);
-    });
-    return list;
+  /// Cuisines that have at least one restaurant.
+  List<FoodCategory> get homeCuisines => categories
+      .where((cuisine) => cuisine.id != 'all' && cuisine.count > 0)
+      .toList(growable: false);
+
+  /// The first restaurants in the admin's order, whatever Browse is filtering.
+  List<Restaurant> get homeRestaurants =>
+      (repo.restaurants.toList()..sort(_recommendedSort))
+          .take(5)
+          .toList(growable: false);
+
+  /// Popular dishes, starting with those that have a photo.
+  List<Dish> get homeDishes {
+    bool hasPhoto(Dish dish) => dish.image.trim().isNotEmpty;
+    return [
+      ...repo.popularDishes.where(hasPhoto),
+      ...repo.popularDishes.where((dish) => !hasPhoto(dish)),
+    ].take(8).toList(growable: false);
+  }
+
+  /// One current offer for each open restaurant.
+  List<HomeDeal> get homeDeals {
+    final open =
+        repo.offerRestaurants.where((restaurant) => restaurant.isOpen).toList()
+          ..sort(_recommendedSort);
+    return open
+        .take(6)
+        .map((restaurant) {
+          final offer = repo.menuFor(restaurant.id).offers.firstOrNull;
+          return HomeDeal(
+            restaurant: restaurant,
+            title: offer?.title ?? restaurant.offer!.trim(),
+            expiresIn: offer?.expiresIn.trim() ?? '',
+          );
+        })
+        .toList(growable: false);
   }
 
   List<Restaurant> get visibleRestaurants {
@@ -160,28 +167,6 @@ class HomeController extends GetxController {
 
     return results;
   }
-
-  List<Dish> get visibleDishes {
-    final search = query.toLowerCase();
-    if (search.isEmpty) return repo.popularDishes;
-    return repo.popularDishes
-        .where(
-          (dish) =>
-              dish.name.toLowerCase().contains(search) ||
-              dish.restaurant.toLowerCase().contains(search),
-        )
-        .toList(growable: false);
-  }
-
-  List<Restaurant> get recentRestaurants => appState.recent
-      .map(repo.byId)
-      .whereType<Restaurant>()
-      .toList(growable: false);
-
-  List<Restaurant> get favoriteRestaurants => appState.favorites
-      .map(repo.byId)
-      .whereType<Restaurant>()
-      .toList(growable: false);
 
   bool isFavorite(Restaurant restaurant) => appState.isFavorite(restaurant.id);
 
@@ -269,6 +254,32 @@ class HomeController extends GetxController {
     Get.find<ShellController>().changeTab(ShellController.browseTab);
   }
 
+  /// Opens Browse from Home, starting from the full list.
+  void browseAll() {
+    clearFilters();
+    goToBrowse();
+  }
+
+  void browseCuisine(String cuisineId) {
+    clearFilters();
+    activeCategory.value = cuisineId;
+    goToBrowse();
+  }
+
+  void browseDeals() {
+    clearFilters();
+    offersOnly.value = true;
+    goToBrowse();
+  }
+
+  Future<void> openSearch() async {
+    clearFilters();
+    goToBrowse();
+    // Wait for the page change, or the keyboard interrupts it.
+    await Future<void>.delayed(const Duration(milliseconds: 380));
+    searchFocus.requestFocus();
+  }
+
   Future<void> reload() async {
     await repo.load(force: true);
     if (repo.error.value == null) {
@@ -286,4 +297,16 @@ class HomeController extends GetxController {
     if (rating != 0) return rating;
     return a.deliveryFee.compareTo(b.deliveryFee);
   }
+}
+
+class HomeDeal {
+  const HomeDeal({
+    required this.restaurant,
+    required this.title,
+    required this.expiresIn,
+  });
+
+  final Restaurant restaurant;
+  final String title;
+  final String expiresIn;
 }

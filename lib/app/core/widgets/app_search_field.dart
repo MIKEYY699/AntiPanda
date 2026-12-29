@@ -12,6 +12,7 @@ class AppSearchField extends StatelessWidget {
     this.onClear,
     this.trailing,
     this.autofocus = false,
+    this.focusNode,
   });
 
   final TextEditingController controller;
@@ -21,6 +22,7 @@ class AppSearchField extends StatelessWidget {
   final VoidCallback? onClear;
   final Widget? trailing;
   final bool autofocus;
+  final FocusNode? focusNode;
 
   @override
   Widget build(BuildContext context) {
@@ -29,6 +31,7 @@ class AppSearchField extends StatelessWidget {
       builder: (context, value, _) {
         return TextField(
           controller: controller,
+          focusNode: focusNode,
           autofocus: autofocus,
           onChanged: onChanged,
           onSubmitted: (_) => onSubmitted?.call(),

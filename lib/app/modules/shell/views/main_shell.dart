@@ -29,6 +29,8 @@ class _MainShellState extends State<MainShell> {
     _shell = Get.find<ShellController>();
     _pageController = PageController(initialPage: _shell.currentIndex.value);
     _tabWorker = ever<int>(_shell.currentIndex, (index) {
+      // Or the keyboard of the last screen opens again over the next one.
+      FocusManager.instance.primaryFocus?.unfocus();
       if (!_pageController.hasClients) return;
       final currentPage = _pageController.page?.round() ?? 0;
       if (currentPage == index) return;
