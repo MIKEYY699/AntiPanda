@@ -13,6 +13,19 @@ class OrderItemRecord {
   final int total;
   final String summary;
 
+  /// The chosen options saved with an order, such as "Large · No onions".
+  static String optionsFrom(dynamic modifiers) {
+    if (modifiers is! List) return '';
+    return modifiers
+        .map(
+          (option) => option is Map
+              ? (option['label'] ?? option['name'] ?? '').toString()
+              : option.toString(),
+        )
+        .where((label) => label.trim().isNotEmpty)
+        .join(' · ');
+  }
+
   factory OrderItemRecord.fromJson(Map<String, dynamic> json) {
     return OrderItemRecord(
       name: json['name'] as String? ?? '',

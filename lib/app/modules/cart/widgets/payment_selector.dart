@@ -41,7 +41,7 @@ class PaymentSelector extends StatelessWidget {
                 Text(
                   'At the door',
                   style: TextStyle(
-                    fontSize: 10,
+                    fontSize: 11,
                     fontWeight: FontWeight.w800,
                     color: AppColors.mutedForeground,
                   ),
@@ -52,7 +52,7 @@ class PaymentSelector extends StatelessWidget {
             const Text(
               'Nothing is charged online. You pay the restaurant when your order arrives.',
               style: TextStyle(
-                fontSize: 10.5,
+                fontSize: 11,
                 height: 1.35,
                 fontWeight: FontWeight.w500,
                 color: AppColors.mutedForeground,
@@ -163,7 +163,7 @@ class _PaymentTile extends StatelessWidget {
                       Text(
                         method.detail,
                         style: const TextStyle(
-                          fontSize: 10,
+                          fontSize: 11,
                           height: 1.35,
                           fontWeight: FontWeight.w500,
                           color: AppColors.mutedForeground,
@@ -174,7 +174,7 @@ class _PaymentTile extends StatelessWidget {
                         Text(
                           method.unavailableReason!,
                           style: const TextStyle(
-                            fontSize: 9.5,
+                            fontSize: 11,
                             height: 1.35,
                             fontWeight: FontWeight.w700,
                             color: AppColors.destructive,

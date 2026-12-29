@@ -38,22 +38,6 @@ class AppFooter extends StatelessWidget {
                   letterSpacing: -0.3,
                 ),
               ),
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppColors.secondary,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: const Text(
-                  'Flutter + GetX',
-                  style: TextStyle(
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.secondaryForeground,
-                  ),
-                ),
-              ),
             ],
           ),
           const SizedBox(height: 10),

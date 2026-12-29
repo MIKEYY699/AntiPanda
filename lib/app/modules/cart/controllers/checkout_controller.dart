@@ -116,10 +116,15 @@ class CheckoutController extends GetxController {
       }
       final menuItems = repo.menuFor(liveVenue.id).items;
       for (final line in cart.lines) {
-        final problem = line.problemWith(
-          menuItems.firstWhereOrNull((item) => item.id == line.itemId),
+        final item = menuItems.firstWhereOrNull(
+          (item) => item.id == line.itemId,
         );
+        final problem = line.problemWith(item);
         if (problem != null) return '$problem Remove it to continue.';
+        final left = line.stockLimit;
+        if (left != null && cart.quantityForItem(line.itemId) > left) {
+          return 'Only $left of ${line.name} left. Lower the quantity to continue.';
+        }
       }
     }
     if (liveVenue != null && !liveVenue.isOpen) {
@@ -297,7 +302,7 @@ class CheckoutController extends GetxController {
             customerName: appState.customerName.value.trim(),
             customerPhone: appState.customerPhone.value.trim(),
             paymentMethod: payment.label,
-            deliveryAddress: drop.fullLine,
+            deliveryAddress: drop.lineForRestaurant,
             couponCode: appliedCoupon.value?.code,
             subtotal: subtotal,
             discount: discount,

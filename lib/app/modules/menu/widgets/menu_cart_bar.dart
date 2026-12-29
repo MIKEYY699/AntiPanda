@@ -68,7 +68,7 @@ class MenuCartBar extends StatelessWidget {
                             textAlign: TextAlign.center,
                             style: const TextStyle(
                               color: Colors.white,
-                              fontSize: 10.5,
+                              fontSize: 11,
                               height: 1.2,
                               fontWeight: FontWeight.w800,
                             ),

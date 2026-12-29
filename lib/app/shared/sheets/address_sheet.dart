@@ -180,7 +180,7 @@ class _AddressTile extends StatelessWidget {
                             child: const Text(
                               'Default',
                               style: TextStyle(
-                                fontSize: 9,
+                                fontSize: 11,
                                 fontWeight: FontWeight.w800,
                                 color: AppColors.accent,
                               ),

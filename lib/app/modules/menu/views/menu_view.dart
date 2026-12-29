@@ -283,7 +283,7 @@ class MenuView extends StatelessWidget {
                     child: Text(
                       restaurant.priceLevel,
                       style: const TextStyle(
-                        fontSize: 10.5,
+                        fontSize: 11,
                         height: 1.1,
                         fontWeight: FontWeight.w800,
                         color: AppColors.foreground,
@@ -373,7 +373,7 @@ class _OffersStrip extends StatelessWidget {
                             child: Text(
                               offer.expiresIn,
                               style: const TextStyle(
-                                fontSize: 9.5,
+                                fontSize: 11,
                                 fontWeight: FontWeight.w800,
                                 color: AppColors.mutedForeground,
                               ),
@@ -398,7 +398,7 @@ class _OffersStrip extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 10.5,
+                        fontSize: 11,
                         height: 1.35,
                         fontWeight: FontWeight.w600,
                         color: AppColors.mutedForeground,
@@ -417,7 +417,7 @@ class _OffersStrip extends StatelessWidget {
                         label: Text(
                           offer.code!,
                           style: const TextStyle(
-                            fontSize: 10.5,
+                            fontSize: 11,
                             fontWeight: FontWeight.w800,
                           ),
                         ),

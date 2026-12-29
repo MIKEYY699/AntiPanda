@@ -29,6 +29,27 @@ class _AddAddressSheetState extends State<AddAddressSheet> {
 
   static const _labels = ['Home', 'Work', 'Other'];
 
+  List<String> get _deliveryAreas =>
+      Get.find<DemoRepository>().restaurants
+          .expand((restaurant) => restaurant.zones)
+          .map((zone) => zone.trim())
+          .where((zone) => zone.isNotEmpty)
+          .toSet()
+          .toList()
+        ..sort();
+
+  String? _areaProblem(String? value) {
+    final text = value?.trim().toLowerCase() ?? '';
+    if (text.length < 3) return 'Add the delivery area.';
+    final areas = _deliveryAreas;
+    // Same rule as checkout. Without a menu yet, checkout does the check.
+    if (areas.isEmpty ||
+        areas.any((area) => text.startsWith(area.toLowerCase()))) {
+      return null;
+    }
+    return 'No restaurant delivers there yet. Pick an area from the list.';
+  }
+
   @override
   void dispose() {
     _lineController.dispose();
@@ -73,12 +94,7 @@ class _AddAddressSheetState extends State<AddAddressSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final deliveryAreas =
-        Get.find<DemoRepository>().restaurants
-            .expand((restaurant) => restaurant.zones)
-            .toSet()
-            .toList()
-          ..sort();
+    final deliveryAreas = _deliveryAreas;
 
     return AppSheetScaffold(
       title: widget.address == null
@@ -145,10 +161,9 @@ class _AddAddressSheetState extends State<AddAddressSheet> {
             Autocomplete<String>(
               optionsBuilder: (value) {
                 final query = value.text.trim().toLowerCase();
-                if (query.length < 2) return const Iterable<String>.empty();
-                return deliveryAreas
-                    .where((area) => area.toLowerCase().contains(query))
-                    .take(8);
+                return deliveryAreas.where(
+                  (area) => area.toLowerCase().contains(query),
+                );
               },
               onSelected: (area) => _area = area,
               fieldViewBuilder:
@@ -169,20 +184,16 @@ class _AddAddressSheetState extends State<AddAddressSheet> {
                       onChanged: (value) => _area = value,
                       onFieldSubmitted: (_) => onFieldSubmitted(),
                       decoration: const InputDecoration(
-                        hintText: 'Qila Didar Singh',
+                        hintText: 'Choose your area',
                         prefixIcon: Icon(Icons.map_rounded, size: 20),
                       ),
-                      validator: (value) {
-                        final text = value?.trim() ?? '';
-                        if (text.length < 3) return 'Add the delivery area.';
-                        return null;
-                      },
+                      validator: _areaProblem,
                     );
                   },
             ),
             const SizedBox(height: 6),
             Text(
-              'The area is used to check restaurant delivery availability.',
+              'Pick from the list, so restaurants know they can reach you.',
               style: Theme.of(context).textTheme.bodySmall
                   ?.copyWith(color: AppColors.mutedForeground),
             ),

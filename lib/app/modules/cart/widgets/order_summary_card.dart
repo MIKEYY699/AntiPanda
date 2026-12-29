@@ -49,7 +49,7 @@ class OrderSummaryCard extends StatelessWidget {
                     Text(
                       plural(itemCount, 'item'),
                       style: const TextStyle(
-                        fontSize: 10,
+                        fontSize: 11,
                         fontWeight: FontWeight.w700,
                         color: AppColors.mutedForeground,
                       ),
@@ -125,7 +125,7 @@ class OrderSummaryCard extends StatelessWidget {
                     child: Text(
                       blocker,
                       style: const TextStyle(
-                        fontSize: 10.5,
+                        fontSize: 11,
                         height: 1.4,
                         fontWeight: FontWeight.w700,
                         color: AppColors.warning,
@@ -150,17 +150,20 @@ class OrderSummaryCard extends StatelessWidget {
                         color: Colors.white,
                       ),
                     )
-                  : Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          Icons.check_circle_outline_rounded,
-                          size: 18,
-                          color: Colors.white,
-                        ),
-                        const SizedBox(width: 8),
-                        Text('Place order · ${money(controller.total)}'),
-                      ],
+                  : FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.check_circle_outline_rounded,
+                            size: 18,
+                            color: Colors.white,
+                          ),
+                          const SizedBox(width: 8),
+                          Text('Place order · ${money(controller.total)}'),
+                        ],
+                      ),
                     ),
             ),
           ),
@@ -179,7 +182,7 @@ class OrderSummaryCard extends StatelessWidget {
                   'No payment is taken until the restaurant confirms.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 9.5,
+                    fontSize: 11,
                     height: 1.4,
                     fontWeight: FontWeight.w600,
                     color: AppColors.mutedForeground,

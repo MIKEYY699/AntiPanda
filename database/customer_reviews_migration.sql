@@ -1,3 +1,8 @@
+-- Run in the Supabase SQL Editor. Safe to run again.
+-- Customers can only rate their own delivered orders, for the restaurant
+-- that made them.
+begin;
+
 create table if not exists public.order_reviews (
   id uuid primary key default gen_random_uuid(),
   order_id uuid not null unique references public.orders(id) on delete cascade,
@@ -19,13 +24,33 @@ using (customer_id = auth.uid());
 drop policy if exists "Customers insert their own order reviews" on public.order_reviews;
 create policy "Customers insert their own order reviews"
 on public.order_reviews for insert
-with check (customer_id = auth.uid());
+with check (
+  customer_id = auth.uid()
+  and exists (
+    select 1
+    from public.orders o
+    where o.id = order_reviews.order_id
+      and o.customer_id = auth.uid()
+      and o.restaurant_id = order_reviews.restaurant_id
+      and o.status = 'delivered'
+  )
+);
 
 drop policy if exists "Customers update their own order reviews" on public.order_reviews;
 create policy "Customers update their own order reviews"
 on public.order_reviews for update
 using (customer_id = auth.uid())
-with check (customer_id = auth.uid());
+with check (
+  customer_id = auth.uid()
+  and exists (
+    select 1
+    from public.orders o
+    where o.id = order_reviews.order_id
+      and o.customer_id = auth.uid()
+      and o.restaurant_id = order_reviews.restaurant_id
+      and o.status = 'delivered'
+  )
+);
 
 create or replace function public.submit_order_review(
   p_order_id uuid,
@@ -44,10 +69,11 @@ begin
   into v_restaurant_id
   from public.orders
   where id = p_order_id
-    and customer_id = auth.uid();
+    and customer_id = auth.uid()
+    and status = 'delivered';
 
   if v_restaurant_id is null then
-    raise exception 'Order not found or not owned by this customer';
+    raise exception 'Only your own delivered orders can be rated';
   end if;
 
   if p_rating not between 1 and 5 then
@@ -108,3 +134,15 @@ drop trigger if exists order_reviews_refresh_rating on public.order_reviews;
 create trigger order_reviews_refresh_rating
 after insert or update or delete on public.order_reviews
 for each row execute function public.refresh_restaurant_review_rating();
+
+commit;
+
+notify pgrst, 'reload schema';
+
+-- Any rows below are ratings that break the new rule. Nothing is deleted.
+select r.*
+from public.order_reviews r
+join public.orders o on o.id = r.order_id
+where o.restaurant_id <> r.restaurant_id
+   or o.status <> 'delivered'
+   or o.customer_id is distinct from r.customer_id;

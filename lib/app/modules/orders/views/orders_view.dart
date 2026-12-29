@@ -227,7 +227,7 @@ class _OrderCardState extends State<_OrderCard> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 10.5,
+                        fontSize: 11,
                         fontWeight: FontWeight.w600,
                         color: AppColors.mutedForeground,
                       ),
@@ -299,7 +299,7 @@ class _OrderCardState extends State<_OrderCard> {
                             Text(
                               item.summary,
                               style: const TextStyle(
-                                fontSize: 10,
+                                fontSize: 11,
                                 color: AppColors.mutedForeground,
                               ),
                             ),
@@ -424,7 +424,7 @@ class _OrderCardState extends State<_OrderCard> {
           Text(
             label,
             style: const TextStyle(
-              fontSize: 9.5,
+              fontSize: 11,
               fontWeight: FontWeight.w700,
               color: AppColors.mutedForeground,
             ),
@@ -441,7 +441,7 @@ class _OrderCardState extends State<_OrderCard> {
         Text(
           label,
           style: const TextStyle(
-            fontSize: 10,
+            fontSize: 11,
             fontWeight: FontWeight.w800,
             color: AppColors.mutedForeground,
           ),
@@ -478,7 +478,7 @@ class _StatusProgress extends StatelessWidget {
         child: const Text(
           'This order is cancelled.',
           style: TextStyle(
-            fontSize: 10,
+            fontSize: 11,
             fontWeight: FontWeight.w800,
             color: AppColors.destructive,
           ),
@@ -548,7 +548,7 @@ class _StatusPill extends StatelessWidget {
       child: Text(
         label,
         style: TextStyle(
-          fontSize: 9,
+          fontSize: 11,
           fontWeight: FontWeight.w800,
           color: color,
         ),
@@ -632,7 +632,7 @@ class _ReviewPromptState extends State<_ReviewPrompt> {
           const SizedBox(height: 4),
           const Text(
             'Optional — your rating helps improve restaurant quality.',
-            style: TextStyle(fontSize: 10.5, color: AppColors.mutedForeground),
+            style: TextStyle(fontSize: 11, color: AppColors.mutedForeground),
           ),
           const SizedBox(height: 10),
           Row(

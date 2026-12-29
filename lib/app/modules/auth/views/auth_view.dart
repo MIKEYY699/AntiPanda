@@ -253,7 +253,7 @@ class AuthView extends GetView<AuthController> {
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => controller.submit(),
               decoration: InputDecoration(
-                hintText: 'At least 6 characters',
+                hintText: 'At least 8 characters',
                 prefixIcon: const Icon(Icons.lock_outline_rounded),
                 suffixIcon: IconButton(
                   onPressed: controller.togglePassword,
@@ -336,7 +336,7 @@ class AuthView extends GetView<AuthController> {
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => controller.submit(),
               decoration: InputDecoration(
-                hintText: 'At least 6 characters',
+                hintText: 'At least 8 characters',
                 prefixIcon: const Icon(Icons.lock_outline_rounded),
                 suffixIcon: IconButton(
                   onPressed: controller.togglePassword,

@@ -262,7 +262,7 @@ class _CustomizeSheetState extends State<CustomizeSheet> {
             Text(
               'Optional',
               style: TextStyle(
-                fontSize: 10,
+                fontSize: 11,
                 fontWeight: FontWeight.w800,
                 color: AppColors.mutedForeground,
               ),
@@ -338,7 +338,7 @@ class _CustomizeSheetState extends State<CustomizeSheet> {
                     const Text(
                       'Total',
                       style: TextStyle(
-                        fontSize: 10.5,
+                        fontSize: 11,
                         fontWeight: FontWeight.w700,
                         color: AppColors.mutedForeground,
                       ),
@@ -425,7 +425,7 @@ class _GroupHeader extends StatelessWidget {
                 child: const Text(
                   'Required',
                   style: TextStyle(
-                    fontSize: 9,
+                    fontSize: 11,
                     height: 1.1,
                     fontWeight: FontWeight.w800,
                     color: AppColors.primary,
@@ -436,7 +436,7 @@ class _GroupHeader extends StatelessWidget {
               const Text(
                 'Optional',
                 style: TextStyle(
-                  fontSize: 10,
+                  fontSize: 11,
                   fontWeight: FontWeight.w800,
                   color: AppColors.mutedForeground,
                 ),
@@ -445,7 +445,7 @@ class _GroupHeader extends StatelessWidget {
             Text(
               group.multiple ? 'Choose any' : 'Choose one',
               style: const TextStyle(
-                fontSize: 9.5,
+                fontSize: 11,
                 fontWeight: FontWeight.w700,
                 color: AppColors.mutedForeground,
               ),

@@ -22,7 +22,7 @@ class HomeHeader extends StatelessWidget {
           Text(
             greeting().toUpperCase(),
             style: const TextStyle(
-              fontSize: 10.5,
+              fontSize: 11,
               fontWeight: FontWeight.w800,
               letterSpacing: 1.4,
               color: AppColors.primary,

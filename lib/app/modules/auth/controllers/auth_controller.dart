@@ -102,8 +102,8 @@ class AuthController extends GetxController {
       AppFeedback.error('Enter a valid email address.');
       return;
     }
-    if (password.length < 6) {
-      AppFeedback.error('Password must be at least 6 characters.');
+    if (password.length < 8) {
+      AppFeedback.error('Password must be at least 8 characters.');
       return;
     }
     await _run(() async {
@@ -174,8 +174,8 @@ class AuthController extends GetxController {
       AppFeedback.error('Enter the code from your email.');
       return;
     }
-    if (password.length < 6) {
-      AppFeedback.error('Password must be at least 6 characters.');
+    if (password.length < 8) {
+      AppFeedback.error('Password must be at least 8 characters.');
       return;
     }
     await _run(() async {
@@ -234,7 +234,7 @@ class AuthController extends GetxController {
       return 'An account with this email already exists. Try signing in.';
     }
     if (lower.contains('password should be at least')) {
-      return 'Password is too short. Use at least 6 characters.';
+      return 'Password is too short. Use at least 8 characters.';
     }
     if (lower.contains('otp') && lower.contains('expired')) {
       return 'This code expired. Request a new one.';

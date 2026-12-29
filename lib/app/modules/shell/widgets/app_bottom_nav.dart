@@ -180,7 +180,7 @@ class _NavItem extends StatelessWidget {
                           textAlign: TextAlign.center,
                           style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 8,
+                            fontSize: 10,
                             height: 1.1,
                             fontWeight: FontWeight.w800,
                           ),
@@ -193,13 +193,17 @@ class _NavItem extends StatelessWidget {
               AnimatedDefaultTextStyle(
                 duration: const Duration(milliseconds: 180),
                 style: TextStyle(
-                  fontSize: 10,
+                  fontSize: 11,
                   height: 1.1,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                   color: color,
                   fontFamily: 'PlusJakartaSans',
                 ),
-                child: Text(label, maxLines: 1),
+                // Large system text shrinks to fit instead of being cut off.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(label, maxLines: 1),
+                ),
               ),
               const SizedBox(height: 3),
               AnimatedContainer(

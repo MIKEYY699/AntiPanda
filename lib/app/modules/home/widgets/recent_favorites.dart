@@ -168,7 +168,7 @@ class _CompactRestaurantCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 10,
+                      fontSize: 11,
                       fontWeight: FontWeight.w600,
                       color: AppColors.mutedForeground,
                     ),
@@ -185,7 +185,7 @@ class _CompactRestaurantCard extends StatelessWidget {
                       Text(
                         restaurant.ratingLabel,
                         style: const TextStyle(
-                          fontSize: 10.5,
+                          fontSize: 11,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -199,7 +199,7 @@ class _CompactRestaurantCard extends StatelessWidget {
                       Text(
                         restaurant.eta,
                         style: const TextStyle(
-                          fontSize: 10.5,
+                          fontSize: 11,
                           fontWeight: FontWeight.w600,
                           color: AppColors.mutedForeground,
                         ),
@@ -208,7 +208,7 @@ class _CompactRestaurantCard extends StatelessWidget {
                       Text(
                         money(restaurant.deliveryFee),
                         style: const TextStyle(
-                          fontSize: 9.5,
+                          fontSize: 11,
                           fontWeight: FontWeight.w700,
                           color: AppColors.mutedForeground,
                         ),

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:directbite/app/data/models/cart_models.dart';
 import 'package:directbite/app/data/models/menu_content.dart';
 import 'package:directbite/app/data/models/menu_models.dart';
@@ -62,6 +64,11 @@ class _FakeRepository extends DemoRepository {
   );
 }
 
+/// Test files run at the same time, so each needs its own storage folder.
+final storageFolder = Directory.systemTemp
+    .createTempSync('directbite_test')
+    .path;
+
 void main() {
   late _FakeRepository repo;
   late CheckoutController checkout;
@@ -70,7 +77,7 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
           const MethodChannel('plugins.flutter.io/path_provider'),
-          (_) async => '.dart_tool',
+          (_) async => storageFolder,
         );
     await tester.runAsync(() async {
       await GetStorage.init();

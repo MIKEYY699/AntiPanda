@@ -124,7 +124,7 @@ class OrderSuccessView extends StatelessWidget {
                 'The restaurant receives this order and updates its status in the owner app.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 10.5,
+                  fontSize: 11,
                   height: 1.45,
                   fontWeight: FontWeight.w600,
                   color: AppColors.mutedForeground,
@@ -200,7 +200,7 @@ class OrderSuccessView extends StatelessWidget {
                   child: Text(
                     cancelled ? 'ORDER CANCELLED' : 'ORDER CONFIRMED',
                     style: TextStyle(
-                      fontSize: 9.5,
+                      fontSize: 11,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 1.1,
                       color: cancelled
@@ -354,7 +354,7 @@ class OrderSuccessView extends StatelessWidget {
                   ? 'This page updates live when the restaurant changes the order status.'
                   : 'Live tracking is unavailable for this order.',
               style: const TextStyle(
-                fontSize: 10.5,
+                fontSize: 11,
                 height: 1.4,
                 fontWeight: FontWeight.w600,
                 color: AppColors.mutedForeground,
@@ -458,7 +458,7 @@ class OrderSuccessView extends StatelessWidget {
           child: Text(
             '${item.quantity}x',
             style: const TextStyle(
-              fontSize: 9.5,
+              fontSize: 11,
               fontWeight: FontWeight.w800,
               color: AppColors.foreground,
             ),
@@ -483,7 +483,7 @@ class OrderSuccessView extends StatelessWidget {
                 Text(
                   item.summary,
                   style: const TextStyle(
-                    fontSize: 10.5,
+                    fontSize: 11,
                     height: 1.4,
                     fontWeight: FontWeight.w500,
                     color: AppColors.mutedForeground,

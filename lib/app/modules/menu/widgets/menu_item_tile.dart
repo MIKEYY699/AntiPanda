@@ -96,7 +96,7 @@ class MenuItemTile extends StatelessWidget {
                               Text(
                                 money(item.price),
                                 style: const TextStyle(
-                                  fontSize: 10.5,
+                                  fontSize: 11,
                                   height: 1.2,
                                   fontWeight: FontWeight.w600,
                                   color: AppColors.mutedForeground,
@@ -109,7 +109,7 @@ class MenuItemTile extends StatelessWidget {
                               Text(
                                 item.stockLabel!,
                                 style: TextStyle(
-                                  fontSize: 9.5,
+                                  fontSize: 11,
                                   height: 1.1,
                                   fontWeight: FontWeight.w800,
                                   color: item.isOut
@@ -166,7 +166,7 @@ class MenuItemTile extends StatelessWidget {
                                         '$quantity',
                                         style: const TextStyle(
                                           color: Colors.white,
-                                          fontSize: 9,
+                                          fontSize: 11,
                                           height: 1.1,
                                           fontWeight: FontWeight.w800,
                                         ),
@@ -215,7 +215,7 @@ class MenuItemTile extends StatelessWidget {
                                         ? 'Choose'
                                         : 'Add',
                                     style: TextStyle(
-                                      fontSize: 10,
+                                      fontSize: 11,
                                       height: 1.1,
                                       fontWeight: FontWeight.w800,
                                       color: item.isOut || closed
@@ -298,7 +298,7 @@ class _PopularPill extends StatelessWidget {
       child: const Text(
         'Popular',
         style: TextStyle(
-          fontSize: 8.5,
+          fontSize: 11,
           height: 1.1,
           fontWeight: FontWeight.w800,
           color: Color(0xFF8A6410),
@@ -342,7 +342,7 @@ class _MetaTag extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 8.8,
+                fontSize: 11,
                 height: 1.15,
                 fontWeight: FontWeight.w800,
                 color: color,

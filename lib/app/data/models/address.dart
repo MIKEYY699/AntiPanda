@@ -55,6 +55,12 @@ class AddressModel {
 
   String get fullLine => '$line, $area';
 
+  /// The address as the restaurant sees it, including the delivery note.
+  String get lineForRestaurant {
+    final extra = note.trim().replaceAll(RegExp(r'\s+'), ' ');
+    return extra.isEmpty ? fullLine : '$fullLine (Note: $extra)';
+  }
+
   String get shortArea {
     final first = area.split(',').first.trim();
     return first.isEmpty ? area : first;

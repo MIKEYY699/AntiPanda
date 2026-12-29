@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -74,7 +76,7 @@ class RestaurantCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 9.5,
+                    fontSize: 11,
                     height: 1.2,
                     fontWeight: FontWeight.w600,
                     color: AppColors.mutedForeground,
@@ -123,7 +125,7 @@ class RestaurantCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 9,
+                      fontSize: 11,
                       height: 1.2,
                       fontWeight: FontWeight.w600,
                       color: AppColors.mutedForeground,
@@ -140,7 +142,8 @@ class RestaurantCard extends StatelessWidget {
 
   Widget _buildHorizontal(BuildContext context) {
     return SizedBox(
-      height: 166,
+      // Taller when the phone's text size is larger.
+      height: math.max(166, MediaQuery.textScalerOf(context).scale(166)),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -178,7 +181,7 @@ class RestaurantCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 9,
+                      fontSize: 11,
                       height: 1.2,
                       fontWeight: FontWeight.w600,
                       color: AppColors.mutedForeground,
@@ -227,7 +230,7 @@ class RestaurantCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 8.5,
+                        fontSize: 11,
                         height: 1.2,
                         fontWeight: FontWeight.w600,
                         color: AppColors.mutedForeground,
@@ -256,7 +259,7 @@ class RestaurantCard extends StatelessWidget {
         : restaurant.closesAt.trim().isEmpty
         ? ''
         : 'Closes ${restaurant.closesAt}';
-    return [area, closing].where((part) => part.isNotEmpty).join(' · ');
+    return [closing, area].where((part) => part.isNotEmpty).join(' · ');
   }
 
   Widget _imageStack(
@@ -311,7 +314,7 @@ class RestaurantCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 9.5,
+                    fontSize: 11,
                     height: 1.15,
                     fontWeight: FontWeight.w800,
                   ),
@@ -378,29 +381,32 @@ class RestaurantCard extends StatelessWidget {
               ) ??
               restaurant.rating)
         : restaurant.rating;
-    return Row(
-      children: [
-        _MetaItem(
-          icon: Icons.star_rounded,
-          label: ratingText(effective),
-          color: AppColors.warning,
-          bold: true,
-        ),
-        const _Dot(),
-        _MetaItem(
-          icon: Icons.schedule_rounded,
-          label: restaurant.eta,
-          compact: compact,
-        ),
-        const _Dot(),
-        Flexible(
-          child: _MetaItem(
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _MetaItem(
+            icon: Icons.star_rounded,
+            label: ratingText(effective),
+            color: AppColors.warning,
+            bold: true,
+          ),
+          const _Dot(),
+          _MetaItem(
+            icon: Icons.schedule_rounded,
+            label: restaurant.eta,
+            compact: compact,
+          ),
+          const _Dot(),
+          _MetaItem(
             icon: Icons.delivery_dining_rounded,
             label: feeValueLabel(restaurant.deliveryFee),
             compact: compact,
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -419,7 +425,7 @@ class RestaurantCard extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              fontSize: 10.5,
+              fontSize: 11,
               height: 1.2,
               fontWeight: FontWeight.w700,
               color: AppColors.accent,
@@ -517,7 +523,7 @@ class _MetaItem extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: compact ? 10.5 : 11,
+              fontSize: 11,
               height: 1.2,
               fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
               color: bold ? AppColors.foreground : AppColors.mutedForeground,

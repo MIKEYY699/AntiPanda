@@ -247,6 +247,11 @@ class MenuController extends GetxController {
           onViewCart: goToCart,
         );
         break;
+      case CartAddOutcome.limitReached:
+        AppFeedback.info(
+          'You already have the most ${item.name} you can order at once.',
+        );
+        break;
       case CartAddOutcome.conflict:
         AppDialogs.confirm(
           title: 'Start a new cart?',

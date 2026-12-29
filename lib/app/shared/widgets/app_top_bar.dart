@@ -52,7 +52,12 @@ class AppTopBar extends StatelessWidget {
               else if (showAddress)
                 const Expanded(child: _AddressButton())
               else if (showBrand)
-                const _Brand(),
+                const Expanded(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: _Brand(),
+                  ),
+                ),
               if (onBack != null && title != null)
                 Expanded(
                   child: Padding(
@@ -79,7 +84,7 @@ class AppTopBar extends StatelessWidget {
                     ),
                   ),
                 )
-              else if (!showAddress)
+              else if (!showAddress && (onBack != null || !showBrand))
                 const Spacer(),
               if (trailing != null) ...[const SizedBox(width: 6), trailing!],
               if (showFavorites) ...[
@@ -113,8 +118,7 @@ class AppTopBar extends StatelessWidget {
                     children: [
                       IconActionButton(
                         icon: Icons.notifications_none_rounded,
-                        onTap: () =>
-                            AppSheets.show(const NotificationsSheet()),
+                        onTap: () => AppSheets.show(const NotificationsSheet()),
                         tooltip: 'Notifications',
                       ),
                       if (count > 0)
@@ -210,7 +214,7 @@ class _Brand extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                fontSize: 9.5,
+                                fontSize: 11,
                                 height: 1.2,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: 0.1,

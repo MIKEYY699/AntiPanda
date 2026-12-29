@@ -175,7 +175,7 @@ class RestaurantInfoCard extends StatelessWidget {
                           child: Text(
                             'Delivers to: ${restaurant.zones.join(', ')}',
                             style: const TextStyle(
-                              fontSize: 10.5,
+                              fontSize: 11,
                               height: 1.4,
                               fontWeight: FontWeight.w600,
                               color: AppColors.mutedForeground,
@@ -199,7 +199,7 @@ class RestaurantInfoCard extends StatelessWidget {
                               ? 'Opens ${restaurant.opensAt ?? 'later'}'
                               : 'Open until ${restaurant.closesAt}',
                           style: const TextStyle(
-                            fontSize: 10.5,
+                            fontSize: 11,
                             fontWeight: FontWeight.w700,
                             color: AppColors.mutedForeground,
                           ),
@@ -257,7 +257,7 @@ class _ClosedNotice extends StatelessWidget {
                 const Text(
                   'You can browse the menu, but ordering reopens with the store.',
                   style: TextStyle(
-                    fontSize: 10.5,
+                    fontSize: 11,
                     height: 1.4,
                     fontWeight: FontWeight.w600,
                     color: AppColors.mutedForeground,
@@ -312,7 +312,7 @@ class _Stat extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 9,
+                    fontSize: 11,
                     height: 1.2,
                     fontWeight: FontWeight.w600,
                     color: AppColors.mutedForeground,

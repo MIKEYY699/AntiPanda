@@ -86,7 +86,7 @@ class CartLineTile extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 10.5,
+                      fontSize: 11,
                       height: 1.35,
                       fontWeight: FontWeight.w600,
                       color: AppColors.mutedForeground,
@@ -100,7 +100,7 @@ class CartLineTile extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 10.5,
+                      fontSize: 11,
                       height: 1.35,
                       fontWeight: FontWeight.w700,
                       color: AppColors.primary,
@@ -108,43 +108,61 @@ class CartLineTile extends StatelessWidget {
                   ),
                 ],
                 const SizedBox(height: 8),
-                Row(
-                  children: [
-                    QuantityStepper(
-                      value: line.quantity,
-                      compact: true,
-                      min: 1,
-                      max: line.stockLimit ?? 10,
-                      onChanged: (value) =>
-                          controller.updateQuantity(line, value),
-                    ),
-                    const SizedBox(width: 4),
-                    TextButton(
-                      onPressed: onEditNote,
-                      style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 5),
-                        minimumSize: Size.zero,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        textStyle: const TextStyle(
-                          fontSize: 10.5,
+                // The price moves to its own line when space runs out.
+                SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          QuantityStepper(
+                            value: line.quantity,
+                            compact: true,
+                            min: 1,
+                            max: controller.cart.maxQuantityFor(line),
+                            onChanged: (value) =>
+                                controller.updateQuantity(line, value),
+                          ),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: TextButton(
+                              onPressed: onEditNote,
+                              style: TextButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 5,
+                                ),
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                textStyle: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              child: Text(
+                                line.hasInstructions ? 'Edit note' : 'Add note',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      Text(
+                        money(line.total),
+                        style: const TextStyle(
+                          fontSize: 13,
+                          height: 1.1,
                           fontWeight: FontWeight.w800,
+                          color: AppColors.primary,
                         ),
                       ),
-                      child: Text(
-                        line.hasInstructions ? 'Edit note' : 'Add note',
-                      ),
-                    ),
-                    const Spacer(),
-                    Text(
-                      money(line.total),
-                      style: const TextStyle(
-                        fontSize: 13,
-                        height: 1.1,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ],
             ),

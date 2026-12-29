@@ -297,7 +297,7 @@ class _HeroBannerCard extends StatelessWidget {
                         promo.tag,
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 9,
+                          fontSize: 11,
                           height: 1.1,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 0.8,

@@ -322,7 +322,7 @@ class _RestaurantHeader extends StatelessWidget {
                       const Text(
                         'YOUR ORDER FROM',
                         style: TextStyle(
-                          fontSize: 8.5,
+                          fontSize: 11,
                           letterSpacing: 1.1,
                           fontWeight: FontWeight.w800,
                           color: AppColors.mutedForeground,
@@ -347,7 +347,7 @@ class _RestaurantHeader extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 10.5,
+                          fontSize: 11,
                           fontWeight: FontWeight.w600,
                           color: AppColors.mutedForeground,
                         ),
@@ -358,39 +358,44 @@ class _RestaurantHeader extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 7),
-            Row(
-              children: [
-                TextButton.icon(
-                  onPressed: controller.openRestaurantMenu,
-                  style: TextButton.styleFrom(
-                    padding: EdgeInsets.zero,
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    textStyle: const TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w800,
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                spacing: 12,
+                runSpacing: 8,
+                children: [
+                  TextButton.icon(
+                    onPressed: controller.openRestaurantMenu,
+                    style: TextButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      textStyle: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
+                    icon: const Icon(Icons.add_rounded, size: 15),
+                    label: const Text('Add items'),
                   ),
-                  icon: const Icon(Icons.add_rounded, size: 15),
-                  label: const Text('Add items'),
-                ),
-                const Spacer(),
-                TextButton.icon(
-                  onPressed: () => _confirmClear(controller),
-                  style: TextButton.styleFrom(
-                    padding: EdgeInsets.zero,
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    foregroundColor: AppColors.destructive,
-                    textStyle: const TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w800,
+                  TextButton.icon(
+                    onPressed: () => _confirmClear(controller),
+                    style: TextButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      foregroundColor: AppColors.destructive,
+                      textStyle: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
+                    icon: const Icon(Icons.delete_outline_rounded, size: 15),
+                    label: const Text('Clear cart'),
                   ),
-                  icon: const Icon(Icons.delete_outline_rounded, size: 15),
-                  label: const Text('Clear cart'),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         ),

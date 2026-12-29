@@ -217,9 +217,9 @@ class CartLine {
     );
   }
 
-  CartLine copyWith({int? quantity, String? instructions}) {
+  CartLine copyWith({String? lineId, int? quantity, String? instructions}) {
     return CartLine(
-      lineId: lineId,
+      lineId: lineId ?? this.lineId,
       itemId: itemId,
       name: name,
       image: image,

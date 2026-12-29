@@ -239,7 +239,7 @@ class AppTheme {
       fontWeight: FontWeight.w700,
     ),
     labelSmall: TextStyle(
-      fontSize: 10.5,
+      fontSize: 11,
       height: 1.2,
       fontWeight: FontWeight.w700,
       letterSpacing: 0.2,

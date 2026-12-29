@@ -143,7 +143,7 @@ class CartAddressCard extends StatelessWidget {
                             Text(
                               address.note,
                               style: const TextStyle(
-                                fontSize: 10.5,
+                                fontSize: 11,
                                 height: 1.35,
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.primary,
@@ -176,7 +176,7 @@ class CartAddressCard extends StatelessWidget {
                           ? '${controller.cart.restaurant.value?.name ?? 'This store'} does not deliver to ${address.shortArea}.'
                           : 'Within the store’s delivery zones.',
                       style: TextStyle(
-                        fontSize: 10,
+                        fontSize: 11,
                         height: 1.35,
                         fontWeight: FontWeight.w700,
                         color: controller.outOfZone

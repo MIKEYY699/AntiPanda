@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:directbite/app/data/models/cart_models.dart';
 import 'package:directbite/app/data/models/menu_models.dart';
 import 'package:directbite/app/data/models/restaurant.dart';
@@ -65,6 +67,11 @@ const line = CartLine(
   quantity: 3,
 );
 
+/// Test files run at the same time, so each needs its own storage folder.
+final storageFolder = Directory.systemTemp
+    .createTempSync('directbite_test')
+    .path;
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -72,7 +79,7 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
           const MethodChannel('plugins.flutter.io/path_provider'),
-          (_) async => '.dart_tool',
+          (_) async => storageFolder,
         );
     await GetStorage.init();
     await GetStorage().erase();

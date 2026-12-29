@@ -116,6 +116,17 @@ begin
         execute 'update public.orders set delivery_address = ''Deleted'' where id = any($1)'
         using v_order_ids;
       end if;
+      -- Notes typed on dishes can contain personal details too.
+      if exists (
+        select 1
+        from information_schema.columns
+        where table_schema = 'public'
+          and table_name = 'order_items'
+          and column_name = 'instructions'
+      ) then
+        execute 'update public.order_items set instructions = '''' where order_id = any($1)'
+        using v_order_ids;
+      end if;
     end if;
   end if;
 

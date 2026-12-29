@@ -94,15 +94,15 @@ class OrderService extends GetxService {
         },
       );
 
-      final data = response.data;
-      if (data == null) {
+      final orderId = orderIdFrom(response);
+      if (orderId == null) {
         final existing = await _findOrderId(client, reference);
         if (existing != null) {
           return (reference: reference, orderId: existing);
         }
         throw Exception('The server did not return an order ID.');
       }
-      return (reference: reference, orderId: data.toString());
+      return (reference: reference, orderId: orderId);
     } on PostgrestException {
       final existing = await _findOrderId(client, reference);
       if (existing != null) {
@@ -126,6 +126,14 @@ class OrderService extends GetxService {
         stackTrace,
       );
     }
+  }
+
+  /// The order ID in the server's reply: a plain ID, a row, or a list of rows.
+  static String? orderIdFrom(dynamic reply) {
+    if (reply is List) return reply.isEmpty ? null : orderIdFrom(reply.first);
+    if (reply is Map) return orderIdFrom(reply['id'] ?? reply['order_id']);
+    final id = reply?.toString().trim() ?? '';
+    return id.isEmpty ? null : id;
   }
 
   Future<String?> _findOrderId(SupabaseClient client, String reference) async {

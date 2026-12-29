@@ -10,7 +10,7 @@ import '../../../data/repositories/demo_repository.dart';
 
 class OrdersController extends GetxController {
   static const _orderSelect =
-      'id, reference, restaurant_id, status, subtotal, discount, delivery_fee, tax, service_fee, total, payment_method, delivery_address, coupon_code, placed_at, order_items(id, name, quantity, line_total)';
+      'id, reference, restaurant_id, status, subtotal, discount, delivery_fee, tax, service_fee, total, payment_method, delivery_address, coupon_code, placed_at, order_items(*)';
 
   final OrderService _orders = Get.find<OrderService>();
   final RxList<OrderRecord> remoteOrders = <OrderRecord>[].obs;
@@ -172,13 +172,14 @@ class OrdersController extends GetxController {
             name: item['name'] as String? ?? '',
             quantity: (item['quantity'] as num?)?.toInt() ?? 1,
             total: (item['line_total'] as num?)?.toInt() ?? 0,
-            summary: '',
+            summary: OrderItemRecord.optionsFrom(item['modifiers']),
           );
         })
         .toList(growable: false);
 
     final placedAt =
-        DateTime.tryParse(data['placed_at'] as String? ?? '') ?? DateTime.now();
+        DateTime.tryParse(data['placed_at'] as String? ?? '')?.toLocal() ??
+        DateTime.now();
     final total = (data['total'] as num?)?.toInt() ?? 0;
     final delivery = (data['delivery_fee'] as num?)?.toInt() ?? 0;
     final subtotal = (data['subtotal'] as num?)?.toInt() ?? total;

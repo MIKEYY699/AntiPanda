@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -38,7 +40,8 @@ class PopularDishes extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           SizedBox(
-            height: 226,
+            // Taller when the phone's text size is larger.
+            height: math.max(226, MediaQuery.textScalerOf(context).scale(226)),
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -90,37 +93,37 @@ class _DishCard extends StatelessWidget {
                   ),
                   if (dish.rating > 0)
                     Positioned(
-                    top: 8,
-                    left: 8,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.94),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.star_rounded,
-                            size: 10,
-                            color: AppColors.warning,
-                          ),
-                          const SizedBox(width: 2),
-                          Text(
-                            ratingText(dish.rating),
-                            style: const TextStyle(
-                              fontSize: 9.5,
-                              fontWeight: FontWeight.w800,
+                      top: 8,
+                      left: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.94),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.star_rounded,
+                              size: 10,
+                              color: AppColors.warning,
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 2),
+                            Text(
+                              ratingText(dish.rating),
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
                 ],
               ),
             ),
@@ -147,7 +150,7 @@ class _DishCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 9.5,
+                        fontSize: 11,
                         height: 1.2,
                         fontWeight: FontWeight.w600,
                         color: AppColors.mutedForeground,
@@ -160,7 +163,7 @@ class _DishCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 9,
+                          fontSize: 11,
                           height: 1.2,
                           fontWeight: FontWeight.w600,
                           color: AppColors.mutedForeground,
@@ -192,7 +195,7 @@ class _DishCard extends StatelessWidget {
                                     Text(
                                       money(dish.price),
                                       style: const TextStyle(
-                                        fontSize: 9,
+                                        fontSize: 11,
                                         height: 1.2,
                                         fontWeight: FontWeight.w600,
                                         color: AppColors.mutedForeground,
@@ -206,7 +209,7 @@ class _DishCard extends StatelessWidget {
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
-                                          fontSize: 8,
+                                          fontSize: 11,
                                           height: 1.2,
                                           fontWeight: FontWeight.w800,
                                           color: AppColors.success,

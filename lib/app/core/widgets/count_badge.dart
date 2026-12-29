@@ -13,7 +13,7 @@ class CountBadge extends StatelessWidget {
     this.color = AppColors.primary,
     this.textStyle = const TextStyle(
       color: Colors.white,
-      fontSize: 8.5,
+      fontSize: 10,
       height: 1.1,
       fontWeight: FontWeight.w800,
     ),

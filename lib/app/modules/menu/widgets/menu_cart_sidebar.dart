@@ -132,7 +132,7 @@ class MenuCartSidebar extends StatelessWidget {
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
-                                    fontSize: 9.5,
+                                    fontSize: 11,
                                     color: AppColors.mutedForeground,
                                   ),
                                 ),
@@ -143,7 +143,7 @@ class MenuCartSidebar extends StatelessWidget {
                         Text(
                           money(line.total),
                           style: const TextStyle(
-                            fontSize: 10.5,
+                            fontSize: 11,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -171,7 +171,7 @@ class MenuCartSidebar extends StatelessWidget {
                 Text(
                   'Add ${money(restaurant.minOrder - cart.subtotal)} to reach the minimum order',
                   style: const TextStyle(
-                    fontSize: 10.5,
+                    fontSize: 11,
                     fontWeight: FontWeight.w700,
                     color: AppColors.destructive,
                   ),

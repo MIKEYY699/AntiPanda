@@ -5,10 +5,13 @@ import '../data/models/menu_models.dart';
 import '../data/models/restaurant.dart';
 import 'storage_service.dart';
 
-enum CartAddOutcome { added, merged, conflict }
+enum CartAddOutcome { added, merged, conflict, limitReached }
 
 class CartService extends GetxService {
   static const _cartKey = 'directbite.cart.flutter.v1';
+
+  /// The most of one dish, with the same options, in a single order.
+  static const maxPerLine = 10;
 
   final StorageService _storage = Get.find<StorageService>();
 
@@ -44,6 +47,20 @@ class CartService extends GetxService {
     return total;
   }
 
+  /// The highest quantity [line] may have: ten, or fewer when stock is low.
+  /// Stock is shared by every line of the same dish, whatever its options.
+  int maxQuantityFor(CartLine line) {
+    final stock = line.stockLimit;
+    if (stock == null) return maxPerLine;
+    var others = 0;
+    for (final other in lines) {
+      if (other.itemId == line.itemId && other.lineId != line.lineId) {
+        others += other.quantity;
+      }
+    }
+    return (stock - others).clamp(0, maxPerLine).toInt();
+  }
+
   CartAddOutcome addLine(Restaurant venue, CartLine line) {
     final snapshot = CartRestaurant.fromRestaurant(venue);
     final current = restaurant.value;
@@ -60,18 +77,29 @@ class CartService extends GetxService {
     );
 
     if (index >= 0) {
-      var nextQuantity = lines[index].quantity + stampedLine.quantity;
-      final limit = lines[index].stockLimit ?? stampedLine.stockLimit;
-      if (limit != null) nextQuantity = nextQuantity.clamp(1, limit).toInt();
-      final merged = lines[index].copyWith(quantity: nextQuantity);
-      lines[index] = merged;
+      final current = lines[index];
+      // The new line carries the latest stock from the menu.
+      final limit = maxQuantityFor(
+        stampedLine.copyWith(lineId: current.lineId),
+      );
+      if (current.quantity >= limit) return CartAddOutcome.limitReached;
+      final wanted = current.quantity + stampedLine.quantity;
+      lines[index] = current.copyWith(
+        quantity: wanted > limit ? limit : wanted,
+      );
       restaurant.value ??= snapshot;
       _persist();
       return CartAddOutcome.merged;
     }
 
+    final limit = maxQuantityFor(stampedLine);
+    if (limit <= 0) return CartAddOutcome.limitReached;
     restaurant.value ??= snapshot;
-    lines.add(stampedLine);
+    lines.add(
+      stampedLine.quantity > limit
+          ? stampedLine.copyWith(quantity: limit)
+          : stampedLine,
+    );
     _persist();
     return CartAddOutcome.added;
   }
@@ -140,7 +168,11 @@ class CartService extends GetxService {
       lines.removeAt(index);
       if (lines.isEmpty) restaurant.value = null;
     } else {
-      lines[index] = lines[index].copyWith(quantity: quantity);
+      final line = lines[index];
+      final limit = maxQuantityFor(line);
+      // Lowering is always allowed, even while still above the limit.
+      if (quantity > line.quantity && quantity > limit) return;
+      lines[index] = line.copyWith(quantity: quantity);
     }
     _persist();
   }

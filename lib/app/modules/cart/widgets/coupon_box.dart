@@ -81,7 +81,7 @@ class _CouponBoxState extends State<CouponBox> {
                 Text(
                   'Optional',
                   style: TextStyle(
-                    fontSize: 10,
+                    fontSize: 11,
                     fontWeight: FontWeight.w800,
                     color: AppColors.mutedForeground,
                   ),
@@ -122,7 +122,7 @@ class _CouponBoxState extends State<CouponBox> {
                           Text(
                             applied.description,
                             style: const TextStyle(
-                              fontSize: 10.5,
+                              fontSize: 11,
                               height: 1.4,
                               fontWeight: FontWeight.w600,
                               color: AppColors.mutedForeground,
@@ -133,7 +133,7 @@ class _CouponBoxState extends State<CouponBox> {
                             Text(
                               'You save ${money(widget.controller.discount)} on this order.',
                               style: const TextStyle(
-                                fontSize: 10.5,
+                                fontSize: 11,
                                 fontWeight: FontWeight.w800,
                                 color: AppColors.success,
                               ),
@@ -160,7 +160,7 @@ class _CouponBoxState extends State<CouponBox> {
                 Text(
                   'Add ${money(minimum - subtotal)} more to activate ${applied.code}.',
                   style: const TextStyle(
-                    fontSize: 10.5,
+                    fontSize: 11,
                     height: 1.35,
                     fontWeight: FontWeight.w700,
                     color: AppColors.destructive,
@@ -220,7 +220,7 @@ class _CouponBoxState extends State<CouponBox> {
                 const Text(
                   'Available for this order',
                   style: TextStyle(
-                    fontSize: 10.5,
+                    fontSize: 11,
                     fontWeight: FontWeight.w800,
                     color: AppColors.mutedForeground,
                   ),
@@ -269,7 +269,7 @@ class _CouponBoxState extends State<CouponBox> {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
-                                      fontSize: 9.5,
+                                      fontSize: 11,
                                       fontWeight: FontWeight.w600,
                                       color: AppColors.mutedForeground,
                                     ),
@@ -294,7 +294,7 @@ class _CouponBoxState extends State<CouponBox> {
                                     ? 'Use'
                                     : 'Add ${money(minimum - subtotal)}',
                                 style: const TextStyle(
-                                  fontSize: 9.5,
+                                  fontSize: 11,
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),

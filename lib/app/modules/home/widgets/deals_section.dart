@@ -169,7 +169,7 @@ class _PromoCodeCard extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  fontSize: 9.5,
+                  fontSize: 11,
                   height: 1.3,
                   fontWeight: FontWeight.w600,
                   color: AppColors.mutedForeground,
@@ -286,9 +286,9 @@ class _DealHero extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   color: Colors.white,
-                                  fontSize: 8.5,
+                                  fontSize: 11,
                                   fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.7,
+                                  letterSpacing: 0.1,
                                 ),
                               ),
                             ),
@@ -324,7 +324,7 @@ class _DealHero extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: Colors.white.withValues(alpha: 0.72),
-                          fontSize: 10.5,
+                          fontSize: 11,
                           height: 1.35,
                           fontWeight: FontWeight.w500,
                         ),
@@ -427,7 +427,7 @@ class _DealCard extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 9.5,
+                              fontSize: 11,
                               fontWeight: FontWeight.w600,
                               color: palette.foreground.withValues(alpha: 0.72),
                             ),
@@ -465,7 +465,7 @@ class _DealCard extends StatelessWidget {
                   Text(
                     'Save ${money(item.saving)} · ${item.stockLeft ?? 0} left today',
                     style: TextStyle(
-                      fontSize: 9.5,
+                      fontSize: 11,
                       fontWeight: FontWeight.w700,
                       color: palette.foreground.withValues(alpha: 0.74),
                     ),
@@ -477,7 +477,7 @@ class _DealCard extends StatelessWidget {
                     Text(
                       'View deal',
                       style: TextStyle(
-                        fontSize: 10.5,
+                        fontSize: 11,
                         fontWeight: FontWeight.w800,
                         color: palette.foreground,
                       ),
