@@ -38,18 +38,6 @@ String greeting([DateTime? at]) {
   return 'Good evening';
 }
 
-/// Time remaining until the next midnight, formatted as HH:MM:SS.
-String countdownToMidnight([DateTime? now]) {
-  final current = now ?? DateTime.now();
-  final midnight = DateTime(current.year, current.month, current.day + 1);
-  final remaining = midnight.difference(current);
-  final seconds = remaining.inSeconds.clamp(0, 86400);
-  final h = seconds ~/ 3600;
-  final m = (seconds % 3600) ~/ 60;
-  final s = seconds % 60;
-  return '${twoDigits(h)}:${twoDigits(m)}:${twoDigits(s)}';
-}
-
 String orderReference([DateTime? at]) {
   final number = 10000000 + Random.secure().nextInt(90000000);
   return 'DB-$number';

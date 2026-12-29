@@ -29,6 +29,11 @@ class DemoRepository extends GetxService {
   final Map<String, RestaurantMenu> _menus = {};
   RealtimeChannel? _catalogChannel;
   Timer? _catalogRefreshTimer;
+  Timer? _retryTimer;
+  Future<void>? _loading;
+  bool _loadAgain = false;
+
+  static const _retryDelay = Duration(seconds: 5);
 
   @override
   void onInit() {
@@ -39,6 +44,7 @@ class DemoRepository extends GetxService {
   @override
   void onClose() {
     _catalogRefreshTimer?.cancel();
+    _retryTimer?.cancel();
     final channel = _catalogChannel;
     if (channel != null) {
       try {
@@ -59,29 +65,45 @@ class DemoRepository extends GetxService {
 
   Future<void> load({bool force = false}) async {
     if (ready.value && !force) return;
-    error.value = null;
+    final running = _loading;
+    if (running != null) {
+      // Something changed while loading, so load once more afterwards.
+      _loadAgain = _loadAgain || force;
+      return running;
+    }
+    final loading = _loadUntilCurrent();
+    _loading = loading;
+    try {
+      await loading;
+    } finally {
+      _loading = null;
+    }
+  }
+
+  Future<void> _loadUntilCurrent() async {
+    do {
+      _loadAgain = false;
+      await _loadOnce();
+    } while (_loadAgain);
+  }
+
+  Future<void> _loadOnce() async {
+    _retryTimer?.cancel();
     try {
       if (usesSupabase) {
         await _loadSupabase();
       } else {
         await _loadAsset();
       }
+      error.value = null;
       ready.value = true;
       if (usesSupabase) _subscribeToCatalogChanges();
     } catch (_) {
-      if (ready.value) {
-        error.value =
-            'Supabase refresh failed. Showing the last loaded catalogue.';
-        return;
-      }
-      try {
-        await _loadAsset();
-        ready.value = true;
-        error.value =
-            'Live catalogue unavailable. Showing the built-in demo catalogue.';
-      } catch (_) {
-        error.value = 'The demo catalogue could not be loaded.';
-      }
+      // Screens keep showing the last loaded menu, if there is one.
+      error.value =
+          'Check your internet connection. The menu will load by itself when '
+          'you are back online.';
+      _retryTimer = Timer(_retryDelay, () => load(force: true));
     }
   }
 
@@ -161,7 +183,7 @@ class DemoRepository extends GetxService {
           .order('sort_order'),
       client.from('coupons').select('*'),
       client.from('payment_methods').select('*').order('sort_order'),
-    ]);
+    ]).timeout(const Duration(seconds: 20));
 
     final categoryRows = results[0] as List<dynamic>;
     final restaurantRows = results[1] as List<dynamic>;
@@ -190,6 +212,7 @@ class DemoRepository extends GetxService {
         (row) => _restaurantFromSupabase(Map<String, dynamic>.from(row as Map)),
       ),
     );
+    categories.assignAll(withMissingCuisines(categories, restaurants));
 
     final menus = <String, RestaurantMenu>{};
     for (final restaurant in restaurants) {
@@ -329,6 +352,33 @@ class DemoRepository extends GetxService {
     );
   }
 
+  /// Owners can pick cuisines that have no row in the categories table.
+  /// Adding them here means every restaurant can be found by its cuisine.
+  static List<FoodCategory> withMissingCuisines(
+    List<FoodCategory> categories,
+    List<Restaurant> restaurants,
+  ) {
+    final result = [...categories];
+    final known = {for (final item in categories) item.label.toLowerCase()};
+    for (final restaurant in restaurants) {
+      for (final cuisine in restaurant.cuisines) {
+        final label = cuisine.trim();
+        if (label.isEmpty || !known.add(label.toLowerCase())) continue;
+        final id = label.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-');
+        result.add(
+          FoodCategory(
+            id: 'cuisine-$id',
+            label: label,
+            emoji: '',
+            count: 0,
+            imageUrl: categoryImageFor(id),
+          ),
+        );
+      }
+    }
+    return result;
+  }
+
   Restaurant _restaurantFromSupabase(Map<String, dynamic> data) {
     return Restaurant(
       id: data['id'] as String,
@@ -353,7 +403,7 @@ class DemoRepository extends GetxService {
           .map((item) => item.toString())
           .toList(growable: false),
       closesAt: data['closes_at'] as String? ?? '',
-      opensAt: data['opens_at'] as String?,
+      opensAt: Restaurant.cleanOpensAt(data['opens_at'] as String?),
       priority: (data['priority'] as num?)?.toInt() ?? 0,
     );
   }

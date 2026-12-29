@@ -126,7 +126,12 @@ class AuthService extends GetxService {
 
   Future<void> signOut() async {
     final client = _requireClient();
-    await client.auth.signOut();
+    try {
+      await client.auth.signOut();
+    } catch (_) {
+      // Without internet the phone is still signed out; only the server call fails.
+      if (client.auth.currentSession != null) rethrow;
+    }
   }
 
   Future<void> deleteAccount() async {

@@ -6,9 +6,7 @@ import '../../../core/utils/app_feedback.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../routes/app_routes.dart';
 import '../../../services/auth_service.dart';
-import '../../../services/app_state_service.dart';
-import '../../../services/cart_service.dart';
-import '../../../services/order_service.dart';
+import '../../../services/device_data.dart';
 import '../../../shared/widgets/app_top_bar.dart';
 
 class AccountView extends StatefulWidget {
@@ -30,8 +28,13 @@ class _AccountViewState extends State<AccountView> {
       builder: (dialogContext) => AlertDialog(
         icon: const Icon(Icons.logout_rounded, color: AppColors.destructive),
         title: const Text('Sign out of DirectBite?'),
-        content: const Text(
-          'You will need to sign in again to access your account.',
+        content: Text(
+          auth.user.value?.isAnonymous ?? false
+              ? 'You are ordering as a guest. Signing out removes your '
+                    'addresses, cart and past orders from this phone, and they '
+                    'cannot be brought back.'
+              : 'This removes your saved addresses, favourites and cart from '
+                    'this phone. Your orders come back when you sign in again.',
         ),
         actions: [
           TextButton(
@@ -54,6 +57,7 @@ class _AccountViewState extends State<AccountView> {
     setState(() => _signingOut = true);
     try {
       await auth.signOut();
+      clearPersonalDeviceData();
       Get.offAllNamed(AppRoutes.auth, arguments: const {'signedOut': true});
     } catch (_) {
       AppFeedback.error('Could not sign out. Please try again.');
@@ -102,15 +106,7 @@ class _AccountViewState extends State<AccountView> {
         await auth.signOut();
       } catch (_) {}
 
-      if (Get.isRegistered<AppStateService>()) {
-        Get.find<AppStateService>().clearAccountData();
-      }
-      if (Get.isRegistered<CartService>()) {
-        Get.find<CartService>().clear();
-      }
-      if (Get.isRegistered<OrderService>()) {
-        Get.find<OrderService>().clear();
-      }
+      clearPersonalDeviceData();
 
       if (!mounted) return;
       AppFeedback.success('Your account has been deleted.');

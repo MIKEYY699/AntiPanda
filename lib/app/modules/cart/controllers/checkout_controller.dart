@@ -28,6 +28,7 @@ class CheckoutController extends GetxController {
   final RxnString paymentId = RxnString();
   final RxBool placing = false.obs;
   String? _pendingReference;
+  Worker? _menuWorker;
 
   @override
   void onReady() {
@@ -38,6 +39,29 @@ class CheckoutController extends GetxController {
         _selectDefaultPayment();
       }
     });
+  }
+
+  @override
+  void onInit() {
+    super.onInit();
+    _menuWorker = ever(repo.revision, (_) => _syncWithMenu());
+    _syncWithMenu();
+  }
+
+  @override
+  void onClose() {
+    _menuWorker?.dispose();
+    super.onClose();
+  }
+
+  /// Applies the live prices and coupon rules to what is already in the cart.
+  void _syncWithMenu() {
+    final venue = repo.byId(cart.restaurant.value?.id);
+    if (venue == null) return;
+    cart.syncWithMenu(venue, repo.menuFor(venue.id).items);
+    final coupon = appliedCoupon.value;
+    if (coupon != null) appliedCoupon.value = repo.couponByCode(coupon.code);
+    revalidateCoupon();
   }
 
   AddressModel? get address => appState.selectedAddress;
@@ -86,6 +110,18 @@ class CheckoutController extends GetxController {
   String? get blockerMessage {
     if (!hasItems) return 'Your cart is empty.';
     final liveVenue = repo.byId(cart.restaurant.value?.id);
+    if (repo.ready.value) {
+      if (liveVenue == null) {
+        return '${cart.restaurant.value?.name ?? 'This restaurant'} is not taking orders right now.';
+      }
+      final menuItems = repo.menuFor(liveVenue.id).items;
+      for (final line in cart.lines) {
+        final problem = line.problemWith(
+          menuItems.firstWhereOrNull((item) => item.id == line.itemId),
+        );
+        if (problem != null) return '$problem Remove it to continue.';
+      }
+    }
     if (liveVenue != null && !liveVenue.isOpen) {
       final opens = liveVenue.opensAt?.trim();
       return opens == null || opens.isEmpty
@@ -224,13 +260,30 @@ class CheckoutController extends GetxController {
       return;
     }
 
-    final venue = cart.restaurant.value;
-    final drop = address;
-    final payment = selectedPayment;
-    if (venue == null || drop == null || payment == null) return;
-
     placing.value = true;
     try {
+      // Check the live menu first, so nobody pays an old price.
+      final shownTotal = total;
+      await repo.load(force: true);
+      _syncWithMenu();
+      final problem = blockerMessage;
+      if (problem != null) {
+        AppFeedback.error(problem);
+        return;
+      }
+      if (total != shownTotal) {
+        AppFeedback.error(
+          'The price changed from ${money(shownTotal)} to ${money(total)}. '
+          'Check your cart, then place the order again.',
+        );
+        return;
+      }
+
+      final venue = cart.restaurant.value;
+      final drop = address;
+      final payment = selectedPayment;
+      if (venue == null || drop == null || payment == null) return;
+
       final now = DateTime.now();
       final reference = _pendingReference ?? orderReference(now);
       _pendingReference = reference;

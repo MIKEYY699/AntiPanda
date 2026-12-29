@@ -1,4 +1,5 @@
 import '../../core/utils/formatters.dart';
+import 'menu_models.dart';
 import 'restaurant.dart';
 
 class CartRestaurant {
@@ -154,6 +155,67 @@ class CartLine {
   int get total => unitPrice * quantity;
   bool get hasInstructions => instructions.trim().isNotEmpty;
   String get modifiersText => modifiers.map((m) => m.optionLabel).join(' · ');
+
+  /// The menu option a chosen modifier refers to, or null if it was removed.
+  static ModifierOption? _optionFor(CartModifier chosen, MenuItemModel item) {
+    for (final group in item.modifiers) {
+      if (group.label != chosen.groupLabel) continue;
+      for (final option in group.options) {
+        if (chosen.id.isNotEmpty
+            ? option.id == chosen.id
+            : option.label == chosen.optionLabel) {
+          return option;
+        }
+      }
+    }
+    return null;
+  }
+
+  /// Why this line can no longer be ordered, or null when it is fine.
+  String? problemWith(MenuItemModel? item) {
+    if (item == null) return '$name is no longer on the menu.';
+    if (item.isOut) return '$name is sold out.';
+    if (modifiers.any((chosen) => _optionFor(chosen, item) == null)) {
+      return 'An option you chose for $name is no longer available.';
+    }
+    return null;
+  }
+
+  /// This line with the menu's current name, prices and stock limit.
+  CartLine updatedFrom(MenuItemModel item, Restaurant venue) {
+    final limit = item.isLow ? item.stockLeft : null;
+    return CartLine(
+      lineId: lineId,
+      itemId: itemId,
+      name: item.name,
+      image: item.image,
+      alt: item.alt,
+      basePrice: item.effectivePrice,
+      modifiers: modifiers
+          .map(
+            (chosen) => CartModifier(
+              id: chosen.id,
+              groupLabel: chosen.groupLabel,
+              optionLabel: chosen.optionLabel,
+              price: _optionFor(chosen, item)?.price ?? chosen.price,
+            ),
+          )
+          .toList(growable: false),
+      quantity: limit != null && limit > 0 && quantity > limit
+          ? limit
+          : quantity,
+      instructions: instructions,
+      restaurantId: venue.id,
+      restaurantSlug: venue.slug,
+      restaurantName: venue.name,
+      deliveryFee: venue.deliveryFee,
+      minOrder: venue.minOrder,
+      etaMin: venue.etaMin,
+      etaMax: venue.etaMax,
+      zones: venue.zones,
+      stockLimit: limit,
+    );
+  }
 
   CartLine copyWith({int? quantity, String? instructions}) {
     return CartLine(

@@ -50,6 +50,9 @@ String categoryImageFor(String id) {
     'healthy': 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=200&h=200&fit=crop&auto=format&q=70',
     'coffee': 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=200&h=200&fit=crop&auto=format&q=70',
     'wraps': 'https://images.unsplash.com/photo-1626700051175-6818013e1d4f?w=200&h=200&fit=crop&auto=format&q=70',
+    'italian': 'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=200&h=200&fit=crop&auto=format&q=70',
+    'fast-food': 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=200&h=200&fit=crop&auto=format&q=70',
+    'drinks': 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=200&h=200&fit=crop&auto=format&q=70',
     'karahi': 'https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?w=200&h=200&fit=crop&auto=format&q=70',
   };
   return images[id] ??
@@ -182,6 +185,9 @@ class MenuItemModel {
     );
   }
 
+  bool get isVegetarian => dietary.any(
+    (diet) => const {'vegetarian', 'vegan'}.contains(diet.toLowerCase()),
+  );
   bool get isOut => stock == 'out';
   bool get isLow => stock == 'low';
   bool get hasPromo => promoPrice != null && promoPrice! < price;

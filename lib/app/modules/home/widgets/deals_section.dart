@@ -1,7 +1,6 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:get/get.dart' show Obx;
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/extensions.dart';
@@ -15,35 +14,15 @@ import '../../../data/models/menu_models.dart';
 import '../../../data/models/restaurant.dart';
 import '../controllers/home_controller.dart';
 
-class DealsSection extends StatefulWidget {
+class DealsSection extends StatelessWidget {
   const DealsSection({super.key, required this.controller});
 
   final HomeController controller;
 
   @override
-  State<DealsSection> createState() => _DealsSectionState();
-}
+  Widget build(BuildContext context) => Obx(_buildSection);
 
-class _DealsSectionState extends State<DealsSection> {
-  late final Timer _timer;
-
-  @override
-  void initState() {
-    super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 30), (_) {
-      if (mounted) setState(() {});
-    });
-  }
-
-  @override
-  void dispose() {
-    _timer.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final controller = widget.controller;
+  Widget _buildSection() {
     final hero = controller.heroRestaurant;
     final heroOffer = controller.heroOffer;
     final deals = controller.dealRestaurants
@@ -86,7 +65,7 @@ class _DealsSectionState extends State<DealsSection> {
                     restaurant: hero,
                     offer: heroOffer.title,
                     description: heroOffer.description,
-                    countdown: countdownToMidnight(),
+                    expiresIn: heroOffer.expiresIn.trim(),
                     onTap: () => controller.openRestaurant(hero),
                   ),
                 for (var i = 0; i < deals.length; i++) ...[
@@ -242,14 +221,14 @@ class _DealHero extends StatelessWidget {
     required this.restaurant,
     required this.offer,
     required this.description,
-    required this.countdown,
+    required this.expiresIn,
     required this.onTap,
   });
 
   final Restaurant restaurant;
   final String offer;
   final String description;
-  final String countdown;
+  final String expiresIn; // the restaurant's own words, e.g. "Ends Monday"
   final VoidCallback onTap;
 
   @override
@@ -286,37 +265,43 @@ class _DealHero extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.16),
-                              borderRadius: BorderRadius.circular(999),
-                              border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.25),
+                          Flexible(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
                               ),
-                            ),
-                            child: Text(
-                              restaurant.name.toUpperCase(),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 8.5,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 0.7,
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.16),
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.25),
+                                ),
+                              ),
+                              child: Text(
+                                restaurant.name.toUpperCase(),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 8.5,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.7,
+                                ),
                               ),
                             ),
                           ),
-                          const Spacer(),
-                          const StatusPill(
-                            label: 'Ends tonight',
-                            tone: StatusTone.warning,
-                            icon: Icons.bolt_rounded,
-                          ),
+                          const SizedBox(width: 8),
+                          if (expiresIn.isNotEmpty)
+                            Flexible(
+                              child: StatusPill(
+                                label: expiresIn,
+                                tone: StatusTone.warning,
+                                icon: Icons.bolt_rounded,
+                              ),
+                            ),
                         ],
                       ),
                       const Spacer(),
@@ -347,37 +332,6 @@ class _DealHero extends StatelessWidget {
                       const SizedBox(height: 10),
                       Row(
                         children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 9,
-                              vertical: 7,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.32),
-                              borderRadius: BorderRadius.circular(9),
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.timer_outlined,
-                                  size: 13,
-                                  color: Colors.white.withValues(alpha: 0.8),
-                                ),
-                                const SizedBox(width: 5),
-                                Text(
-                                  countdown,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w800,
-                                    fontFeatures: [
-                                      FontFeature.tabularFigures(),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
                           const Spacer(),
                           FilledButton(
                             onPressed: onTap,

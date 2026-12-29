@@ -47,8 +47,9 @@ class HomeController extends GetxController {
     super.onClose();
   }
 
-  bool get isLoading => !repo.ready.value;
-  String? get loadError => repo.error.value;
+  // The error screen is only for when there is no menu to show at all.
+  String? get loadError => repo.ready.value ? null : repo.error.value;
+  bool get isLoading => !repo.ready.value && loadError == null;
   int get acceptingCount =>
       repo.restaurants.countWhere((restaurant) => restaurant.isOpen);
   int get totalCount => repo.restaurants.length;
@@ -270,7 +271,11 @@ class HomeController extends GetxController {
 
   Future<void> reload() async {
     await repo.load(force: true);
-    AppFeedback.info('Menu is up to date');
+    if (repo.error.value == null) {
+      AppFeedback.info('Menu is up to date');
+    } else {
+      AppFeedback.error('Still no connection. Please try again.');
+    }
   }
 
   static int _recommendedSort(Restaurant a, Restaurant b) {

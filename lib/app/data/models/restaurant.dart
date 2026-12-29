@@ -69,9 +69,17 @@ class Restaurant {
           .map((item) => item as String)
           .toList(growable: false),
       closesAt: json['closesAt'] as String? ?? '',
-      opensAt: json['opensAt'] as String?,
+      opensAt: cleanOpensAt(json['opensAt'] as String?),
       priority: (json['priority'] as num?)?.toInt() ?? 0,
     );
+  }
+
+  /// Some rows store "Opens 6:30 AM" instead of "6:30 AM"; screens add "Opens".
+  static String? cleanOpensAt(String? value) {
+    final text = (value ?? '')
+        .trim()
+        .replaceFirst(RegExp(r'^opens\s+', caseSensitive: false), '');
+    return text.isEmpty ? null : text;
   }
 
   bool get isClosed => status == 'closed';

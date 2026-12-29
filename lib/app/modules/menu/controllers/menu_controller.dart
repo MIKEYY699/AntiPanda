@@ -73,6 +73,7 @@ class MenuController extends GetxController {
     if (venue == null) return;
 
     menu.value = repo.menuFor(venue.id);
+    if (!hasVegetarianItems) vegetarianOnly.value = false;
     appState.recordViewed(venue.id);
 
     final highlight = _highlightItemId;
@@ -113,11 +114,7 @@ class MenuController extends GetxController {
     final items = allItems.where((item) {
       if (category != 'all' && item.categoryId != category) return false;
       if (vegetarianOnly.value &&
-          !item.dietary.any(
-            (diet) =>
-                diet.toLowerCase() == 'vegetarian' ||
-                diet.toLowerCase() == 'vegan',
-          )) {
+          !item.isVegetarian) {
         return false;
       }
       if (query.isNotEmpty &&
@@ -140,6 +137,9 @@ class MenuController extends GetxController {
         .where((item) => item.categoryId == categoryId)
         .toList(growable: false);
   }
+
+  /// The filter is only useful when this menu marks its vegetarian dishes.
+  bool get hasVegetarianItems => allItems.any((item) => item.isVegetarian);
 
   bool get hasVisibleItems => visibleItems.isNotEmpty;
 

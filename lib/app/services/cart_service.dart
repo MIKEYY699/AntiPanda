@@ -1,6 +1,7 @@
 import 'package:get/get.dart';
 
 import '../data/models/cart_models.dart';
+import '../data/models/menu_models.dart';
 import '../data/models/restaurant.dart';
 import 'storage_service.dart';
 
@@ -115,6 +116,21 @@ class CartService extends GetxService {
       zones: venue.zones,
       stockLimit: line.stockLimit,
     );
+  }
+
+  /// Brings saved prices, fees and stock limits up to date with the live menu.
+  /// Dishes that were removed stay in the cart so checkout can explain why.
+  void syncWithMenu(Restaurant venue, List<MenuItemModel> items) {
+    if (lines.isEmpty || restaurant.value?.id != venue.id) return;
+    final byId = {for (final item in items) item.id: item};
+    restaurant.value = CartRestaurant.fromRestaurant(venue);
+    lines.assignAll(
+      lines.map((line) {
+        final item = byId[line.itemId];
+        return item == null ? line : line.updatedFrom(item, venue);
+      }).toList(),
+    );
+    _persist();
   }
 
   void updateQuantity(String lineId, int quantity) {

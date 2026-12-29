@@ -38,18 +38,18 @@ class MenuBrowser extends StatelessWidget {
               onChanged: controller.setSearch,
             ),
           ),
-          const SizedBox(height: 12),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Obx(
-              () => ChoicePill(
+          if (controller.hasVegetarianItems) ...[
+            const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: ChoicePill(
                 label: 'Vegetarian only',
                 leading: const Icon(Icons.eco_rounded),
                 selected: controller.vegetarianOnly.value,
                 onTap: controller.toggleVegetarianOnly,
               ),
             ),
-          ),
+          ],
           const SizedBox(height: 12),
           SizedBox(
             height: 40,
