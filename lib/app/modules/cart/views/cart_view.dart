@@ -7,7 +7,6 @@ import '../../../core/utils/app_dialogs.dart';
 import '../../../core/utils/app_feedback.dart';
 import '../../../core/utils/app_sheets.dart';
 import '../../../core/utils/formatters.dart';
-import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/link_row.dart';
 import '../../../core/widgets/summary_row.dart';
 import '../../../data/models/cart_models.dart';
@@ -15,6 +14,7 @@ import '../../../shared/widgets/app_top_bar.dart';
 import '../controllers/checkout_controller.dart';
 import '../widgets/cart_line_tile.dart';
 import '../widgets/checkout_bar.dart';
+import '../widgets/hungry_basket.dart';
 import '../widgets/instructions_sheet.dart';
 import '../widgets/payment_sheet.dart';
 import '../widgets/promo_sheet.dart';
@@ -92,24 +92,86 @@ class _EmptyCart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(
-          16,
-          16,
-          16,
-          MediaQuery.paddingOf(context).bottom + 16,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _deliverTo(),
+        Expanded(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(
+                24,
+                16,
+                24,
+                MediaQuery.paddingOf(context).bottom + 16,
+              ),
+              child: Column(
+                children: [
+                  const HungryBasket(),
+                  const SizedBox(height: 20),
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      'Hungry?',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.headlineMedium
+                          ?.copyWith(fontSize: 30, fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    "You haven't added anything to your cart!",
+                    textAlign: TextAlign.center,
+                    style: AppText.name.copyWith(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  FilledButton(
+                    onPressed: controller.browseRestaurants,
+                    style: FilledButton.styleFrom(
+                      shape: const StadiumBorder(),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 30,
+                        vertical: 15,
+                      ),
+                    ),
+                    child: const Text('Browse'),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
-        child: EmptyState(
-          icon: Icons.shopping_bag_outlined,
-          title: 'Your cart is empty',
-          message: 'Dishes you add will show up here.',
-          actionLabel: 'Browse restaurants',
-          onAction: controller.browseRestaurants,
+      ],
+    );
+  }
+
+  /// Where an order would go. Tap it to change the address.
+  Widget _deliverTo() => Obx(() {
+    final address = controller.address;
+    return InkWell(
+      onTap: controller.openAddressSheet,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 2, 16, 10),
+        child: Text.rich(
+          TextSpan(
+            text: 'Deliver to: ',
+            style: AppText.name.copyWith(fontWeight: FontWeight.w500),
+            children: [
+              TextSpan(
+                text: address?.line ?? 'Add your address',
+                style: AppText.name,
+              ),
+            ],
+          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
         ),
       ),
     );
-  }
+  });
 }
 
 class _CartContent extends StatelessWidget {
@@ -235,10 +297,8 @@ class _CartContent extends StatelessWidget {
       ],
     ),
     SummaryRow('Delivery', feeValueLabel(controller.delivery)),
-    SummaryRow(
-      'Tax (${(CheckoutController.taxRate * 100).round()}%)',
-      money(controller.tax),
-    ),
+    if (controller.taxPercent > 0)
+      SummaryRow('GST (${controller.taxPercent}%)', money(controller.tax)),
     SummaryRow('Service fee', feeValueLabel(controller.serviceFee)),
     const Padding(
       padding: EdgeInsets.only(top: 4, bottom: 12),

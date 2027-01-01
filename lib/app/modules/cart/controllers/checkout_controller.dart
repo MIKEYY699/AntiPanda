@@ -1,4 +1,5 @@
 import 'package:get/get.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/utils/app_feedback.dart';
 import '../../../core/utils/app_sheets.dart';
@@ -7,6 +8,7 @@ import '../../../data/models/address.dart';
 import '../../../data/models/cart_models.dart';
 import '../../../data/models/order.dart';
 import '../../../data/models/payment.dart';
+import '../../../data/models/restaurant.dart';
 import '../../../data/repositories/demo_repository.dart';
 import '../../../services/app_state_service.dart';
 import '../../../services/cart_service.dart';
@@ -16,6 +18,7 @@ import '../../../shared/sheets/add_address_sheet.dart';
 import '../../../shared/sheets/address_sheet.dart';
 import '../../../shared/sheets/contact_sheet.dart';
 import '../../../routes/app_routes.dart';
+import '../../orders/controllers/orders_controller.dart';
 import '../../shell/controllers/shell_controller.dart';
 
 /// What the customer can do about a [CheckoutBlocker].
@@ -29,7 +32,6 @@ class CheckoutBlocker {
 }
 
 class CheckoutController extends GetxController {
-  static const taxRate = 0.16;
   static const serviceFeeAmount = 35;
 
   final CartService cart = Get.find<CartService>();
@@ -42,6 +44,9 @@ class CheckoutController extends GetxController {
   final RxBool placing = false.obs;
   String? _pendingReference;
   Worker? _menuWorker;
+
+  /// Codes the server refused because this customer already used them.
+  final RxSet<String> _refusedCoupons = <String>{}.obs;
 
   @override
   void onReady() {
@@ -95,7 +100,9 @@ class CheckoutController extends GetxController {
   }
 
   int get delivery => cart.deliveryFee;
-  int get tax => (taxableSubtotal * taxRate).round();
+  int get taxPercent =>
+      cart.restaurant.value?.taxPercent ?? Restaurant.defaultTaxPercent;
+  int get tax => (taxableSubtotal * taxPercent / 100).round();
   int get serviceFee => cart.isEmpty ? 0 : serviceFeeAmount;
   int get total {
     final value = taxableSubtotal + delivery + tax + serviceFee;
@@ -203,10 +210,47 @@ class CheckoutController extends GetxController {
     return repo.coupons
         .where(
           (coupon) =>
-              coupon.restaurantId == null ||
-              coupon.restaurantId == restaurantId,
+              (coupon.restaurantId == null ||
+                  coupon.restaurantId == restaurantId) &&
+              !isUsedUp(coupon.code),
         )
         .toList(growable: false);
+  }
+
+  /// Whether this customer has used [code] as often as it allows. Cancelled
+  /// orders do not count, unless the server says they do.
+  bool isUsedUp(String? code) {
+    final coupon = repo.couponByCode(code?.trim() ?? '');
+    if (coupon == null) return false;
+    if (_refusedCoupons.contains(_refusalKey(coupon.code))) return true;
+    final limit = coupon.maxUsesPerCustomer;
+    if (limit == null) return false;
+    final orders = Get.isRegistered<OrdersController>()
+        ? Get.find<OrdersController>().orders
+        : orderService.orders;
+    final uses = orders.where(
+      (order) =>
+          order.status != 'cancelled' &&
+          order.couponCode?.toUpperCase() == coupon.code.toUpperCase(),
+    );
+    return uses.length >= limit;
+  }
+
+  /// Another account on this phone may still use the code.
+  String _refusalKey(String code) {
+    String? userId;
+    try {
+      userId = Supabase.instance.client.auth.currentUser?.id;
+    } catch (_) {
+      // Supabase is not configured.
+    }
+    return '$userId/${code.toUpperCase()}';
+  }
+
+  /// Takes the code off this order after the server refused it.
+  void _dropRefusedCoupon(String code) {
+    _refusedCoupons.add(_refusalKey(code));
+    removeCoupon();
   }
 
   String get couponDiscountLabel =>
@@ -233,6 +277,7 @@ class CheckoutController extends GetxController {
     if (normalized.isEmpty) return 'Enter a promo code.';
     final coupon = repo.couponByCode(normalized);
     if (coupon == null) return 'That promo code is not recognised.';
+    if (isUsedUp(coupon.code)) return 'You have already used ${coupon.code}.';
     final restaurantId = cart.restaurant.value?.id;
     if (coupon.restaurantId != null && coupon.restaurantId != restaurantId) {
       return 'That promo code is not valid for ${cart.restaurant.value?.name ?? 'this restaurant'}.';
@@ -267,7 +312,8 @@ class CheckoutController extends GetxController {
     final coupon = appliedCoupon.value;
     if (coupon == null) return;
     final restaurantId = cart.restaurant.value?.id;
-    if (coupon.restaurantId != null && coupon.restaurantId != restaurantId ||
+    if (isUsedUp(coupon.code) ||
+        coupon.restaurantId != null && coupon.restaurantId != restaurantId ||
         subtotal < (coupon.minSpend ?? 0)) {
       appliedCoupon.value = null;
     }
@@ -304,7 +350,15 @@ class CheckoutController extends GetxController {
     AppFeedback.info('Cart cleared');
   }
 
+  String _couponRemoved(String code) => isUsedUp(code)
+      ? 'You have already used $code, so it was removed. Check the new total, '
+            'then place the order again.'
+      : '$code can no longer be used, so it was removed. Check the new total, '
+            'then place the order again.';
+
   Future<void> placeOrder() async {
+    final shownTotal = total;
+    final shownCoupon = appliedCoupon.value?.code;
     revalidateCoupon();
     if (!canPlace) {
       final message = blockerMessage;
@@ -315,12 +369,15 @@ class CheckoutController extends GetxController {
     placing.value = true;
     try {
       // Check the live menu first, so nobody pays an old price.
-      final shownTotal = total;
       await repo.load(force: true);
       _syncWithMenu();
       final problem = blockerMessage;
       if (problem != null) {
         AppFeedback.error(problem);
+        return;
+      }
+      if (shownCoupon != null && appliedCoupon.value == null) {
+        AppFeedback.error(_couponRemoved(shownCoupon));
         return;
       }
       if (total != shownTotal) {
@@ -384,8 +441,16 @@ class CheckoutController extends GetxController {
           serverOrderId = placed.orderId;
         }
       } catch (error) {
-        final message = error
-            .toString()
+        final code = appliedCoupon.value?.code;
+        if (code != null &&
+            error is PostgrestException &&
+            error.message.toLowerCase().contains('already used')) {
+          _dropRefusedCoupon(code);
+          AppFeedback.error(_couponRemoved(code));
+          return;
+        }
+        // The server's own sentence, without the technical parts around it.
+        final message = (error is PostgrestException ? error.message : '$error')
             .replaceFirst(RegExp(r'^Exception:\s*'), '')
             .trim();
         AppFeedback.error(

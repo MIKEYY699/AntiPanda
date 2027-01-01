@@ -11,7 +11,8 @@ import '../controllers/menu_controller.dart';
 import 'menu_item_tile.dart';
 import '../../../core/widgets/motion.dart';
 
-/// Search, category pills and the grouped menu list.
+/// Search, category pills and the grouped menu list, as a sliver: only the
+/// dishes near the screen are built, and only their photos load.
 class MenuBrowser extends StatelessWidget {
   const MenuBrowser({super.key, required this.controller});
 
@@ -28,7 +29,7 @@ class MenuBrowser extends StatelessWidget {
           controller.vegetarianOnly.value;
       final visible = controller.visibleItems;
 
-      return Column(
+      final head = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
@@ -88,65 +89,74 @@ class MenuBrowser extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
+        ],
+      );
+
+      Widget dish(MenuItemModel item) => Padding(
+        key: ValueKey('dish-${item.id}'),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: MenuItemTile(item: item, controller: controller),
+      );
+      final parts = <Widget>[
+        if (visible.isEmpty)
+          Padding(
+            key: const ValueKey('empty'),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: EmptyState(
+              icon: Icons.search_off_rounded,
+              title: 'Nothing matches yet',
+              message: query.isNotEmpty
+                  ? 'No dishes match "$query" in this menu. Try another word or browse a category.'
+                  : 'This category has no available dishes right now.',
+              actionLabel: 'Clear filters',
+              onAction: () {
+                controller.clearSearch();
+                controller.selectCategory('all');
+              },
+            ),
+          )
+        else if (isFiltered) ...[
+          _ListHeading(
+            key: const ValueKey('results'),
+            title: query.isNotEmpty
+                ? 'Results for "$query"'
+                : controller.selectedCategoryLabel,
+            count: visible.length,
+          ),
+          for (final item in visible) dish(item),
+        ] else
+          for (final category in controller.categories)
+            if (_itemsFor(category.id) case final items
+                when items.isNotEmpty) ...[
+              _ListHeading(
+                key: ValueKey('heading-${category.id}'),
+                title: category.label,
+                count: items.length,
+              ),
+              for (final item in items) dish(item),
+              SizedBox(key: ValueKey('gap-${category.id}'), height: 6),
+            ],
+      ];
+
+      return SliverMainAxisGroup(
+        slivers: [
+          SliverToBoxAdapter(child: Reveal(index: 2, child: head)),
           // Another category fades in; typing in the search does not.
-          Reveal(
+          RevealScope(
             key: ValueKey(
               '$selectedCategory-${controller.vegetarianOnly.value}',
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (visible.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: EmptyState(
-                      icon: Icons.search_off_rounded,
-                      title: 'Nothing matches yet',
-                      message: query.isNotEmpty
-                          ? 'No dishes match "$query" in this menu. Try another word or browse a category.'
-                          : 'This category has no available dishes right now.',
-                      actionLabel: 'Clear filters',
-                      onAction: () {
-                        controller.clearSearch();
-                        controller.selectCategory('all');
-                      },
-                    ),
-                  )
-                else if (isFiltered) ...[
-                  _ListHeading(
-                    title: query.isNotEmpty
-                        ? 'Results for "$query"'
-                        : controller.selectedCategoryLabel,
-                    count: visible.length,
-                  ),
-                  for (final item in visible)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: MenuItemTile(item: item, controller: controller),
-                    ),
-                ] else
-                  for (final category in controller.categories)
-                    if (controller
-                        .itemsForCategory(category.id)
-                        .isNotEmpty) ...[
-                      _ListHeading(
-                        title: category.label,
-                        count: controller.itemsForCategory(category.id).length,
-                      ),
-                      for (final item in _itemsFor(category.id))
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: MenuItemTile(
-                            item: item,
-                            controller: controller,
-                          ),
-                        ),
-                      const SizedBox(height: 6),
-                    ],
-              ],
+            child: SliverList.builder(
+              itemCount: parts.length,
+              itemBuilder: (context, index) => Reveal(
+                key: parts[index].key,
+                id: parts[index].key,
+                index: index + 3,
+                child: parts[index],
+              ),
             ),
           ),
-          const SizedBox(height: 4),
+          const SliverToBoxAdapter(child: SizedBox(height: 4)),
         ],
       );
     });
@@ -163,7 +173,7 @@ class MenuBrowser extends StatelessWidget {
 }
 
 class _ListHeading extends StatelessWidget {
-  const _ListHeading({required this.title, required this.count});
+  const _ListHeading({super.key, required this.title, required this.count});
 
   final String title;
   final int count;

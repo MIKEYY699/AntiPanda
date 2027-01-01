@@ -14,6 +14,7 @@ import 'package:directbite/app/modules/shell/controllers/shell_controller.dart';
 import 'package:directbite/app/routes/app_routes.dart';
 import 'package:directbite/app/services/app_state_service.dart';
 import 'package:directbite/app/services/cart_service.dart';
+import 'package:directbite/app/services/notification_service.dart';
 import 'package:directbite/app/services/order_service.dart';
 import 'package:directbite/main.dart';
 import 'package:flutter/material.dart';
@@ -116,6 +117,49 @@ void main() {
     status: status,
   );
 
+  testWidgets('notifications show in the open app and lead to the order', (
+    tester,
+  ) async {
+    await open(tester);
+    Get.find<OrdersController>().remoteOrders.add(order('accepted'));
+    final service = Get.find<NotificationService>();
+    Map<String, dynamic> row(String id, String title, String? orderId) => {
+      'id': id,
+      'title': title,
+      'message': 'Details of $title',
+      'is_read': false,
+      'order_id': orderId,
+      'created_at': '2026-12-29T12:00:00Z',
+    };
+
+    service.receive([row('1', 'Old', null)]);
+    await settle(tester);
+    expect(find.textContaining('Details of'), findsNothing);
+
+    service.receive([row('2', 'News', null), ...service.items]);
+    await settle(tester);
+    await tester.tap(find.text('View'));
+    await settle(tester);
+    expect(find.text('Notifications'), findsWidgets);
+    await tester.tap(find.text('News'));
+    await settle(tester);
+    expect(find.textContaining('not linked'), findsNothing);
+    Get.key.currentState!.pop();
+    await settle(tester);
+
+    service.receive([row('3', 'Accepted', 'id-accepted'), ...service.items]);
+    await settle(tester);
+    expect(find.textContaining('Details of Accepted'), findsOneWidget);
+    await tester.tap(find.text('View'));
+    await settle(tester);
+    expect(Get.currentRoute, AppRoutes.orders);
+    expect(find.textContaining('Kitchen accepted'), findsWidgets);
+    await settle(tester);
+    expect(find.text('View'), findsNothing, reason: 'the message has left');
+    expect(tester.takeException(), isNull);
+    await close(tester);
+  });
+
   testWidgets('the cart button leads through what is missing', (tester) async {
     await open(tester);
     fillCart();
@@ -156,7 +200,8 @@ void main() {
     await tester.tap(find.byTooltip('Remove item'));
     await settle(tester);
     expect(cart.isEmpty, isTrue);
-    expect(find.text('Your cart is empty'), findsOneWidget);
+    expect(find.text('Hungry?'), findsOneWidget);
+    expect(find.text('Browse').hitTestable(), findsWidgets);
     await close(tester);
   });
 

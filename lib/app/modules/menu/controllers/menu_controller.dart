@@ -96,7 +96,15 @@ class MenuController extends GetxController {
 
   List<MenuCategory> get categories => menu.value?.categories ?? const [];
   List<MenuItemModel> get allItems => menu.value?.items ?? const [];
-  List<Offer> get offers => menu.value?.offers ?? const [];
+
+  /// Without the codes this customer has already used.
+  List<Offer> get offers {
+    final all = menu.value?.offers ?? const <Offer>[];
+    if (!Get.isRegistered<CheckoutController>()) return all;
+    final checkout = Get.find<CheckoutController>();
+    return all.where((offer) => !checkout.isUsedUp(offer.code)).toList();
+  }
+
   String get searchHint => menu.value?.searchHint ?? 'Search the menu…';
 
   String get selectedCategoryLabel => selectedCategory.value == 'all'

@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../utils/photo_size.dart';
 
 /// A network image with a soft, animated placeholder and a graceful fallback.
 class AppImage extends StatelessWidget {
@@ -15,6 +16,7 @@ class AppImage extends StatelessWidget {
     this.borderRadius,
     this.fallbackIcon = Icons.restaurant_rounded,
     this.backgroundColor,
+    this.previewSize,
   });
 
   final String url;
@@ -26,8 +28,13 @@ class AppImage extends StatelessWidget {
   final IconData fallbackIcon;
   final Color? backgroundColor;
 
+  /// The size of the small photo this one grows from, shown until it is ready.
+  final double? previewSize;
+
   @override
   Widget build(BuildContext context) {
+    final pixels = PhotoSize.widthFor(context, width: width, height: height);
+    final preview = previewSize;
     final radius = borderRadius ?? BorderRadius.zero;
     final fallback = _Fallback(
       icon: fallbackIcon,
@@ -45,15 +52,28 @@ class AppImage extends StatelessWidget {
           child: url.trim().isEmpty
               ? fallback
               : CachedNetworkImage(
-                  imageUrl: url,
+                  imageUrl: PhotoSize.url(url, pixels),
+                  memCacheWidth: pixels,
                   fit: fit,
                   width: width,
                   height: height,
                   fadeInDuration: const Duration(milliseconds: 240),
                   fadeOutDuration: const Duration(milliseconds: 120),
-                  placeholder: (_, _) => PulseBox(
-                    borderRadius: radius == BorderRadius.zero ? null : radius,
-                  ),
+                  placeholder: (_, _) => preview != null
+                      ? FittedBox(
+                          fit: fit,
+                          clipBehavior: Clip.hardEdge,
+                          child: AppImage(
+                            url: url,
+                            width: preview,
+                            height: preview,
+                          ),
+                        )
+                      : PulseBox(
+                          borderRadius: radius == BorderRadius.zero
+                              ? null
+                              : radius,
+                        ),
                   errorWidget: (_, _, _) => fallback,
                 ),
         ),

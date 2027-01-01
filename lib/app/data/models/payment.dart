@@ -36,6 +36,7 @@ class Coupon {
     this.maxDiscount,
     this.minSpend,
     this.restaurantId,
+    this.maxUsesPerCustomer,
   });
 
   final String code;
@@ -46,6 +47,9 @@ class Coupon {
   final String description;
   final String? restaurantId;
 
+  /// Null when one customer may use it as often as they like.
+  final int? maxUsesPerCustomer;
+
   factory Coupon.fromJson(Map<String, dynamic> json) {
     return Coupon(
       code: json['code'] as String,
@@ -55,6 +59,7 @@ class Coupon {
       minSpend: (json['minSpend'] as num?)?.toInt(),
       description: json['description'] as String? ?? '',
       restaurantId: json['restaurantId'] as String?,
+      maxUsesPerCustomer: (json['maxUsesPerCustomer'] as num?)?.toInt(),
     );
   }
 

@@ -53,10 +53,13 @@ class _NotificationsSheetState extends State<NotificationsSheet> {
                 color: AppColors.card,
                 borderRadius: BorderRadius.circular(18),
                 child: InkWell(
-                  onTap: () async {
-                    Get.back();
-                    await _service.openOrderNotification(n);
-                  },
+                  // News without an order has nothing more to open.
+                  onTap: NotificationService.orderIdFrom(n) == null
+                      ? null
+                      : () async {
+                          Get.back();
+                          await _service.openOrderNotification(n);
+                        },
                   borderRadius: BorderRadius.circular(18),
                   child: Container(
                     padding: const EdgeInsets.all(14),

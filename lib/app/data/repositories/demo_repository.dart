@@ -420,6 +420,8 @@ class DemoRepository extends GetxService {
           minSpend: (data['min_spend'] as num?)?.toInt() ?? 0,
           description: data['description'] as String? ?? '',
           restaurantId: data['restaurant_id'] as String?,
+          maxUsesPerCustomer: (data['max_uses_per_customer'] as num?)
+              ?.toInt(),
         );
       }),
     );
@@ -507,6 +509,9 @@ class DemoRepository extends GetxService {
       closesAt: data['closes_at'] as String? ?? '',
       opensAt: Restaurant.cleanOpensAt(data['opens_at'] as String?),
       priority: (data['priority'] as num?)?.toInt() ?? 0,
+      taxPercent:
+          (data['tax_percent'] as num?)?.toInt() ??
+          Restaurant.defaultTaxPercent,
     );
   }
 

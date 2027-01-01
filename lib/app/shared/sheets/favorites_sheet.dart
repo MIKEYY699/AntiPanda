@@ -105,6 +105,8 @@ class FavoritesSheet extends StatelessWidget {
                             child: AppImage(
                               url: restaurant.image,
                               alt: restaurant.alt,
+                              width: 64,
+                              height: 64,
                             ),
                           ),
                         ),

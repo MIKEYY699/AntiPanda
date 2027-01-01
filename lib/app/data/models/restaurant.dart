@@ -22,7 +22,11 @@ class Restaurant {
     this.offer,
     this.opensAt,
     this.priority = 0,
+    this.taxPercent = defaultTaxPercent,
   });
+
+  /// Used until the restaurant has chosen its own.
+  static const defaultTaxPercent = 16;
 
   final String id;
   final String name;
@@ -43,6 +47,9 @@ class Restaurant {
   final List<String> zones;
   final String closesAt;
   final String? opensAt;
+
+  /// GST the restaurant adds to an order, in whole percent.
+  final int taxPercent;
   final int priority; // set by the admin: higher number = shown first
 
   factory Restaurant.fromJson(Map<String, dynamic> json) {
@@ -71,14 +78,16 @@ class Restaurant {
       closesAt: json['closesAt'] as String? ?? '',
       opensAt: cleanOpensAt(json['opensAt'] as String?),
       priority: (json['priority'] as num?)?.toInt() ?? 0,
+      taxPercent: (json['taxPercent'] as num?)?.toInt() ?? defaultTaxPercent,
     );
   }
 
   /// Some rows store "Opens 6:30 AM" instead of "6:30 AM"; screens add "Opens".
   static String? cleanOpensAt(String? value) {
-    final text = (value ?? '')
-        .trim()
-        .replaceFirst(RegExp(r'^opens\s+', caseSensitive: false), '');
+    final text = (value ?? '').trim().replaceFirst(
+      RegExp(r'^opens\s+', caseSensitive: false),
+      '',
+    );
     return text.isEmpty ? null : text;
   }
 

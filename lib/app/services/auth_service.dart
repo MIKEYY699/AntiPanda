@@ -20,6 +20,9 @@ class AuthService extends GetxService {
   bool get isConfigured => _client != null;
   bool get isSignedIn => user.value != null;
 
+  /// Ordered without signing up: the app made a nameless login for the order.
+  bool get isGuest => user.value?.isAnonymous ?? false;
+
   String get displayName {
     final u = user.value;
     if (u == null) return '';

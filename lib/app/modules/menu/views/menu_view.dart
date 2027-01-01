@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart' hide MenuController;
 import 'package:get/get.dart';
 import 'package:flutter/services.dart';
@@ -87,17 +89,15 @@ class MenuView extends StatelessWidget {
                         ),
                       ],
                       const SliverToBoxAdapter(child: SizedBox(height: 18)),
-                      SliverToBoxAdapter(
-                        child: Center(
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(
-                              maxWidth: _maxWidth,
-                            ),
-                            child: Reveal(
-                              index: 2,
-                              child: MenuBrowser(controller: controller),
+                      SliverLayoutBuilder(
+                        builder: (context, constraints) => SliverPadding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: math.max(
+                              0,
+                              (constraints.crossAxisExtent - _maxWidth) / 2,
                             ),
                           ),
+                          sliver: MenuBrowser(controller: controller),
                         ),
                       ),
                       SliverToBoxAdapter(
@@ -241,6 +241,7 @@ class MenuView extends StatelessWidget {
                 url: restaurant.image,
                 alt: restaurant.alt,
                 fit: BoxFit.cover,
+                previewSize: 92, // the photo on the Browse card
               ),
             ),
             DecoratedBox(

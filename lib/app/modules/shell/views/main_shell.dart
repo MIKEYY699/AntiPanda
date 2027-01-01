@@ -62,11 +62,11 @@ class _MainShellState extends State<MainShell> {
             physics: const NeverScrollableScrollPhysics(),
             onPageChanged: _shell.changeTab,
             children: const [
-              _KeepAlivePage(child: HomeView()),
-              _KeepAlivePage(child: BrowseView()),
-              _KeepAlivePage(child: CartView()),
-              _KeepAlivePage(child: OrdersView()),
-              _KeepAlivePage(child: AccountView()),
+              _KeepAlivePage(tab: 0, child: HomeView()),
+              _KeepAlivePage(tab: 1, child: BrowseView()),
+              _KeepAlivePage(tab: 2, child: CartView()),
+              _KeepAlivePage(tab: 3, child: OrdersView()),
+              _KeepAlivePage(tab: 4, child: AccountView()),
             ],
           ),
         ),
@@ -89,8 +89,9 @@ class _MainShellState extends State<MainShell> {
 }
 
 class _KeepAlivePage extends StatefulWidget {
-  const _KeepAlivePage({required this.child});
+  const _KeepAlivePage({required this.tab, required this.child});
 
+  final int tab;
   final Widget child;
 
   @override
@@ -105,6 +106,13 @@ class _KeepAlivePageState extends State<_KeepAlivePage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    return widget.child;
+    final shell = Get.find<ShellController>();
+    // Nothing moves on a tab that is not open.
+    return Obx(
+      () => TickerMode(
+        enabled: shell.currentIndex.value == widget.tab,
+        child: widget.child,
+      ),
+    );
   }
 }

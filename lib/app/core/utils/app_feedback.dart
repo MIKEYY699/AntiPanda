@@ -19,7 +19,23 @@ class AppFeedback {
   static void addedToCart(String itemName) =>
       success('$itemName added to cart');
 
-  static void _show(String message, Color accent, IconData icon) {
+  /// A notification that came in while the app is open.
+  static void news(String title, String message, {VoidCallback? onTap}) =>
+      _show(
+        message,
+        AppColors.accent,
+        Icons.notifications_rounded,
+        title: title,
+        onTap: onTap,
+      );
+
+  static void _show(
+    String message,
+    Color accent,
+    IconData icon, {
+    String? title,
+    VoidCallback? onTap,
+  }) {
     try {
       if (Get.isSnackbarOpen) Get.closeCurrentSnackbar();
     } catch (_) {}
@@ -31,7 +47,7 @@ class AppFeedback {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                message,
+                title == null ? message : '$title\n$message',
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 13,
@@ -40,13 +56,30 @@ class AppFeedback {
                 ),
               ),
             ),
+            if (onTap != null) ...[
+              const SizedBox(width: 12),
+              const Text(
+                'View',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
           ],
         ),
         backgroundColor: AppColors.inverse,
         margin: const EdgeInsets.fromLTRB(16, 0, 16, 96),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         borderRadius: 16,
-        duration: const Duration(milliseconds: 2800),
+        duration: Duration(milliseconds: onTap == null ? 2800 : 5000),
+        onTap: onTap == null
+            ? null
+            : (_) {
+                Get.closeCurrentSnackbar();
+                onTap();
+              },
         snackPosition: SnackPosition.BOTTOM,
         // Swiping it away would need an invisible area around it that also
         // blocks the tab bar below. It leaves by itself soon enough.

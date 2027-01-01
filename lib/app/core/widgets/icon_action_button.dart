@@ -11,6 +11,7 @@ class IconActionButton extends StatelessWidget {
     required this.tooltip,
     this.size = 38,
     this.iconSize = 18,
+    this.onColor = false,
   });
 
   final IconData icon;
@@ -18,6 +19,9 @@ class IconActionButton extends StatelessWidget {
   final String tooltip;
   final double size;
   final double iconSize;
+
+  /// White on a coloured bar.
+  final bool onColor;
 
   @override
   Widget build(BuildContext context) {
@@ -32,11 +36,17 @@ class IconActionButton extends StatelessWidget {
             width: size,
             height: size,
             decoration: BoxDecoration(
-              color: AppColors.card,
+              color: onColor
+                  ? Colors.white.withValues(alpha: 0.16)
+                  : AppColors.card,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.border),
+              border: onColor ? null : Border.all(color: AppColors.border),
             ),
-            child: Icon(icon, size: iconSize, color: AppColors.foreground),
+            child: Icon(
+              icon,
+              size: iconSize,
+              color: onColor ? Colors.white : AppColors.foreground,
+            ),
           ),
         ),
       ),

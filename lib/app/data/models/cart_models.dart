@@ -12,6 +12,7 @@ class CartRestaurant {
     required this.deliveryFee,
     required this.minOrder,
     required this.zones,
+    this.taxPercent = Restaurant.defaultTaxPercent,
   });
 
   final String id;
@@ -22,6 +23,7 @@ class CartRestaurant {
   final int deliveryFee;
   final int minOrder;
   final List<String> zones;
+  final int taxPercent;
 
   factory CartRestaurant.fromRestaurant(Restaurant restaurant) {
     return CartRestaurant(
@@ -33,6 +35,7 @@ class CartRestaurant {
       deliveryFee: restaurant.deliveryFee,
       minOrder: restaurant.minOrder,
       zones: List<String>.from(restaurant.zones),
+      taxPercent: restaurant.taxPercent,
     );
   }
 
@@ -48,6 +51,8 @@ class CartRestaurant {
       zones: (json['zones'] as List? ?? const [])
           .map((item) => item as String)
           .toList(growable: false),
+      taxPercent:
+          (json['taxPercent'] as num?)?.toInt() ?? Restaurant.defaultTaxPercent,
     );
   }
 
@@ -60,6 +65,7 @@ class CartRestaurant {
     'deliveryFee': deliveryFee,
     'minOrder': minOrder,
     'zones': zones,
+    'taxPercent': taxPercent,
   };
 
   String get eta => etaMin == etaMax ? '$etaMin min' : '$etaMin–$etaMax min';

@@ -86,6 +86,8 @@ class OrdersController extends GetxController {
     refreshRemote();
   }
 
+  bool get hasOrderOnTheWay => orders.any(needsWatching);
+
   /// An order that can still change. One that nobody finished stops counting
   /// after a day, so the app does not keep asking about it forever.
   static bool needsWatching(OrderRecord order, {DateTime? now}) =>

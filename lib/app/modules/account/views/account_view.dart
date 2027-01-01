@@ -18,6 +18,7 @@ import '../../../shared/sheets/contact_sheet.dart';
 import '../../../shared/sheets/favorites_sheet.dart';
 import '../../../shared/sheets/notifications_sheet.dart';
 import '../../../shared/widgets/app_top_bar.dart';
+import '../../orders/controllers/orders_controller.dart';
 import '../../../core/widgets/motion.dart';
 
 class AccountView extends StatefulWidget {
@@ -39,13 +40,9 @@ class _AccountViewState extends State<AccountView> {
       builder: (dialogContext) => AlertDialog(
         icon: Icon(Icons.logout_rounded, color: AppColors.destructive),
         title: const Text('Sign out of DirectBite?'),
-        content: Text(
-          auth.user.value?.isAnonymous ?? false
-              ? 'You are ordering as a guest. Signing out removes your '
-                    'addresses, cart and past orders from this phone, and they '
-                    'cannot be brought back.'
-              : 'This removes your saved addresses, favourites and cart from '
-                    'this phone. Your orders come back when you sign in again.',
+        content: const Text(
+          'This removes your saved addresses, favourites and cart from '
+          'this phone. Your orders come back when you sign in again.',
         ),
         actions: [
           TextButton(
@@ -77,17 +74,32 @@ class _AccountViewState extends State<AccountView> {
     }
   }
 
+  /// Deletes the account. A guest has none to speak of, so for them this is
+  /// "clear my details" and they stay in the app.
   Future<void> _deleteAccount(AuthService auth) async {
     if (_deletingAccount) return;
+    final guest = auth.isGuest;
+
+    // Deleting wipes the phone number and address the rider needs.
+    if (Get.isRegistered<OrdersController>() &&
+        Get.find<OrdersController>().hasOrderOnTheWay) {
+      AppFeedback.error(
+        'You have an order on the way. Try again once it is delivered.',
+      );
+      return;
+    }
 
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         icon: Icon(Icons.warning_amber_rounded, color: AppColors.destructive),
-        title: const Text('Delete your account?'),
-        content: const Text(
-          'This permanently deletes your account and account-linked data. '
-          'This action cannot be undone.',
+        title: Text(guest ? 'Clear your details?' : 'Delete your account?'),
+        content: Text(
+          guest
+              ? 'This removes your name, phone number, addresses, favourites, '
+                    'cart and past orders. They cannot be brought back.'
+              : 'This permanently deletes your account and account-linked data. '
+                    'This action cannot be undone.',
         ),
         actions: [
           TextButton(
@@ -100,7 +112,7 @@ class _AccountViewState extends State<AccountView> {
               foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Delete account'),
+            child: Text(guest ? 'Clear details' : 'Delete account'),
           ),
         ],
       ),
@@ -117,11 +129,19 @@ class _AccountViewState extends State<AccountView> {
       clearPersonalDeviceData();
 
       if (!mounted) return;
+      if (guest) {
+        AppFeedback.success('Your details have been cleared.');
+        return;
+      }
       AppFeedback.success('Your account has been deleted.');
       Get.offAllNamed(AppRoutes.auth, arguments: const {'signedOut': true});
     } catch (_) {
       if (mounted) {
-        AppFeedback.error('Could not delete your account. Please try again.');
+        AppFeedback.error(
+          guest
+              ? 'Could not clear your details. Please try again.'
+              : 'Could not delete your account. Please try again.',
+        );
       }
     } finally {
       if (mounted) setState(() => _deletingAccount = false);
@@ -156,6 +176,7 @@ class _AccountViewState extends State<AccountView> {
                     constraints: const BoxConstraints(maxWidth: 640),
                     child: Obx(() {
                       final signedIn = auth.user.value != null;
+                      final guest = auth.isGuest;
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: revealAll([
@@ -163,19 +184,25 @@ class _AccountViewState extends State<AccountView> {
                             _Profile(auth: auth)
                           else
                             const _SignInPrompt(),
+                          if (guest) ...[
+                            const SizedBox(height: 16),
+                            const _SignInButton(),
+                          ],
                           const SizedBox(height: 24),
                           const _SavedDetails(),
                           if (signedIn) ...[
-                            const SizedBox(height: 24),
-                            OutlinedButton(
-                              onPressed: _signingOut
-                                  ? null
-                                  : () => _signOut(auth),
-                              child: Text(
-                                _signingOut ? 'Signing out…' : 'Sign out',
+                            SizedBox(height: guest ? 12 : 24),
+                            if (!guest) ...[
+                              OutlinedButton(
+                                onPressed: _signingOut
+                                    ? null
+                                    : () => _signOut(auth),
+                                child: Text(
+                                  _signingOut ? 'Signing out…' : 'Sign out',
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 8),
+                              const SizedBox(height: 8),
+                            ],
                             TextButton(
                               style: TextButton.styleFrom(
                                 foregroundColor: AppColors.destructive,
@@ -184,11 +211,12 @@ class _AccountViewState extends State<AccountView> {
                               onPressed: _deletingAccount
                                   ? null
                                   : () => _deleteAccount(auth),
-                              child: Text(
-                                _deletingAccount
-                                    ? 'Deleting account…'
-                                    : 'Delete account',
-                              ),
+                              child: Text(switch ((guest, _deletingAccount)) {
+                                (true, false) => 'Clear my details',
+                                (true, true) => 'Clearing…',
+                                (false, false) => 'Delete account',
+                                (false, true) => 'Deleting account…',
+                              }),
                             ),
                           ],
                         ]),
@@ -212,7 +240,7 @@ class _Profile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final guest = auth.user.value?.isAnonymous ?? false;
+    final guest = auth.isGuest;
     final name = guest ? 'Guest' : auth.displayName;
     final contact = guest ? 'Ordering without an account' : auth.contactLabel;
     return Row(
@@ -261,13 +289,20 @@ class _SignInPrompt extends StatelessWidget {
           style: AppText.detail.copyWith(fontSize: 14),
         ),
         const SizedBox(height: 14),
-        FilledButton(
-          onPressed: () => Get.toNamed(AppRoutes.auth),
-          child: const Text('Sign in or create account'),
-        ),
+        const _SignInButton(),
       ],
     );
   }
+}
+
+class _SignInButton extends StatelessWidget {
+  const _SignInButton();
+
+  @override
+  Widget build(BuildContext context) => FilledButton(
+    onPressed: () => Get.toNamed(AppRoutes.auth),
+    child: const Text('Sign in or create account'),
+  );
 }
 
 /// What the app remembers for the customer, signed in or not.

@@ -20,6 +20,8 @@ class AppTopBar extends StatelessWidget {
     this.showFavorites = true,
     this.onBack,
     this.trailing,
+    this.onColor = false,
+    this.addressGone = 0,
     this.padding = const EdgeInsets.fromLTRB(16, 10, 16, 6),
   });
 
@@ -29,6 +31,12 @@ class AppTopBar extends StatelessWidget {
   final bool showFavorites;
   final VoidCallback? onBack;
   final Widget? trailing;
+
+  /// White text and buttons, for a coloured background.
+  final bool onColor;
+
+  /// From 0 to 1: how far the address has faded up and away.
+  final double addressGone;
   final EdgeInsetsGeometry padding;
 
   /// The height with the default padding, which grows with the phone's text
@@ -38,6 +46,19 @@ class AppTopBar extends StatelessWidget {
     final lines = (text.scale(12.5) + text.scale(16)) * 1.3 + 10;
     return 16 + (lines < 48 ? 48 : lines.ceilToDouble());
   }
+
+  Widget _badge(int count) => onColor
+      ? CountBadge(
+          count,
+          color: Colors.white,
+          textStyle: TextStyle(
+            color: AppColors.primaryFill,
+            fontSize: 10,
+            height: 1.1,
+            fontWeight: FontWeight.w800,
+          ),
+        )
+      : CountBadge(count);
 
   @override
   Widget build(BuildContext context) {
@@ -58,7 +79,19 @@ class AppTopBar extends StatelessWidget {
             ],
             Expanded(
               child: showAddress
-                  ? const _AddressButton()
+                  ? IgnorePointer(
+                      ignoring: addressGone > 0.5,
+                      child: ExcludeSemantics(
+                        excluding: addressGone == 1,
+                        child: Opacity(
+                          opacity: 1 - addressGone,
+                          child: Transform.translate(
+                            offset: Offset(0, -14 * addressGone),
+                            child: _AddressButton(onColor: onColor),
+                          ),
+                        ),
+                      ),
+                    )
                   : Semantics(
                       header: true,
                       child: Text(
@@ -81,9 +114,10 @@ class AppTopBar extends StatelessWidget {
                       icon: Icons.favorite_border_rounded,
                       onTap: () => AppSheets.show(const FavoritesSheet()),
                       tooltip: 'Favourites',
+                      onColor: onColor,
                     ),
                     if (count > 0)
-                      Positioned(top: -2, right: -2, child: CountBadge(count)),
+                      Positioned(top: -2, right: -2, child: _badge(count)),
                   ],
                 );
               }),
@@ -99,9 +133,10 @@ class AppTopBar extends StatelessWidget {
                       icon: Icons.notifications_none_rounded,
                       onTap: () => AppSheets.show(const NotificationsSheet()),
                       tooltip: 'Notifications',
+                      onColor: onColor,
                     ),
                     if (count > 0)
-                      Positioned(top: -2, right: -2, child: CountBadge(count)),
+                      Positioned(top: -2, right: -2, child: _badge(count)),
                   ],
                 );
               }),
@@ -114,7 +149,9 @@ class AppTopBar extends StatelessWidget {
 }
 
 class _AddressButton extends StatelessWidget {
-  const _AddressButton();
+  const _AddressButton({required this.onColor});
+
+  final bool onColor;
 
   @override
   Widget build(BuildContext context) {
@@ -141,7 +178,9 @@ class _AddressButton extends StatelessWidget {
                     fontSize: 12.5,
                     height: 1.3,
                     fontWeight: FontWeight.w500,
-                    color: AppColors.mutedForeground,
+                    color: onColor
+                        ? Colors.white.withValues(alpha: 0.9)
+                        : AppColors.mutedForeground,
                   ),
                 ),
                 Row(
@@ -157,14 +196,14 @@ class _AddressButton extends StatelessWidget {
                           height: 1.3,
                           fontWeight: FontWeight.w800,
                           letterSpacing: -0.2,
-                          color: AppColors.foreground,
+                          color: onColor ? Colors.white : AppColors.foreground,
                         ),
                       ),
                     ),
                     Icon(
                       Icons.keyboard_arrow_down_rounded,
                       size: 20,
-                      color: AppColors.primary,
+                      color: onColor ? Colors.white : AppColors.primary,
                     ),
                   ],
                 ),

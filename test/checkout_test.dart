@@ -19,6 +19,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// A menu whose dish changes when it is loaded again. Never uses the network.
 class _FakeRepository extends DemoRepository {
@@ -26,6 +27,10 @@ class _FakeRepository extends DemoRepository {
   int priceAfterLoad = 1000;
   String stockAfterLoad = 'in';
   String stock = 'in';
+  int? taxPercent;
+
+  /// What the server says to an order, if it refuses it.
+  PostgrestException? refusal;
 
   @override
   Future<void> load({bool force = false}) async {
@@ -40,10 +45,20 @@ class _FakeRepository extends DemoRepository {
         'slug': 'test-grill',
         'zones': ['Gulberg'],
         'deliveryFee': 100,
+        'taxPercent': taxPercent,
       }),
     ]);
     paymentMethods.assignAll([
       PaymentMethod.fromJson({'id': 'cod'}),
+    ]);
+    coupons.assignAll([
+      Coupon.fromJson({
+        'code': 'WELCOME150',
+        'value': 150,
+        'minSpend': 700,
+        'maxUsesPerCustomer': 1,
+      }),
+      Coupon.fromJson({'code': 'ALWAYS', 'value': 50}),
     ]);
     ready.value = true;
     revision.value++;
@@ -64,6 +79,33 @@ class _FakeRepository extends DemoRepository {
     offers: const [],
     searchHint: '',
   );
+}
+
+/// Acts as the server, which can refuse an order.
+class _FakeOrders extends OrderService {
+  @override
+  bool get usesSupabase => _repo.refusal != null;
+
+  _FakeRepository get _repo => Get.find<DemoRepository>() as _FakeRepository;
+
+  @override
+  Future<({String reference, String orderId})> placeRemoteOrder({
+    required String reference,
+    required String restaurantId,
+    required String customerName,
+    required String customerPhone,
+    required String paymentMethod,
+    required String deliveryAddress,
+    required LatLng place,
+    required String? couponCode,
+    required int subtotal,
+    required int discount,
+    required int deliveryFee,
+    required int tax,
+    required int serviceFee,
+    required int total,
+    required List<Map<String, dynamic>> items,
+  }) async => throw _repo.refusal!;
 }
 
 /// Test files run at the same time, so each needs its own storage folder.
@@ -100,7 +142,7 @@ void main() {
     repo = _FakeRepository();
     Get.put<DemoRepository>(repo);
     final state = Get.put(AppStateService());
-    Get.put(OrderService());
+    Get.put<OrderService>(_FakeOrders());
     Get.put(CartService()).addLine(
       repo.restaurants.first,
       const CartLine(
@@ -129,6 +171,12 @@ void main() {
   Future<void> place(WidgetTester tester) async {
     await checkout.placeOrder();
     await tester.pumpAndSettle(const Duration(seconds: 1));
+  }
+
+  Future<void> messageGone(WidgetTester tester) async {
+    for (var i = 0; i < 25; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
   }
 
   tearDown(() => Get.reset());
@@ -184,5 +232,67 @@ void main() {
     await place(tester);
     expect(Get.find<OrderService>().orders, isEmpty);
     expect(checkout.blockerMessage, contains('sold out'));
+  });
+
+  testWidgets('a used promo code is no longer offered', (tester) async {
+    await open(tester);
+    List<String> offered() =>
+        checkout.availableCoupons.map((coupon) => coupon.code).toList();
+    expect(offered(), ['WELCOME150', 'ALWAYS']);
+    expect(checkout.applyCoupon('welcome150'), isNull);
+    await place(tester);
+    final orders = Get.find<OrderService>();
+    expect(orders.orders.single.discount, 150);
+
+    expect(offered(), ['ALWAYS']);
+    expect(
+      checkout.applyCoupon('WELCOME150'),
+      'You have already used WELCOME150.',
+    );
+    // A cancelled order gives it back, and other codes have no limit.
+    orders.markCancelled(orders.orders.single);
+    expect(offered(), ['WELCOME150', 'ALWAYS']);
+  });
+
+  testWidgets('a code the server refuses is removed with a clear message', (
+    tester,
+  ) async {
+    await open(tester);
+    repo.refusal = const PostgrestException(
+      message: 'You have already used that promo code.',
+      code: '22023',
+      details: 'Bad Request',
+    );
+    checkout.applyCoupon('WELCOME150');
+    await checkout.placeOrder();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.textContaining('already used WELCOME150'), findsOneWidget);
+    expect(find.textContaining('Postgrest'), findsNothing);
+    expect(checkout.hasCoupon, isFalse);
+    expect(checkout.discount, 0);
+    expect(checkout.isUsedUp('WELCOME150'), isTrue);
+    await messageGone(tester);
+
+    repo.refusal = const PostgrestException(message: 'We are full.', code: 'X');
+    await checkout.placeOrder();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(
+      find.text('Could not place the order: We are full.'),
+      findsOneWidget,
+    );
+    await messageGone(tester);
+  });
+
+  testWidgets('each restaurant adds its own GST', (tester) async {
+    await open(tester);
+    expect(checkout.tax, 160); // 16% until the restaurant chooses
+    repo.taxPercent = 5;
+    await place(tester); // the price changed, so it must be seen first
+    expect(Get.find<OrderService>().orders, isEmpty);
+    expect(checkout.tax, 50);
+    repo.taxPercent = 0;
+    await repo.load();
+    expect(checkout.tax, 0);
+    expect(checkout.total, 1000 + 100 + 35);
   });
 }

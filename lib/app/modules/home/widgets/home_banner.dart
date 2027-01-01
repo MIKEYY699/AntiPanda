@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/utils/photo_size.dart';
 import '../../../core/theme/app_colors.dart';
 
 /// Announcement cards from the `home_banners` table, edited in the admin panel.
@@ -95,6 +96,8 @@ class _HomeBannerState extends State<HomeBanner> {
   void _nextPage() {
     if (!mounted || !_pageController.hasClients || _promos.length < 2) return;
     if (MediaQuery.disableAnimationsOf(context)) return;
+    // Another tab or page is open.
+    if (!TickerMode.valuesOf(context).enabled) return;
     final next = (_current + 1) % _promos.length;
     _pageController.animateToPage(
       next,
@@ -196,6 +199,7 @@ class _BannerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final pixels = PhotoSize.widthFor(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: ClipRRect(
@@ -207,7 +211,8 @@ class _BannerCard extends StatelessWidget {
             children: [
               if (promo.imageUrl != null)
                 Image.network(
-                  promo.imageUrl!,
+                  PhotoSize.url(promo.imageUrl!, pixels),
+                  cacheWidth: pixels,
                   fit: BoxFit.cover,
                   color: Colors.black.withValues(alpha: 0.5),
                   colorBlendMode: BlendMode.darken,

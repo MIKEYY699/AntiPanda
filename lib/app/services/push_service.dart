@@ -8,6 +8,7 @@ import 'package:get/get.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'notification_service.dart';
+import 'phone_registration.dart';
 
 /// Saves this phone's "address" (token) so alerts can be sent to it.
 class PushService {
@@ -29,26 +30,23 @@ class PushService {
       final initialMessage = await messaging.getInitialMessage();
       if (initialMessage != null) _openFromMessage(initialMessage);
 
-      (String, String)? saved; // user and token the server already has
-      Future<void> save() async {
-        final userId = client.auth.currentUser?.id;
-        if (userId == null) return;
-        final before = saved;
-        try {
-          final token = await messaging.getToken();
-          if (token == null || saved == (userId, token)) return;
-          saved = (userId, token);
+      final phone = PhoneRegistration(
+        userId: () => client.auth.currentUser?.id,
+        getToken: messaging.getToken,
+        deleteToken: messaging.deleteToken,
+        sendToken: (token) async {
           await client.rpc('save_device_token', params: {'p_token': token});
           debugPrint('Phone registered for alerts');
-        } catch (e) {
-          saved = before; // try again at the next chance
-          debugPrint('Could not save token: $e');
-        }
-      }
-
-      client.auth.onAuthStateChange.listen((_) => save(), onError: (_) {});
-      messaging.onTokenRefresh.listen((_) => save());
-      await save();
+        },
+      );
+      client.auth.onAuthStateChange.listen(
+        (state) => state.event == AuthChangeEvent.signedOut
+            ? phone.forget()
+            : phone.save(),
+        onError: (_) {},
+      );
+      messaging.onTokenRefresh.listen((_) => phone.save());
+      await phone.save();
     } catch (e) {
       debugPrint('Push setup failed: $e');
     }
@@ -57,7 +55,8 @@ class PushService {
   static void _openFromMessage(RemoteMessage message) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!Get.isRegistered<NotificationService>()) return;
-      Get.find<NotificationService>().openOrderNotification(message.data);
+      Get.find<NotificationService>().openFromPhone(message.data);
     });
+    WidgetsBinding.instance.scheduleFrame();
   }
 }

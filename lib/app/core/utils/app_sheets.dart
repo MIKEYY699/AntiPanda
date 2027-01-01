@@ -10,7 +10,9 @@ class AppSheets {
   static void show(Widget sheet) {
     Get.bottomSheet<void>(
       // Not the theme from when it opened, which a change would leave behind.
-      Builder(builder: (_) => Theme(data: AppTheme.current, child: sheet)),
+      Builder(
+        builder: (_) => Theme(data: AppTheme.current, child: sheet),
+      ),
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       barrierColor: Colors.black54,

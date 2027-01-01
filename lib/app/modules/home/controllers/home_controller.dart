@@ -3,7 +3,6 @@ import 'package:get/get.dart';
 
 import '../../../core/utils/app_feedback.dart';
 import '../../../core/utils/app_sheets.dart';
-import '../../../core/utils/extensions.dart';
 import '../../../data/models/address.dart';
 import '../../../data/models/menu_content.dart';
 import '../../../data/models/menu_models.dart';
@@ -13,6 +12,7 @@ import '../../../routes/app_routes.dart';
 import '../../../services/app_state_service.dart';
 import '../../../services/cart_service.dart';
 import '../../../shared/sheets/address_sheet.dart';
+import '../../cart/controllers/checkout_controller.dart';
 import '../../shell/controllers/shell_controller.dart';
 
 class HomeController extends GetxController {
@@ -102,7 +102,10 @@ class HomeController extends GetxController {
     return open
         .take(6)
         .map((restaurant) {
-          final offer = repo.menuFor(restaurant.id).offers.firstOrNull;
+          final offer = repo
+              .menuFor(restaurant.id)
+              .offers
+              .firstWhereOrNull((offer) => !_isUsedUp(offer.code));
           return HomeDeal(
             restaurant: restaurant,
             title: offer?.title ?? restaurant.offer!.trim(),
@@ -111,6 +114,11 @@ class HomeController extends GetxController {
         })
         .toList(growable: false);
   }
+
+  /// A deal this customer has already used is not shown again.
+  bool _isUsedUp(String? code) =>
+      Get.isRegistered<CheckoutController>() &&
+      Get.find<CheckoutController>().isUsedUp(code);
 
   List<Restaurant> get visibleRestaurants {
     final category = repo.categories.firstWhereOrNull(

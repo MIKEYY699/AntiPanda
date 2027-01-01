@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
@@ -41,63 +39,54 @@ class AppBottomNav extends StatelessWidget {
                 ),
               ],
             ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(24),
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.card.withValues(alpha: 0.95),
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(
-                      color: AppColors.border.withValues(alpha: 0.9),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      _NavItem(
-                        icon: Icons.home_outlined,
-                        activeIcon: Icons.home_rounded,
-                        label: 'Home',
-                        selected: currentIndex == 0,
-                        onTap: () => onTap(0),
-                      ),
-                      _NavItem(
-                        icon: Icons.storefront_outlined,
-                        activeIcon: Icons.storefront_rounded,
-                        label: 'Browse',
-                        selected: currentIndex == 1,
-                        onTap: () => onTap(1),
-                      ),
-                      _NavItem(
-                        icon: Icons.shopping_bag_outlined,
-                        activeIcon: Icons.shopping_bag_rounded,
-                        label: 'Cart',
-                        selected: currentIndex == 2,
-                        badgeCount: cartCount,
-                        onTap: () => onTap(2),
-                      ),
-                      _NavItem(
-                        icon: Icons.receipt_long_outlined,
-                        activeIcon: Icons.receipt_long_rounded,
-                        label: 'Orders',
-                        selected: currentIndex == 3,
-                        onTap: () => onTap(3),
-                      ),
-                      _NavItem(
-                        icon: Icons.person_outline_rounded,
-                        activeIcon: Icons.person_rounded,
-                        label: 'Account',
-                        selected: currentIndex == 4,
-                        onTap: () => onTap(4),
-                      ),
-                    ],
-                  ),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppColors.card,
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(
+                  color: AppColors.border.withValues(alpha: 0.9),
                 ),
+              ),
+              child: Row(
+                children: [
+                  _NavItem(
+                    icon: Icons.home_outlined,
+                    activeIcon: Icons.home_rounded,
+                    label: 'Home',
+                    selected: currentIndex == 0,
+                    onTap: () => onTap(0),
+                  ),
+                  _NavItem(
+                    icon: Icons.storefront_outlined,
+                    activeIcon: Icons.storefront_rounded,
+                    label: 'Browse',
+                    selected: currentIndex == 1,
+                    onTap: () => onTap(1),
+                  ),
+                  _NavItem(
+                    icon: Icons.shopping_bag_outlined,
+                    activeIcon: Icons.shopping_bag_rounded,
+                    label: 'Cart',
+                    selected: currentIndex == 2,
+                    badgeCount: cartCount,
+                    onTap: () => onTap(2),
+                  ),
+                  _NavItem(
+                    icon: Icons.receipt_long_outlined,
+                    activeIcon: Icons.receipt_long_rounded,
+                    label: 'Orders',
+                    selected: currentIndex == 3,
+                    onTap: () => onTap(3),
+                  ),
+                  _NavItem(
+                    icon: Icons.person_outline_rounded,
+                    activeIcon: Icons.person_rounded,
+                    label: 'Account',
+                    selected: currentIndex == 4,
+                    onTap: () => onTap(4),
+                  ),
+                ],
               ),
             ),
           ),

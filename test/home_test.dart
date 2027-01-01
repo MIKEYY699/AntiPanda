@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:directbite/app/data/repositories/demo_repository.dart';
 import 'package:directbite/app/modules/home/controllers/home_controller.dart';
+import 'package:directbite/app/modules/home/widgets/home_header.dart';
 import 'package:directbite/app/modules/home/widgets/home_search_button.dart';
 import 'package:directbite/app/modules/shell/controllers/shell_controller.dart';
 import 'package:directbite/main.dart';
@@ -82,30 +83,78 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('the address hides on scrolling down, search stays', (
+  testWidgets('the search box glides into the app bar on scrolling', (
     tester,
   ) async {
     await open(tester);
     tester.view.physicalSize = const Size(400, 800);
     await settle(tester);
     final list = find.byKey(const PageStorageKey<String>('home-scroll'));
-    double top(Finder finder) => tester.getTopLeft(finder.first).dy;
     final address = find.text('Add your address').hitTestable();
-    final search = find.byType(HomeSearchButton);
+    final box = find.byType(HomeSearchButton);
+    final heart = find.byTooltip('Favourites');
+    double height() => tester.getSize(find.byType(HomeHeader)).height;
+    final fullHeight = height();
+    final fullBox = tester.getRect(box);
     expect(address, findsOneWidget);
-    final searchBefore = top(search);
 
-    await tester.drag(list, const Offset(0, -500));
+    // At no point does the box cover the buttons.
+    final drag = await tester.startGesture(const Offset(200, 600));
+    for (var i = 0; i < 30; i++) {
+      await drag.moveBy(const Offset(0, -10));
+      await tester.pump();
+      expect(tester.getRect(box).overlaps(tester.getRect(heart)), isFalse);
+    }
+    await drag.up();
     await settle(tester);
+    final bar = height();
+    final barBox = tester.getRect(box);
+    expect(bar, lessThan(fullHeight - 100));
     expect(address, findsNothing);
-    expect(search.hitTestable(), findsOneWidget);
-    expect(top(search), lessThan(searchBefore));
+    expect(barBox.center.dy, closeTo(tester.getCenter(heart).dy, 1));
+    expect(barBox.width, lessThan(fullBox.width));
 
-    // A short scroll up is enough, without going back to the top.
-    await tester.drag(list, const Offset(0, 60));
+    await tester.tap(box);
     await settle(tester);
-    expect(address, findsOneWidget);
-    expect(top(search), searchBefore);
+    expect(tab(), ShellController.browseTab);
+    Get.find<ShellController>().changeTab(ShellController.homeTab);
+    await settle(tester);
+
+    await tester.drag(list, const Offset(0, 900));
+    await settle(tester);
+    expect(height(), fullHeight);
+    expect(tester.getRect(box), fullBox);
+
+    // Letting go half way finishes the movement.
+    for (final (distance, result) in [(-60.0, fullHeight), (-120.0, bar)]) {
+      await tester.timedDrag(
+        list,
+        Offset(0, distance),
+        const Duration(seconds: 1),
+      );
+      await settle(tester);
+      expect(height(), result);
+    }
+    await close(tester);
+  });
+
+  testWidgets('the search box suggests cuisines in turn', (tester) async {
+    final home = await open(tester);
+    final box = find.byType(HomeSearchButton);
+    Finder hint(String text) =>
+        find.descendant(of: box, matching: find.text(text));
+    final first = home.homeCuisines.first.label;
+    await tester.pump(const Duration(seconds: 3));
+    await settle(tester);
+    expect(hint('Search for $first'), findsOneWidget);
+    expect(hint('Search restaurants or dishes'), findsNothing);
+
+    // Nothing moves with "Reduce Motion".
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    await tester.pump(const Duration(seconds: 7));
+    expect(hint('Search for $first'), findsOneWidget);
     await close(tester);
   });
 

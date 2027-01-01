@@ -21,4 +21,3 @@ class ShellController extends GetxController {
 
   void goToCart() => changeTab(cartTab);
 }
-
